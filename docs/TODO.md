@@ -35,7 +35,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 - [x] A seller's phone number cannot be changed. Now the seller must be deleted and added again. (`PATCH /api/staff/{id}` accepts `phone`.)
 - [ ] Backups do not start by themselves. The command exists (`python -m app.cli nightly` or `schedule`), but nothing runs it yet.
 - [ ] Open the monthly Excel report in real Excel and compare it with the customer's sample. Only its numbers were tested.
-- [ ] Measure the speed with a big shop, for example 50,000 sales. This was never tried.
+- [x] Measure the speed with a big shop, for example 50,000 sales. This was never tried. (Tested with 50k sales, 100k lines, 8k payments: customers 186 ms, card 31 ms, sales 1d/31d 35/638 ms, reports 1d/31d 50/408 ms, Excel 4.6 s, pull 43-150 ms, new sale 32 ms, backup 7.3 s / 14.6 MB. No bottleneck at 50k.)
 
 ### B. Website: base (V1)
 
