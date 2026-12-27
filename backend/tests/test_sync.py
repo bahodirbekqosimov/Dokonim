@@ -97,6 +97,19 @@ def test_offline_rules_mark_but_do_not_refuse(shop):
     assert shop.get(f"/customers/{ali}")["overpaid"] == 5000
 
 
+def test_payment_for_a_cancelled_plan_is_not_lost(shop):
+    """A phone without internet takes money for a plan that the owner has just cancelled."""
+    ali = shop.post("/customers", name="Ali")["id"]
+    sold = {"branch_id": shop.branch, "customer_id": ali,
+            "lines": [{"name": "Televizor", "price": 900000}]}
+    plan = shop.post("/plans", sale=sold, months=3, first_due="2027-01-15")
+    shop.delete(f"/sales/{plan['sale_id']}")
+    assert push(shop, action("payment.add", id=new_id(), branch_id=shop.branch, customer_id=ali,
+                             plan_id=plan["id"], amount=300000)) == ["ok"]
+    assert shop.get(f"/customers/{ali}")["overpaid"] == 300000
+    assert shop.get(f"/customers/{ali}/statement")["overpaid"] == 300000
+
+
 def test_pull_gives_only_changes(shop):
     first = shop.get("/sync/pull")
     assert first["reset"] is True and set(first["rows"]) == {"settings", "users", "branches"}

@@ -70,9 +70,12 @@ def _credit_events(ctx: Context, customer_id: uuid.UUID | None):
         return query
 
     plan_of_sale = select(Plan.id).where(Plan.sale_id == Sale.id).scalar_subquery()
+    # Money paid for a cancelled plan stays with the customer as an ordinary payment.
+    plan_of_payment = select(Plan.id).where(Plan.id == Payment.plan_id,
+                                            Plan.is_deleted.is_(False)).scalar_subquery()
     yield from ctx.db.execute(rows(Sale, Sale.credit, Sale.due_date, plan_of_sale)
                               .where(Sale.credit > 0))
-    yield from ctx.db.execute(rows(Payment, -Payment.amount, None, Payment.plan_id))
+    yield from ctx.db.execute(rows(Payment, -Payment.amount, None, plan_of_payment))
     yield from ctx.db.execute(rows(Return, -Return.off_debt, None, None)
                               .where(Return.off_debt > 0))
 
