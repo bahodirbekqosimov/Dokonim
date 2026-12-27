@@ -82,5 +82,14 @@ This file tells the backend what to calculate. Money is in whole so'm. Quantity 
 1. The specification lists "return" for suppliers, but the mockup has only "received" and "paid". How should it work?
 2. The seller loss warning lets the seller guess the cost. Show it only to the owner?
 3. Is money taken home an expense that lowers profit, or shown separately? In the mockup it lowers profit.
-4. Which Excel layout is needed for tax reporting?
+4. Answered: the sample file has the sheets Kirim, Sotuv, Xarajatlar and Oylik hisobot. The report follows it.
+   Still open: the tax rate and method must be checked with an accountant.
 5. In the mockup each trade type is a separate shop window. Is a branch the same thing, or can one branch have several trade types?
+
+## 10. What the backend does while questions are open
+
+- Goods returned to a supplier: not built yet.
+- The loss warning is shown to sellers too, but without the cost number.
+- Money taken home is a separate line. It lowers expected cash, not profit.
+- One branch can have several trade types.
+- Only the owner adds, edits and counts goods. A seller records only the quantity of a delivery.

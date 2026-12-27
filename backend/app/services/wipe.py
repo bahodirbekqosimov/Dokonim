@@ -2,12 +2,12 @@
 from sqlalchemy import select
 
 from app.core.logs import audit
-from app.models import Branch, CustomerGroup, ShopSettings, SyncReject, User
+from app.models import Branch, CashCategory, CustomerGroup, ShopSettings, SyncReject, User
 from app.services.auth import confirm_pin, new_epoch
 from app.services.backup import save_backup, shop_models
 from app.services.context import Context
 
-KEPT = {User, Branch, ShopSettings, CustomerGroup, SyncReject}
+KEPT = {User, Branch, ShopSettings, CustomerGroup, CashCategory, SyncReject}
 
 
 def wipe_shop(ctx: Context, pin: str, ip: str) -> None:

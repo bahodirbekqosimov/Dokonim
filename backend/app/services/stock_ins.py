@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.core.clock import safe_time
 from app.core.errors import AppError
 from app.core.logs import audit
-from app.models import Branch, Item, Sale, SaleLine, StockIn, StockInLine
+from app.models import Branch, Item, Sale, SaleLine, StockIn, StockInLine, Supplier
 from app.rules.money import average_cost, suggested_price, whole
 from app.schemas.stock import StockInIn, StockInLineIn, StockInPricesIn
 from app.services.context import Context
@@ -56,6 +56,20 @@ def _update_totals(stock_in: StockIn) -> None:
     stock_in.needs_price = any(line.price is None for line in stock_in.lines)
 
 
+def _set_payment(ctx: Context, stock_in: StockIn, data: StockInIn | StockInPricesIn) -> None:
+    """Write supplier and payment. Only the owner may write what was paid."""
+    if data.supplier_id:
+        ctx.get(Supplier, data.supplier_id, with_deleted=ctx.offline)
+        stock_in.supplier_id = data.supplier_id
+    if data.paid is not None and data.paid != (stock_in.paid or 0):
+        ctx.require_owner()
+        if data.paid > stock_in.total:
+            raise AppError(400, "paid_more_than_total")
+        stock_in.paid = data.paid
+    if data.method:
+        stock_in.method = data.method
+
+
 def add_stock_in(ctx: Context, data: StockInIn) -> dict:
     """Receive goods. People who may not see cost cannot send prices."""
     if any(line.price is not None for line in data.lines):
@@ -74,6 +88,7 @@ def add_stock_in(ctx: Context, data: StockInIn) -> dict:
     ctx.db.flush()
     ctx.db.refresh(stock_in, ["lines"])
     _update_totals(stock_in)
+    _set_payment(ctx, stock_in, data)
     audit("stock_in.add", ctx.user, stock_in.id, offline=ctx.offline)
     return {"stock_in": stock_in, "new_prices": _price_ideas(ctx, items, old_costs)}
 
@@ -116,6 +131,7 @@ def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> d
         if was_unknown and item.cost is not None:
             _fill_sales(ctx, item, stock_in.happened_at)
     _update_totals(stock_in)
+    _set_payment(ctx, stock_in, data)
     audit("stock_in.prices", ctx.user, stock_in.id)
     return {"stock_in": stock_in, "new_prices": _price_ideas(ctx, items, old_costs)}
 

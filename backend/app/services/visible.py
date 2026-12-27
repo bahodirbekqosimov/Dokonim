@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from app.models import Item, Return, Sale, StockIn, SyncRow
 from app.schemas.sale import SaleCostOut, SaleOut
 from app.schemas.stock import (ItemCostOut, ItemOut, ReturnCostOut, ReturnOut, StockInCostOut,
-                               StockInOut)
+                               StockInOut, StockInOwnerOut)
 from app.services.context import Context
 
 # table: (fields for everyone, fields with cost)
@@ -18,6 +18,8 @@ WITH_COST: dict[type[SyncRow], tuple[type[BaseModel], type[BaseModel]]] = {
 
 def visible_schema(ctx: Context, model: type[SyncRow]) -> type[BaseModel]:
     """The answer type of a table for this user."""
+    if model is StockIn and ctx.user.is_owner:
+        return StockInOwnerOut
     return WITH_COST[model][ctx.user.sees_cost]
 
 

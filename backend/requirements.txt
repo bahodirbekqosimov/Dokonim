@@ -1,15 +1,15 @@
 # Web API
-fastapi
-uvicorn[standard]
-pydantic
+fastapi==0.169.0
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
 # Database
-sqlalchemy
-alembic
-psycopg[binary]
-redis
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.11
+redis==8.2.1
 # Settings and security
-environs
-pyjwt
-cryptography
+environs==15.3.1
+pyjwt==2.15.1
+cryptography==51.0.1
 # Excel reports
-openpyxl
+openpyxl==3.1.5

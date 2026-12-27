@@ -8,6 +8,7 @@ from pydantic import Field
 
 from app.schemas.common import Input, Money, NewRecord, Output, Quantity, SyncOutput
 from app.schemas.customer import Note
+from app.schemas.sale import Method
 
 ItemName = Annotated[str, Field(min_length=1, max_length=120)]
 UnitName = Annotated[str, Field(max_length=20)]
@@ -64,6 +65,10 @@ class StockInLineIn(NewRecord):
 
 class StockInIn(NewRecord):
     branch_id: uuid.UUID
+    supplier_id: uuid.UUID | None = None
+    # Paid at once. Only the owner sends it.
+    paid: Money = 0
+    method: Method = "cash"
     lines: Annotated[list[StockInLineIn], Field(min_length=1, max_length=200)]
     note: Note = ""
 
@@ -74,6 +79,11 @@ class LinePriceIn(Input):
 
 
 class StockInPricesIn(NewRecord):
+    """Prices, and also supplier and payment if they were not known at delivery."""
+
+    supplier_id: uuid.UUID | None = None
+    paid: Money | None = None
+    method: Method | None = None
     prices: Annotated[list[LinePriceIn], Field(min_length=1, max_length=200)]
 
 
@@ -132,6 +142,7 @@ class StockInLineCostOut(StockInLineOut):
 class StockInOut(SyncOutput):
     number: int
     branch_id: uuid.UUID
+    supplier_id: uuid.UUID | None
     happened_at: datetime
     note: str
     needs_price: bool
@@ -141,6 +152,13 @@ class StockInOut(SyncOutput):
 class StockInCostOut(StockInOut):
     total: int
     lines: list[StockInLineCostOut]
+
+
+class StockInOwnerOut(StockInCostOut):
+    """What was paid shows the debt to the supplier, so only the owner gets it."""
+
+    paid: int
+    method: Method
 
 
 class NewPriceOut(Output):
@@ -153,7 +171,7 @@ class NewPriceOut(Output):
 
 
 class StockInAnswer(Output):
-    stock_in: StockInCostOut | StockInOut
+    stock_in: StockInOwnerOut | StockInCostOut | StockInOut
     new_prices: list[NewPriceOut]
 
 

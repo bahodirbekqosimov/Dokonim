@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from app.core.errors import AppError
-from app.models import (Customer, CustomerGroup, Item, Payment, Plan, Return, Sale, ShopRow,
-                        StockIn, StockMove)
+from app.models import (CashCategory, CashRecord, Customer, CustomerGroup, Item, Payment, Plan,
+                        Return, Sale, ShopRow, StockIn, StockMove, Supplier, SupplierPayment)
 from app.schemas.customer import CustomerIn, DeleteIn, GroupIn
+from app.schemas.money import CashIn, CategoryIn, SupplierIn, SupplierPaymentIn
 from app.schemas.sale import PaymentIn, PlanIn, SaleEditIn, SaleIn
 from app.schemas.stock import (CorrectionIn, CostIn, ItemIn, ReturnIn, StockInIn,
                                StockInPricesIn)
-from app.services import customers, items, payments, returns, sales, stock_ins
+from app.services import cash, customers, items, payments, returns, sales, stock_ins, suppliers
 from app.services.context import Context
 
 
@@ -51,6 +52,16 @@ ACTIONS = {
     "stock_in.add": Action("add", StockIn, StockInIn, stock_ins.add_stock_in),
     "stock_in.prices": Action("edit", StockIn, StockInPricesIn, stock_ins.set_prices),
     "stock_in.cancel": Action("delete", StockIn, DeleteIn, stock_ins.cancel_stock_in),
+    "supplier.save": Action("save", Supplier, SupplierIn, suppliers.save_supplier),
+    "supplier.delete": Action("delete", Supplier, DeleteIn, suppliers.delete_supplier),
+    "supplier_payment.add": Action("add", SupplierPayment, SupplierPaymentIn,
+                                   suppliers.pay_supplier),
+    "supplier_payment.cancel": Action("delete", SupplierPayment, DeleteIn,
+                                      suppliers.cancel_supplier_payment),
+    "cash_category.save": Action("save", CashCategory, CategoryIn, cash.save_category),
+    "cash_category.delete": Action("delete", CashCategory, DeleteIn, cash.delete_category),
+    "cash.add": Action("add", CashRecord, CashIn, cash.add_cash),
+    "cash.cancel": Action("delete", CashRecord, DeleteIn, cash.cancel_cash),
 }
 
 

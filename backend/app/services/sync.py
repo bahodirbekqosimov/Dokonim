@@ -4,16 +4,18 @@ import logging
 import uuid
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.exc import OperationalError
 
 from app.core.clock import now
 from app.core.errors import AppError
 from app.core.logs import audit
-from app.models import (Account, Branch, Customer, CustomerGroup, Payment, Plan,
-                        ShopSettings, SyncReject, SyncRow, User)
+from app.models import (Account, Branch, CashCategory, CashRecord, Customer, CustomerGroup,
+                        Payment, Plan, ShopSettings, Supplier, SupplierPayment, SyncReject,
+                        SyncRow, User)
 from app.schemas.auth import BranchOut, SettingsOut, StaffOut, UserOut
 from app.schemas.customer import CustomerOut, GroupOut
+from app.schemas.money import CashOut, CategoryOut, SupplierOut, SupplierPaymentOut
 from app.schemas.sale import PaymentOut, PlanOut
 from app.schemas.sync import ActionIn
 from app.services.context import Context
@@ -26,7 +28,12 @@ log = logging.getLogger("app.sync")
 
 def _tables(ctx: Context) -> dict[str, tuple[type[SyncRow], type[BaseModel]]]:
     """Tables a phone receives, with the fields this user may see."""
+    owner_only = {"supplier_payments": (SupplierPayment, SupplierPaymentOut)}
     return {
+        **(owner_only if ctx.user.is_owner else {}),
+        "suppliers": (Supplier, SupplierOut),
+        "cash_categories": (CashCategory, CategoryOut),
+        "cash_records": (CashRecord, CashOut),
         "settings": (ShopSettings, SettingsOut),
         "users": (User, StaffOut if ctx.user.is_owner else UserOut),
         "branches": (Branch, BranchOut),
@@ -36,6 +43,15 @@ def _tables(ctx: Context) -> dict[str, tuple[type[SyncRow], type[BaseModel]]]:
         "payments": (Payment, PaymentOut),
         **{model.__tablename__: (model, visible_schema(ctx, model)) for model in WITH_COST},
     }
+
+
+def _changed(ctx: Context, model: type[SyncRow], since: int, newest: int) -> Select:
+    """Query for changed rows of one table, with deleted ones."""
+    query = ctx.query(model, with_deleted=True).where(model.rev > since, model.rev <= newest)
+    if model is CashRecord and not ctx.user.is_owner:
+        # A seller sees only the cash records they made.
+        query = query.where(CashRecord.created_by == ctx.user.id)
+    return query.order_by(model.rev).limit(PAGE + 1)
 
 
 def _data_key(ctx: Context, account: Account) -> str:
@@ -55,9 +71,7 @@ def pull(ctx: Context, since: int, key: str) -> dict:
     since = 0 if reset else since
     tables, found = _tables(ctx), []
     for name, (model, _) in tables.items():
-        rows = ctx.db.scalars(
-            ctx.query(model, with_deleted=True).where(model.rev > since, model.rev <= newest)
-            .order_by(model.rev).limit(PAGE + 1))
+        rows = ctx.db.scalars(_changed(ctx, model, since, newest))
         found += [(row.rev, name, row) for row in rows]
     found.sort(key=lambda item: item[0])
     more, page = len(found) > PAGE, found[:PAGE]

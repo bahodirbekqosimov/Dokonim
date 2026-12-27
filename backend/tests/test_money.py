@@ -1,0 +1,178 @@
+"""Suppliers, cash desk, profit report and Excel."""
+import pytest
+
+from app.core.clock import today
+from tests.excel_reader import Book
+from tests.helpers import add_seller, open_shop
+
+
+def report(phone, **params):
+    return phone.get("/reports", first=str(today()), last=str(today()), **params)
+
+
+def excel(phone) -> Book:
+    answer = phone.get("/reports/excel", year=today().year, month=today().month)
+    return Book(answer.content)
+
+
+@pytest.fixture
+def base(shop):
+    return shop.post("/suppliers", name="Ulgurji baza", phone="901234567")["id"]
+
+
+@pytest.fixture
+def busy(shop, base):
+    """A shop after a day with every kind of record."""
+    branch = shop.branch
+    ali = shop.post("/customers", name="Ali")["id"]
+    sugar = shop.post("/items", branch_id=branch, name="Shakar", unit="kg", price=14000)["id"]
+    shop.post("/stock-ins", branch_id=branch, supplier_id=base, paid=300000,
+              lines=[{"item_id": sugar, "qty": 50, "price": 10000}])
+
+    def sell(qty, **more):
+        return shop.post("/sales", branch_id=branch, lines=[
+            {"item_id": sugar, "name": "Shakar", "unit": "kg", "qty": qty, "price": 14000}],
+            **more)
+
+    mixed = sell(10, customer_id=ali, paid_cash=50000, paid_card=40000)
+    sell(2.5, paid_cash=35000)
+    shop.post("/sales", branch_id=branch, paid_cash=3000,
+              lines=[{"name": "=1+1", "price": 3000}])
+    shop.post("/returns", sale_id=mixed["id"], cash_back=4000, lines=[
+        {"sale_line_id": mixed["lines"][0]["id"], "qty": 1}])
+    shop.post("/payments", branch_id=branch, customer_id=ali, amount=20000)
+    shop.post("/supplier-payments", supplier_id=base, branch_id=branch, amount=50000)
+    rent = shop.post("/cash-categories", name="Ijara")["id"]
+    home = shop.post("/cash-categories", name="Uyga", is_personal=True)["id"]
+    for category, amount in ((rent, 7000), (home, 5000)):
+        shop.post("/cash", branch_id=branch, category_id=category, kind="out", amount=amount)
+    shop.post("/cash", branch_id=branch, kind="in", amount=400000)
+    return shop
+
+
+def test_supplier_debt(shop, base):
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]
+    body = {"branch_id": shop.branch, "supplier_id": base,
+            "lines": [{"item_id": tea, "qty": 10, "price": 1000}]}
+    assert shop.post("/stock-ins", 400, **body, paid=10001)["error"] == "paid_more_than_total"
+    shop.post("/stock-ins", **body, paid=4000)
+    assert shop.get("/suppliers")[0]["debt"] == 6000
+    assert shop.delete(f"/suppliers/{base}", expect=409)["debt"] == 6000
+    paid = shop.post("/supplier-payments", supplier_id=base, branch_id=shop.branch, amount=6000)
+    assert [r["balance"] for r in shop.get(f"/suppliers/{base}")["rows"]] == [6000, 0]
+    shop.delete(f"/supplier-payments/{paid['id']}")
+    assert shop.get("/suppliers")[0]["debt"] == 6000
+
+
+def test_seller_does_not_see_supplier_sums(shop, base):
+    trusted = add_seller(shop, can_see_cost=True)
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]
+    line = {"item_id": tea, "qty": 1, "price": 1000}
+    body = {"branch_id": shop.branch, "supplier_id": base, "lines": [line]}
+    trusted.post("/stock-ins", 403, **body, paid=500)
+    shop.post("/stock-ins", **body, paid=500)
+    shop.post("/supplier-payments", supplier_id=base, branch_id=shop.branch, amount=100)
+    rows = trusted.get("/sync/pull")["rows"]
+    assert "supplier_payments" not in rows and "paid" not in rows["stock_ins"][0]
+    assert "supplier_payments" in shop.get("/sync/pull")["rows"]
+    for path in ("/suppliers", f"/suppliers/{base}"):
+        trusted.get(path, expect=403)
+    report_params = {"first": str(today()), "last": str(today())}
+    trusted.get("/reports", expect=403, **report_params)
+    trusted.get("/reports/excel", expect=403, year=2026, month=12)
+
+
+def test_owner_adds_supplier_and_price_later(shop, base):
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]
+    got = add_seller(shop).post("/stock-ins", branch_id=shop.branch,
+                                lines=[{"item_id": tea, "qty": 10}])["stock_in"]
+    shop.put(f"/stock-ins/{got['id']}/prices", supplier_id=base, paid=2000,
+             prices=[{"line_id": got["lines"][0]["id"], "price": 500}])
+    assert shop.get("/suppliers")[0]["debt"] == 3000
+
+
+def test_seller_sees_only_own_cash(shop):
+    seller = add_seller(shop)
+    shop.post("/cash", branch_id=shop.branch, kind="out", amount=1)
+    own = seller.post("/cash", branch_id=shop.branch, kind="out", amount=2)
+    assert [r["amount"] for r in seller.get("/sync/pull")["rows"]["cash_records"]] == [2]
+    assert len(shop.get("/sync/pull")["rows"]["cash_records"]) == 2
+    seller.delete(f"/cash/{own['id']}")
+    seller.post("/cash-categories", expect=403, name="Yangi")
+
+
+def test_report(busy):
+    result = report(busy)
+    assert (result["sales"], result["returns"], result["revenue"]) == (178000, 14000, 164000)
+    assert (result["by_cash"], result["by_card"], result["by_credit"]) == (88000, 40000, 50000)
+    # Sold 12.5 kg, 1 kg came back: 11.5 x (14000 - 10000).
+    assert (result["cost"], result["gross_profit"]) == (115000, 46000)
+    assert (result["expenses"], result["taken_home"]) == (7000, 5000)
+    assert result["net_profit"] == 39000
+    assert result["no_cost_items"] == [{"name": "=1+1", "amount": 3000}]
+    assert result["cash"] == {
+        "sales": 88000, "debt_payments": 20000, "income": 400000, "suppliers": 350000,
+        "expenses": 7000, "taken_home": 5000, "returns": 4000, "expected": 142000}
+
+
+def test_excel_shows_the_same_numbers(busy):
+    result, book = report(busy), excel(busy)
+    assert book.book.sheetnames == ["Kirim", "Sotuv", "Xarajatlar", "Oylik hisobot"]
+    values = [book.value("Oylik hisobot", f"B{row}") for row in range(4, 14)]
+    assert values == [
+        result["revenue"], 84000, 40000, 40000, result["cost"], result["gross_profit"],
+        result["expenses"], result["net_profit"], result["deliveries"], result["no_cost_total"]]
+    assert values[1] + values[2] + values[3] == values[0]
+    sheet = book.book["Sotuv"]
+    names = {sheet[f"D{row}"].value: sheet[f"D{row}"].data_type for row in range(4, 8)}
+    # A product name is never run as a formula.
+    assert names["=1+1"] == "s"
+    assert sheet["L4"].value == "Aralaş" and sheet["C5"].value == "Naqd mijoz"
+
+
+def test_excel_tax_is_optional(busy):
+    assert excel(busy).value("Oylik hisobot", "B16") is None
+    busy.patch("/settings", tax_enabled=True, tax_percent=4, tax_id="123456789")
+    book = excel(busy)
+    assert book.value("Oylik hisobot", "B16") == 164000 * 0.04
+    assert "123456789" in book.value("Oylik hisobot", "A2")
+
+
+def test_empty_month_and_other_shop(client, busy):
+    other = open_shop(client, "934445566")
+    assert report(other)["sales"] == 0
+    assert excel(other).value("Oylik hisobot", "B4") == 0
+
+
+def test_rounded_sums_in_excel(shop):
+    shop.post("/sales", branch_id=shop.branch, paid_cash=7001,
+              lines=[{"name": "Un", "qty": 0.5, "price": 14001}])
+    assert excel(shop).value("Oylik hisobot", "B4") == 7001
+
+
+def test_report_by_branch(shop):
+    second = shop.post("/branches", name="Second")["id"]
+    for branch, amount in ((shop.branch, 100), (second, 250)):
+        shop.post("/sales", branch_id=branch, paid_cash=amount,
+                  lines=[{"name": "Non", "price": amount}])
+    assert report(shop)["sales"] == 350
+    assert report(shop, branch_id=second)["sales"] == 250
+
+
+def test_backup_keeps_everything(busy):
+    """Restoring a full shop must not change a single number."""
+    import os
+    from pathlib import Path
+
+    from app.core.db import SessionLocal
+    from app.jobs import nightly
+    from app.services.backup import restore_shop
+    before = report(busy)
+    assert nightly.run() == 0
+    busy.post("/shop/wipe", pin="4321")
+    assert report(busy)["sales"] == 0
+    folder = Path(os.environ["BACKUP_DIR"]) / busy.tokens["account"]["id"]
+    with SessionLocal() as db:
+        restore_shop(db, folder / f"{today()}.json.gz.enc")
+    assert report(busy) == before
+    assert busy.get("/suppliers")[0]["debt"] == 150000

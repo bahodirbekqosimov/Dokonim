@@ -58,7 +58,11 @@ class StockIn(SyncRow, Base):
     number: Mapped[int]
     branch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("branches.id"))
     happened_at: Mapped[datetime] = mapped_column(index=True)
+    supplier_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("suppliers.id"), index=True)
     total: Mapped[int] = mapped_column(BigInteger, default=0)
+    # Paid at delivery. The rest is the debt to the supplier.
+    paid: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    method: Mapped[str] = mapped_column(String(10), default="cash", server_default="cash")
     note: Mapped[str] = mapped_column(String(300), default="")
     # A seller recorded it without prices: the owner has to fill them in.
     needs_price: Mapped[bool] = mapped_column(default=False)

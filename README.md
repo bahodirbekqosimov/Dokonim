@@ -20,6 +20,8 @@ A new shop needs an invite code: `.venv/bin/python -m app.cli invite --note "Sho
 ## Tests
 
 Run `.venv/bin/pytest` in `backend/`. Tests use their own database and never touch your data.
+To run two parts at the same time, give each its own database: `TEST_NAME=a .venv/bin/pytest tests/test_sync.py`
+(names: `main`, `a`, `b`, `c`, `d`).
 
 ## Administrator commands
 
