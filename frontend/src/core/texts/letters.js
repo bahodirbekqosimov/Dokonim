@@ -1,11 +1,10 @@
-// Patterns with letters of any alphabet (\p{L}). The Android app reads this code with two engines
-// and one of them does not know \p{L}, so such a pattern is made only when somebody needs it.
+// What is a letter in any alphabet. The engine of the Android app does not know \p{L},
+// so the signs that are not letters are listed: spaces, punctuation, arithmetic, arrows and emoji.
+const SIGNS = '\\s\\u0000-\\u002f\\u003a-\\u0040\\u005b-\\u0060\\u007b-\\u00bf\\u00d7\\u00f7'
+  + '\\u2000-\\u2bff\\u3000-\\u303f\\ufe00-\\ufe0f\\ud800-\\udfff';
 
-/** Returns a function that gives the pattern and makes it only once. */
-export function latePattern(text, flags) {
-  let pattern = null;
-  return () => {
-    pattern ??= new RegExp(text, flags);
-    return pattern;
-  };
-}
+/** One letter, as a part of a bigger pattern. */
+export const LETTER = `[^${SIGNS}\\d]`;
+
+/** Everything that stands between two words. */
+export const BETWEEN_WORDS = new RegExp(`[${SIGNS}]+`, 'g');

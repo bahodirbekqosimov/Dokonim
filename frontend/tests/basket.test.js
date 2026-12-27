@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { addLine, basketTotal, lineForSum, lossLines, productLine, stepLine } from '../src/core/basket.js';
 import { unitsOf } from '../src/core/catalog/units.js';
-import { findByName, searchKey } from '../src/core/texts/search.js';
+import { findByName, searchKey, uniqueNames } from '../src/core/texts/search.js';
 import { createTranslator } from '../src/core/texts/translate.js';
 import { toCyrillic, toNewLatin } from '../src/core/texts/uzbek.js';
 import { readPurchase } from '../src/core/typing.js';
@@ -83,6 +83,12 @@ describe('texts', () => {
     expect(createTranslator('uzc')(text, values)).toBe('«Baraka» дўконидан 3 кун');
     expect(createTranslator('ru', { [text]: '{days} дня, «{shop}»' })(text, values)).toBe('3 дня, «Baraka»');
   });
+  test('takes away signs and emoji but keeps the letters of every alphabet', () => {
+    expect(searchKey('☎️ Ali 📱 aka!')).toBe(searchKey('ali aka'));
+    expect(searchKey('أحمد علي')).toBe('أحمد علي');
+    expect(uniqueNames(["Yog' va sut", 'Yoğ va sut', 'Non'])).toEqual(["Yog' va sut", 'Non']);
+  });
+
   test('a name is found in any alphabet', () => {
     expect(new Set(['Шакар', 'shakar', 'Şakar'].map(searchKey)).size).toBe(1);
     expect(findByName(GOODS, 'shkar')).toEqual([]);

@@ -1,5 +1,5 @@
 // Search that finds a name written in any alphabet: "Шакар", "shakar" and "şakar" are the same.
-import { latePattern } from './pattern.js';
+import { BETWEEN_WORDS } from './letters.js';
 
 const LATIN = {
   ә: 'a', ө: 'o', ү: 'u', ұ: 'u', і: 'i', ң: 'n', һ: 'x', ӣ: 'i', ӯ: 'u', ҷ: 'j', а: 'a', б: 'b',
@@ -8,8 +8,6 @@ const LATIN = {
   щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'k', ғ: 'g', ҳ: 'x',
 };
 const TURKIC = { ö: 'o', ğ: 'g', ş: 'sh', ç: 'ch', ü: 'u', ı: 'i' };
-
-const notLetters = latePattern('[^\\p{L}\\p{N}]+', 'gu');
 
 /** A name as simple Latin letters, so different spellings become equal. */
 export function searchKey(text) {
@@ -22,7 +20,7 @@ export function searchKey(text) {
     .replace(/(^|[^sc])h/g, '$1x')
     // "pyat" and "pat" sound the same.
     .replace(/([bcdfgjklmnprstvxz])y(?=[aeiou])/g, '$1')
-    .replace(notLetters(), ' ')
+    .replace(BETWEEN_WORDS, ' ')
     .trim();
 }
 
@@ -55,4 +53,14 @@ export function findPeople(people, text) {
     ? people.filter((person) => person.phone?.includes(digits)) : [];
   const byName = findByName(people, text, (person) => `${person.name} ${person.note ?? ''}`);
   return [...new Set([...byName, ...byPhone])];
+}
+
+/** Leaves only the first of the names that sound the same: "Yog' va sut" and "Yoğ va sut" are one. */
+export function uniqueNames(names) {
+  const found = new Map();
+  for (const name of names) {
+    const key = searchKey(name);
+    if (!found.has(key)) found.set(key, name);
+  }
+  return [...found.values()];
 }

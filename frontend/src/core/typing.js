@@ -1,17 +1,17 @@
 // Fast typing of a purchase in one line: "shakar 2, non 2", "shakar 5000s", "boshqa 12000".
 import { lineForSum, productLine, sumLine } from './basket.js';
 import { isPartUnit, unitsOf } from './catalog/units.js';
-import { latePattern } from './texts/pattern.js';
+import { LETTER } from './texts/letters.js';
 import { findByName, searchKey } from './texts/search.js';
 
 const THOUSAND = /^(k|ming|минг|тыс)$/i;
 const SUM_WORD = /^(s|so['‘ʻ]?m|som|sum|сум|сўм)$/i;
-const numberPattern = latePattern("^[x×*]?(\\d+(?:[.,]\\d+)?)(\\p{L}['‘ʻ\\p{L}]*)?$", 'u');
+const NUMBER = new RegExp(`^[x×*]?(\\d+(?:[.,]\\d+)?)(${LETTER}(?:${LETTER}|['‘ʻ])*)?$`);
 const OTHER = ['boshqa', 'boshka', 'other', 'drugoe', 'diger', 'baska'];
 
 /** Reads "2", "x20", "5000s" or "5ming". Returns {value, isSum, isCount} or null. */
 function readAmount(word) {
-  const parts = numberPattern().exec(word);
+  const parts = NUMBER.exec(word);
   if (!parts) return null;
   const [, digits, ending = ''] = parts;
   const value = Number(digits.replace(',', '.'));
