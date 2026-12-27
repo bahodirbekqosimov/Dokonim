@@ -1,4 +1,6 @@
 // Search that finds a name written in any alphabet: "Шакар", "shakar" and "şakar" are the same.
+import { latePattern } from './pattern.js';
+
 const LATIN = {
   ә: 'a', ө: 'o', ү: 'u', ұ: 'u', і: 'i', ң: 'n', һ: 'x', ӣ: 'i', ӯ: 'u', ҷ: 'j', а: 'a', б: 'b',
   в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
@@ -6,6 +8,8 @@ const LATIN = {
   щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'k', ғ: 'g', ҳ: 'x',
 };
 const TURKIC = { ö: 'o', ğ: 'g', ş: 'sh', ç: 'ch', ü: 'u', ı: 'i' };
+
+const notLetters = latePattern('[^\\p{L}\\p{N}]+', 'gu');
 
 /** A name as simple Latin letters, so different spellings become equal. */
 export function searchKey(text) {
@@ -18,7 +22,7 @@ export function searchKey(text) {
     .replace(/(^|[^sc])h/g, '$1x')
     // "pyat" and "pat" sound the same.
     .replace(/([bcdfgjklmnprstvxz])y(?=[aeiou])/g, '$1')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(notLetters(), ' ')
     .trim();
 }
 

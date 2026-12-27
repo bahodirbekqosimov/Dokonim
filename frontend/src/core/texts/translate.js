@@ -42,6 +42,7 @@ export function createTranslator(language, dictionary = {}) {
 /** The dictionary of a language. Uzbek needs none: both alphabets are made from the same text. */
 export async function loadDictionary(language) {
   if (language === 'uz' || language === 'uzc') return {};
-  const file = await import(`../languages/${language}.json`);
+  // The comment is for the Android app: it keeps all languages in its one file.
+  const file = await import(/* webpackMode: "eager" */ `../languages/${language}.json`);
   return file.default;
 }

@@ -1,17 +1,6 @@
 // Ways out of the app: call, SMS, Telegram, copying, saving a file and printing.
 
-/** Link that opens the phone's calls. */
-export const callLink = (phone) => `tel:+${phone}`;
-
-/** Link that opens a ready SMS. Without a number the person chooses the receiver. */
-export const smsLink = (phone, text = '') =>
-  `sms:${phone ? `+${phone}` : ''}?body=${encodeURIComponent(text)}`;
-
-/** Link that opens a chat with a phone number in Telegram. */
-export const telegramChat = (phone) => `https://t.me/+${phone}`;
-
-/** Link that sends a text to any chat in Telegram. */
-export const telegramShare = (text) => `https://t.me/share/url?url=${encodeURIComponent(text)}`;
+export { callLink, smsLink, telegramChat, telegramShare } from '../core/texts/links.js';
 
 /** Copies a text. Returns false if the browser does not allow it. */
 export async function copyText(text) {

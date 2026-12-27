@@ -33,6 +33,7 @@ function createValues(storage) {
 /**
  * Creates the app. The platform gives: apiUrl, fetch, storage, randomBytes, deviceName
  * and onWake(callback), which calls back when the app is opened again or the internet returns.
+ * It may also give its own faster hashPin; the result must be the same.
  */
 export function createApp(platform) {
   const { storage, apiUrl, fetch, randomBytes, deviceName, onWake } = platform;
@@ -53,7 +54,8 @@ export function createApp(platform) {
     onLoggedOut: () => session.forget(),
   });
   const copy = createCopy({ storage, onChange: (fields) => store.change(fields) });
-  const session = createSession({ api, store, values, copy, hashPin, deviceName, makeSalt: newId });
+  const session = createSession({ api, store, values, copy, deviceName, makeSalt: newId,
+    hashPin: platform.hashPin ?? hashPin });
   const sync = createSync({
     api, data: copy,
     onState: (fields) => {
