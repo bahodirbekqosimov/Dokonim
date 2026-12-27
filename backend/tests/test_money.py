@@ -115,6 +115,42 @@ def test_report(busy):
         "expenses": 7000, "taken_home": 5000, "returns": 4000, "expected": 142000}
 
 
+def test_profit_when_cost_becomes_known_later(shop):
+    """Goods sold and partly returned before the owner wrote their price."""
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy", price=5000)["id"]
+    got = add_seller(shop).post("/stock-ins", branch_id=shop.branch,
+                                lines=[{"item_id": tea, "qty": 10}])["stock_in"]
+    sale = shop.post("/sales", branch_id=shop.branch, paid_cash=20000, lines=[
+        {"item_id": tea, "name": "Choy", "qty": 4, "price": 5000}])
+    for to_stock in (True, False):
+        shop.post("/returns", sale_id=sale["id"], cash_back=5000, lines=[
+            {"sale_line_id": sale["lines"][0]["id"], "qty": 1, "to_stock": to_stock}])
+    assert report(shop)["gross_profit"] == 0
+
+    before = shop.get("/sync/pull")
+    price = {"line_id": got["lines"][0]["id"], "price": 3000}
+    shop.put(f"/stock-ins/{got['id']}/prices", prices=[price])
+    result = report(shop)
+    # Two were really sold for 10000. Three are gone: one of them was returned damaged.
+    assert (result["cost"], result["gross_profit"], result["no_cost_total"]) == (9000, 1000, 0)
+    changed = shop.get("/sync/pull", since=before["rev"], key=before["key"])["rows"]
+    costs = [record["lines"][0]["cost_total"] for record in changed["returns"]]
+    assert sorted(costs) == [0, 3000]
+
+
+def test_loss_is_marked_when_cost_becomes_known_later(shop):
+    """A sale turns out to be a loss only after the owner writes the price of the delivery."""
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy", price=5000)["id"]
+    got = add_seller(shop).post("/stock-ins", branch_id=shop.branch,
+                                lines=[{"item_id": tea, "qty": 10}])["stock_in"]
+    sale = shop.post("/sales", branch_id=shop.branch, paid_cash=5000, lines=[
+        {"item_id": tea, "name": "Choy", "qty": 1, "price": 5000}])
+    assert sale["at_loss"] is False
+    price = {"line_id": got["lines"][0]["id"], "price": 6000}
+    shop.put(f"/stock-ins/{got['id']}/prices", prices=[price])
+    assert shop.get(f"/sales/{sale['id']}")["at_loss"] is True
+
+
 def test_excel_shows_the_same_numbers(busy):
     result, book = report(busy), excel(busy)
     assert book.book.sheetnames == ["Kirim", "Sotuv", "Xarajatlar", "Oylik hisobot"]

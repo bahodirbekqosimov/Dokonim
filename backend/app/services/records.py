@@ -37,6 +37,12 @@ def save_fields(ctx: Context, row: SyncRow, data: NewRecord, fields: dict | None
         setattr(row, field, value)
 
 
+def send_again(row: SyncRow) -> None:
+    """Make phones download a row again when only its lines have changed."""
+    # Every changed row gets the next revision number when it is saved (see core/db.py).
+    row.rev = 0
+
+
 def require_undo_right(ctx: Context, row: ShopRow, extra_right: bool = False) -> None:
     """The owner may cancel anything; a seller only their own fresh record."""
     fresh = row.created_by == ctx.user.id and now() - row.created_at <= UNDO_TIME

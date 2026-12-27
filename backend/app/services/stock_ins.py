@@ -1,5 +1,6 @@
 """Goods from and to suppliers: stock, average cost, missing prices."""
 import uuid
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -11,7 +12,8 @@ from app.models import Branch, Item, Sale, SaleLine, StockIn, StockInLine, Suppl
 from app.rules.money import average_cost, cost_without, suggested_price, whole
 from app.schemas.stock import StockInIn, StockInLineIn, StockInPricesIn
 from app.services.context import Context
-from app.services.records import check_newer, new_row, require_undo_right
+from app.services.records import check_newer, new_row, require_undo_right, send_again
+from app.services.returns import fill_return_costs
 from app.services.stock import (change_cost, check_unit, get_item, move_stock, remove_cost,
                                 undo_moves)
 
@@ -98,17 +100,19 @@ def add_stock_in(ctx: Context, data: StockInIn) -> dict:
     return {"stock_in": stock_in, "new_prices": ideas}
 
 
-def _fill_sales(ctx: Context, item: Item, since) -> None:
+def _fill_sales(ctx: Context, item: Item, since: datetime) -> None:
     """Give a cost to sales of an item that were made after its first, unpriced delivery."""
-    lines = ctx.db.scalars(
-        select(SaleLine).join(Sale, Sale.id == SaleLine.sale_id)
+    rows = ctx.db.execute(
+        select(SaleLine, Sale).join(Sale, Sale.id == SaleLine.sale_id)
         .where(SaleLine.account_id == ctx.account_id, SaleLine.item_id == item.id,
                SaleLine.cost_total.is_(None), SaleLine.is_deleted.is_(False),
                Sale.happened_at >= since)).all()
-    for line in lines:
+    for line, sale in rows:
         line.cost_total = whole(line.qty * line.unit_size * item.cost)
-        # Phones receive lines together with their sale, so the sale must change too.
-        ctx.db.get(Sale, line.sale_id).rev = 0
+        if line.total < line.cost_total:
+            sale.at_loss = True
+        fill_return_costs(ctx, line)
+        send_again(sale)
 
 
 def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> dict:
