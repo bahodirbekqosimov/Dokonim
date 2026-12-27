@@ -46,12 +46,14 @@ def _plan_reminder(state) -> dict | None:
             "amount": amount}
 
 
-def list_reminders(ctx: Context, branch_id: uuid.UUID | None = None) -> list[dict]:
+def list_reminders(ctx: Context, branch_id: uuid.UUID | None = None,
+                   debts: dict | None = None) -> list[dict]:
     """Customers to remind: late first, then today, tomorrow and old debts without a date."""
     reminder_days = ctx.settings().reminder_days
     people = {c.id: c for c in ctx.db.scalars(ctx.query(Customer, with_deleted=True))}
+    all_debts = load_debts(ctx) if debts is None else debts
     result = []
-    for customer_id, money in load_debts(ctx).items():
+    for customer_id, money in all_debts.items():
         customer = people[customer_id]
         for branch, debt in money.branches.items():
             if branch_id and branch != branch_id:
@@ -67,9 +69,9 @@ def list_reminders(ctx: Context, branch_id: uuid.UUID | None = None) -> list[dic
 
 def debt_summary(ctx: Context, branch_id: uuid.UUID | None = None) -> dict:
     """Total debt and counters for the home screen."""
-    debts = load_debts(ctx).values()
-    money = [d.in_branch(branch_id) if branch_id else d for d in debts]
-    reminders = list_reminders(ctx, branch_id)
+    debts = load_debts(ctx)
+    money = [d.in_branch(branch_id) if branch_id else d for d in debts.values()]
+    reminders = list_reminders(ctx, branch_id, debts=debts)
 
     def people(status: str) -> int:
         return len({r["customer_id"] for r in reminders if r["status"] == status})
