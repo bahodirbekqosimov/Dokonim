@@ -1,0 +1,66 @@
+// The shared examples in contract/*.json: the website and the server must count the same.
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { describe, expect, test } from 'vitest';
+import { sha256 } from '../src/core/hash.js';
+import { rateCustomer, splitDebt } from '../src/core/rules/debt.js';
+import { averageCost, lineTotal, suggestedPrice, whole } from '../src/core/rules/money.js';
+import { makeSchedule, planState } from '../src/core/rules/plan.js';
+
+/** Reads one file with examples. */
+function examples(name) {
+  return JSON.parse(readFileSync(new URL(`../../contract/${name}.json`, import.meta.url)));
+}
+
+describe('debts', () => {
+  const file = examples('debt');
+  test.each(file.cases)('$name', (example) => {
+    const state = splitDebt(example.events);
+    expect(state.debt).toBe(example.debt);
+    expect(state.overpaid).toBe(example.overpaid);
+    expect(state.open.map(({ day, left }) => ({ day, left }))).toEqual(example.open);
+    expect(rateCustomer([state], file.today, file.reminder_days)).toBe(example.rating);
+  });
+});
+
+describe('instalment plans', () => {
+  const file = examples('plan');
+  test.each(file.schedules)('$name', (example) => {
+    expect(makeSchedule(example.amount, example.months, example.first)).toEqual(example.rows);
+  });
+  test.each(file.states)('$name', (example) => {
+    const state = planState(example.rows, example.paid, file.today);
+    expect(state.rows.map((row) => row.status)).toEqual(example.statuses);
+    expect([state.left, state.late, state.today])
+      .toEqual([example.left, example.late, example.today]);
+  });
+});
+
+describe('money', () => {
+  const file = examples('money');
+  test('sum of a line', () => {
+    for (const line of file.lines) expect(lineTotal(Number(line.qty), line.price)).toBe(line.total);
+    expect(lineTotal(0.333, 15000, 5000)).toBe(5000);
+    expect(lineTotal(1, 15000, 5000)).toBe(null);
+  });
+  test('average cost', () => {
+    for (const row of file.average_cost) {
+      expect(averageCost(Number(row.stock), row.cost, Number(row.qty), row.price)).toBe(row.result);
+    }
+  });
+  test('suggested price', () => {
+    for (const row of file.suggested_price) {
+      expect(suggestedPrice(row.price, row.old_cost, row.new_cost)).toBe(row.result);
+    }
+  });
+  test('half is rounded up even when a decimal number is not exact', () => {
+    expect(whole(1.005 * 1000 * 0.5)).toBe(503);
+    expect(whole(-2.5)).toBe(-3);
+  });
+});
+
+test('the PIN hash is real SHA-256', () => {
+  for (const text of ['', 'abc', 'salt:1234', 'x'.repeat(200)]) {
+    expect(sha256(text)).toBe(createHash('sha256').update(text).digest('hex'));
+  }
+});
