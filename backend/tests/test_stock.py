@@ -76,7 +76,7 @@ def test_loss_warning(shop, sugar):
 
 
 def test_average_cost_and_price_idea(shop, sugar):
-    """Confirms average cost updates after receiving stock and reverts when the receipt is deleted."""
+    """A delivery changes the average cost, and cancelling it brings the old one back."""
     answer = receive(shop, sugar, 10, 12000)
     assert answer["stock_in"]["total"] == 120000
     assert answer["new_prices"] == [
@@ -122,7 +122,7 @@ def test_seller_receives_and_owner_adds_price(shop, sugar):
 
 
 def test_unknown_cost_is_filled_later(shop):
-    """Shows that a sale line without cost gets cost filled after the receipt price is later added."""
+    """A sale made before the cost was known gets its cost later."""
     tea = shop.post("/items", branch_id=shop.branch, name="Choy", price=5000)["id"]
     got = receive(add_seller(shop), tea, 10)["stock_in"]
     sale = sell(shop, tea, 2, 5000)
@@ -204,7 +204,7 @@ def test_edit_sale(shop, sugar, ali):
 
 
 def test_sizes(shop):
-    """Verifies size selection is required, price updates affect child items, and deletion marks them deleted."""
+    """Goods with sizes are sold by size, and the main product passes its price to them."""
     shoe = shop.post("/items", branch_id=shop.branch, name="Tufli")["id"]
     size = shop.post("/items", branch_id=shop.branch, name="Tufli 42", parent_id=shoe,
                      price=90000, opening_stock=3, opening_cost=70000)["id"]

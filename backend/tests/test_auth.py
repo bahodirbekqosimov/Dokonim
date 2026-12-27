@@ -168,7 +168,7 @@ def test_pin_never_reaches_answers_or_logs(client, shop, caplog):
 
 
 def test_owner_edits_shop_and_profile(client, shop):
-    """Checks owner can change shop name and profile, and phone change requires correct PIN and free number."""
+    """The owner renames the shop and changes the phone only with the right PIN."""
     seller = add_seller(shop)
     seller.patch("/shop", expect=403, name="Hack")
     seller.patch("/me", expect=403, name="Hack")
@@ -190,7 +190,7 @@ def test_owner_edits_shop_and_profile(client, shop):
 
 
 def test_edit_seller_phone(client, shop):
-    """Verifies editing a seller's phone updates the record, logs out old session, and prevents phone reuse."""
+    """A seller's new phone number works for login and the old session is closed."""
     seller = add_seller(shop)
     seller_id = seller.user["id"]
     # Same phone keeps the seller logged in.

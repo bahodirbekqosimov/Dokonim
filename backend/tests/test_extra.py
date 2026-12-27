@@ -151,7 +151,7 @@ def test_old_cash_sales_stay_on_the_server(shop):
 
 
 def test_seller_report(shop):
-    """Verifies seller report shows sale count, cancellations, owner sales and enforces access rules."""
+    """The report shows sales, payments and cancelled records of each person."""
     seller = add_seller(shop)
     line = [{"name": "Un", "price": 100}]
     for _ in range(2):
