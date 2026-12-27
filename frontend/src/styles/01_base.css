@@ -1,0 +1,14 @@
+/* Colours, letters and simple elements. The design comes from the mockup. */
+:root{--bg:#ffffff;--card:#f1f5f3;--ink:#10201c;--mut:#56665f;--line:#dbe4df;--g:#0a5a47;--btn:#0a5a47;--lime:#ffe7a3;--coral:#c8391f;--coral-bg:#ffece7;--ok:#0f7a52;--ok-bg:#e2f4ea;--nav:66px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1513;--card:#17211e;--ink:#e8efeb;--mut:#9fb0aa;--line:#2a3733;--btn:#11806a;--coral:#ff7a63;--coral-bg:#35201b;--ok:#4cc792;--ok-bg:#13322a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1513;--card:#17211e;--ink:#e8efeb;--mut:#9fb0aa;--line:#2a3733;--btn:#11806a;--coral:#ff7a63;--coral-bg:#35201b;--ok:#4cc792;--ok-bg:#13322a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Variable",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #6cc3ab;outline-offset:2px}
+h1,h2,h3{font-family:"Inter Tight Variable","Inter Variable",system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:28px}h2{font-size:20px}
+[hidden]{display:none!important}

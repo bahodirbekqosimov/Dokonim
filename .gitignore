@@ -27,3 +27,6 @@ dist/
 # Local only: project map and the original mockup (not our code)
 PROJECT_MAP.md
 Shablon/
+
+# Local settings of the coding tools
+.claude/

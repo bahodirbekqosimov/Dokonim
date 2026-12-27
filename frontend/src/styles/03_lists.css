@@ -1,0 +1,51 @@
+/* Lists, search, buttons and panels. The design comes from the mockup. */
+.tip{background:var(--lime);color:#123a31;border-radius:18px;padding:14px 52px 14px 16px;margin-bottom:16px;position:relative}
+.tip b{font-family:"Inter Tight Variable",sans-serif;font-size:17px}
+.tip ol{margin:6px 0 0;padding-left:20px}
+.tip li{margin:3px 0}
+.tip .x{background:rgba(0,0,0,.07);color:#123a31}
+.pos{display:grid;gap:16px}
+@media (min-width:900px){.pos{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.cartcol{position:sticky;top:96px}}
+.search{width:100%;height:58px;border:2px solid var(--line);border-radius:15px;background:var(--bg);padding:0 16px;font-size:18px}
+.search:focus,.fld:focus{border-color:var(--btn);outline:0}
+.list{display:flex;flex-direction:column;margin-top:10px;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;padding:10px 16px;border:0;border-bottom:1px solid var(--line);background:var(--bg);text-align:left;width:100%}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--card)}
+.row .nm{font-weight:600;font-size:17px}
+.row .pr{text-align:right;font-weight:700;white-space:nowrap}
+.row .pr small{display:block;font-weight:400;color:var(--mut);font-size:13px;white-space:normal}
+.row.new{background:var(--card)}.row.new .nm{color:var(--btn)}
+:root[data-theme=dark] .row.new .nm{color:var(--ok)}
+.row.first{box-shadow:inset 4px 0 0 var(--coral)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:44px;padding:8px 14px;font-size:15px}
+.chip span{color:var(--mut);margin-left:4px}
+.lbl{font-size:14px;color:var(--mut);font-weight:600;margin:16px 0 0}
+.panel{background:var(--card);border-radius:20px;padding:16px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.lnk{border:0;background:none;color:var(--coral);font-weight:600;min-height:44px;padding:0 4px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ln{border:0;background:none;text-align:left;padding:0}
+.ln b{display:block;font-size:16px}.ln span{color:var(--mut);font-size:14px}
+.stp{display:flex;gap:6px}
+.stp button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1}
+.lt{min-width:70px;text-align:right}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 0 4px;font-size:18px}
+.tot b{font:700 28px/1 "Inter Tight Variable",sans-serif;white-space:nowrap}
+.pay{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn{min-height:56px;border:0;border-radius:15px;background:var(--btn);color:#fff;font-weight:700;font-size:17px;width:100%;padding:8px 16px}
+.btn.nasiya{background:#c8391f}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{width:auto;flex:none}
+.btn.danger{background:none;color:var(--coral);border:1px solid var(--coral)}
+.btn:disabled{opacity:.5}
+.empty{border:2px dashed var(--line);border-radius:20px;padding:22px 18px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.paybar{display:none}
+@media (max-width:899px){
+ .paybar.on{display:flex;position:sticky;bottom:calc(var(--nav) + 10px + env(safe-area-inset-bottom));margin-top:16px;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);z-index:5}
+ .paybar .s{flex:1;padding-left:8px}.paybar .s b{display:block;font:700 20px/1.1 "Inter Tight Variable",sans-serif;white-space:nowrap}.paybar .s small{color:var(--mut);font-size:13px}
+ .paybar .btn{width:auto;min-height:52px;padding:0 14px}
+ .panel .pay{display:none}
+}

@@ -1,0 +1,18 @@
+/* Additions of the real app to the design of the mockup. */
+.search.with-icon{padding-inline-start:46px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356665f' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 16px 50%/20px}
+[dir=rtl] .search.with-icon{background-position:calc(100% - 16px) 50%}
+button.demo{display:block;width:100%;border:0;font-weight:600}
+.gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 18px}
+.gate .card{width:100%;max-width:420px}
+.gate .logo{display:flex;flex-direction:column;align-items:center;gap:10px;font:800 28px "Inter Tight Variable",sans-serif;color:var(--g);margin-bottom:18px}
+.gate .logo svg{width:64px;height:64px}
+:root[data-theme=dark] .gate .logo{color:var(--lime)}
+.gate .btn{margin-top:18px}
+.waiting{color:var(--mut);font-size:12px;font-weight:600}
+.mt{margin-top:14px}
+.btn.blue{background:#25508f}
+.center{text-align:center}
+.inline{display:flex;gap:12px;align-items:center}
+.ic{width:24px;height:24px;flex:none;color:var(--coral)}
+.right{text-align:right}
+@media (min-width:900px){#nav button{width:100%}}

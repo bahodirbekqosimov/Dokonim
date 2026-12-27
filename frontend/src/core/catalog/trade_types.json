@@ -1,0 +1,188 @@
+[
+ {"key": "qurilish", "name": "Qurilish mollari", "shortName": "Qurilish mollari", "units": ["dona", "kg", "metr", "qop", "tonna", "m²", "pachka", "quti", "o'ram"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": ["Asboblar", "Mix va shurup", "Sement va qorishma", "Elektr", "Santexnika", "Bo'yoq"],
+  "goods": [
+   {"name": "Kluch 13x14", "price": 8000, "unit": "dona", "category": "Asboblar"},
+   {"name": "Kluch nabor", "price": 85000, "unit": "dona", "category": "Asboblar"},
+   {"name": "Kluchator", "price": 10000, "unit": "dona", "category": "Asboblar"},
+   {"name": "Mix 100 mm", "price": 18000, "unit": "kg", "category": "Mix va shurup"},
+   {"name": "Mix 50 mm", "price": 19000, "unit": "kg", "category": "Mix va shurup"},
+   {"name": "Shurup 3,5x35", "price": 15000, "unit": "pachka", "category": "Mix va shurup"},
+   {"name": "Sement M400, 50 kg", "price": 55000, "unit": "qop", "category": "Sement va qorishma"},
+   {"name": "Gips (alebastr)", "price": 3000, "unit": "kg", "category": "Sement va qorishma"},
+   {"name": "Kabel 2x2,5", "price": 7000, "unit": "metr", "category": "Elektr"},
+   {"name": "Kabel 2x1,5", "price": 5000, "unit": "metr", "category": "Elektr"},
+   {"name": "PPR truba 20", "price": 9000, "unit": "metr", "category": "Santexnika"},
+   {"name": "Kran 1/2", "price": 35000, "unit": "dona", "category": "Santexnika"},
+   {"name": "Rozetka", "price": 18000, "unit": "dona", "category": "Elektr"},
+   {"name": "Vyklyuchatel", "price": 15000, "unit": "dona", "category": "Elektr"},
+   {"name": "LED lampochka 12W", "price": 12000, "unit": "dona", "category": "Elektr"},
+   {"name": "Oq kraska, 3 kg", "price": 65000, "unit": "dona", "category": "Bo'yoq"},
+   {"name": "Valik", "price": 20000, "unit": "dona", "category": "Bo'yoq"},
+   {"name": "Shpatel", "price": 15000, "unit": "dona", "category": "Asboblar"},
+   {"name": "Izolenta", "price": 4000, "unit": "o'ram", "category": "Elektr"},
+   {"name": "Silikon germetik", "price": 28000, "unit": "dona", "category": "Sement va qorishma"},
+   {"name": "Montaj ko'pigi", "price": 45000, "unit": "dona", "category": "Sement va qorishma"},
+   {"name": "Shkurka", "price": 8000, "unit": "metr", "category": "Asboblar"},
+   {"name": "Sim (provoloka)", "price": 20000, "unit": "kg", "category": "Mix va shurup"}
+  ]},
+ {"key": "elektr", "name": "Elektr tovarlari", "shortName": "Elektr tovarlari", "units": ["dona", "metr", "quti", "pachka", "o'ram", "komplekt"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": ["Kabel va simlar", "Rozetka va vyklyuchatel", "Yoritish", "Avtomat va hisoblagich", "Asboblar"],
+  "goods": [
+   {"name": "Kabel 2x2,5", "price": 9000, "unit": "metr", "category": "Kabel va simlar"},
+   {"name": "Kabel 2x1,5", "price": 6500, "unit": "metr", "category": "Kabel va simlar"},
+   {"name": "Rozetka", "price": 25000, "unit": "dona", "category": "Rozetka va vyklyuchatel"},
+   {"name": "Vyklyuchatel", "price": 22000, "unit": "dona", "category": "Rozetka va vyklyuchatel"},
+   {"name": "LED lampochka 12W", "price": 15000, "unit": "dona", "category": "Yoritish"},
+   {"name": "Avtomat 25A", "price": 45000, "unit": "dona", "category": "Avtomat va hisoblagich"},
+   {"name": "Izolenta", "price": 5000, "unit": "dona", "category": "Asboblar"}
+  ]},
+ {"key": "konstovar", "name": "Konstovar / Ofis jihozlari", "shortName": "Konstovar", "units": ["dona", "pachka", "quti"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Daftar, 48 varaq", "price": 5000, "unit": "dona", "category": ""},
+   {"name": "Ruchka", "price": 2000, "unit": "dona", "category": ""},
+   {"name": "A4 qog'oz, 500 varaq", "price": 65000, "unit": "pachka", "category": ""},
+   {"name": "Fayl papka", "price": 3000, "unit": "dona", "category": ""}
+  ]},
+ {"key": "oziq", "name": "Oziq-ovqat va ichimliklar", "shortName": "Oziq-ovqat", "units": ["dona", "kg", "litr", "pachka", "qop", "o'ram"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": ["Non mahsulotlari", "Un va yormalar", "Shirinliklar", "Yog' va sut", "Choy va ichimlik", "Ro'zg'or", "Sabzavot"],
+  "goods": [
+   {"name": "Non", "price": 3000, "unit": "dona", "category": "Non mahsulotlari"},
+   {"name": "Shakar", "price": 14000, "unit": "kg", "category": "Un va yormalar"},
+   {"name": "Qand", "price": 16000, "unit": "kg", "category": "Shirinliklar"},
+   {"name": "Un, 1-nav", "price": 6500, "unit": "kg", "category": "Un va yormalar"},
+   {"name": "Guruch, lazer", "price": 22000, "unit": "kg", "category": "Un va yormalar"},
+   {"name": "Kungaboqar yog'i, 1 litr", "price": 24000, "unit": "dona", "category": "Yog' va sut"},
+   {"name": "Ko'k choy, 95-raqam", "price": 9000, "unit": "pachka", "category": "Choy va ichimlik"},
+   {"name": "Qora choy", "price": 12000, "unit": "pachka", "category": "Choy va ichimlik"},
+   {"name": "Tuxum", "price": 1500, "unit": "dona", "category": "Yog' va sut"},
+   {"name": "Sut, 1 litr", "price": 11000, "unit": "dona", "category": "Yog' va sut"},
+   {"name": "Makaron", "price": 8000, "unit": "pachka", "category": "Un va yormalar"},
+   {"name": "Tuz", "price": 2500, "unit": "pachka", "category": "Un va yormalar"},
+   {"name": "Gugurt", "price": 500, "unit": "dona", "category": "Ro'zg'or"},
+   {"name": "Kir sovun", "price": 5000, "unit": "dona", "category": "Ro'zg'or"},
+   {"name": "Kir yuvish kukuni, 450 g", "price": 18000, "unit": "pachka", "category": "Ro'zg'or"},
+   {"name": "Pechenye", "price": 28000, "unit": "kg", "category": "Shirinliklar"},
+   {"name": "Konfet, aralash", "price": 45000, "unit": "kg", "category": "Shirinliklar"},
+   {"name": "Gazli ichimlik, 1,5 litr", "price": 12000, "unit": "dona", "category": "Choy va ichimlik"},
+   {"name": "Suv, 1,5 litr", "price": 4000, "unit": "dona", "category": "Choy va ichimlik"},
+   {"name": "Kartoshka", "price": 5000, "unit": "kg", "category": "Sabzavot"},
+   {"name": "Piyoz", "price": 4000, "unit": "kg", "category": "Sabzavot"},
+   {"name": "Sabzi", "price": 5000, "unit": "kg", "category": "Sabzavot"},
+   {"name": "Tualet qog'ozi", "price": 3000, "unit": "o'ram", "category": "Ro'zg'or"},
+   {"name": "Salfetka", "price": 4000, "unit": "pachka", "category": "Ro'zg'or"}
+  ]},
+ {"key": "kafe", "name": "Restoran / Kafe / Bar", "shortName": "Kafe", "units": ["porsiya", "dona", "litr"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Osh, 1 porsiya", "price": 35000, "unit": "porsiya", "category": ""},
+   {"name": "Choy, choynak", "price": 5000, "unit": "dona", "category": ""},
+   {"name": "Somsa", "price": 7000, "unit": "dona", "category": ""},
+   {"name": "Shashlik", "price": 15000, "unit": "dona", "category": ""}
+  ]},
+ {"key": "texnika", "name": "Kompyuter va texnika", "shortName": "Texnika", "units": ["dona", "komplekt"], "isService": false, "hasSuppliers": true, "hasPlans": true, "categories": [],
+  "goods": [
+   {"name": "Noutbuk", "price": 6500000, "unit": "dona", "category": ""},
+   {"name": "Sichqoncha", "price": 80000, "unit": "dona", "category": ""},
+   {"name": "Fleshka, 64 GB", "price": 70000, "unit": "dona", "category": ""},
+   {"name": "Printer", "price": 2200000, "unit": "dona", "category": ""}
+  ]},
+ {"key": "talim", "name": "O'quv markaz / Ta'lim xizmatlari", "shortName": "O'quv markaz", "units": ["oy", "dars"], "isService": true, "hasSuppliers": false, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Ingliz tili, oylik", "price": 300000, "unit": "oy", "category": ""},
+   {"name": "Matematika, oylik", "price": 250000, "unit": "oy", "category": ""},
+   {"name": "Kompyuter savodxonligi", "price": 350000, "unit": "oy", "category": ""}
+  ]},
+ {"key": "telefon", "name": "Telefon va aksessuarlar", "shortName": "Telefonlar", "units": ["dona"], "isService": false, "hasSuppliers": true, "hasPlans": true, "categories": [],
+  "goods": [
+   {"name": "Smartfon", "price": 2800000, "unit": "dona", "category": ""},
+   {"name": "Quloqchin", "price": 120000, "unit": "dona", "category": ""},
+   {"name": "Zaryadlovchi", "price": 80000, "unit": "dona", "category": ""},
+   {"name": "Chexol", "price": 40000, "unit": "dona", "category": ""}
+  ]},
+ {"key": "salon", "name": "Go'zallik saloni / Sartaroshxona", "shortName": "Salon", "units": ["xizmat", "seans"], "isService": true, "hasSuppliers": false, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Soch olish", "price": 40000, "unit": "xizmat", "category": ""},
+   {"name": "Soqol olish", "price": 25000, "unit": "xizmat", "category": ""},
+   {"name": "Manikyur", "price": 80000, "unit": "xizmat", "category": ""},
+   {"name": "Soch bo'yash", "price": 150000, "unit": "xizmat", "category": ""}
+  ]},
+ {"key": "kiyim", "name": "Kiyim-kechak va aksessuarlar", "shortName": "Kiyim-kechak", "units": ["dona", "juft"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Ko'ylak", "price": 150000, "unit": "dona", "category": ""},
+   {"name": "Shim", "price": 180000, "unit": "dona", "category": ""},
+   {"name": "Krossovka", "price": 350000, "unit": "juft", "category": ""},
+   {"name": "Kurtka", "price": 450000, "unit": "dona", "category": ""}
+  ]},
+ {"key": "avto", "name": "Avto ehtiyot qismlari va xizmatlar", "shortName": "Avto qismlar", "units": ["dona", "litr", "komplekt", "xizmat"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Motor moyi, 4 litr", "price": 220000, "unit": "dona", "category": ""},
+   {"name": "Moy filtri", "price": 45000, "unit": "dona", "category": ""},
+   {"name": "Tormoz kolodkasi", "price": 180000, "unit": "komplekt", "category": ""},
+   {"name": "Moy almashtirish", "price": 50000, "unit": "xizmat", "category": ""}
+  ]},
+ {"key": "uy", "name": "Uy-ro'zg'or buyumlari", "shortName": "Uy-ro'zg'or", "units": ["dona", "to'plam"], "isService": false, "hasSuppliers": true, "hasPlans": true, "categories": [],
+  "goods": [
+   {"name": "Kastryul to'plami", "price": 450000, "unit": "to'plam", "category": ""},
+   {"name": "Gilam, 3x4", "price": 1200000, "unit": "dona", "category": ""},
+   {"name": "Dazmol", "price": 250000, "unit": "dona", "category": ""},
+   {"name": "Choynak", "price": 90000, "unit": "dona", "category": ""}
+  ]},
+ {"key": "parfyum", "name": "Parfumeriya mahsulotlari", "shortName": "Parfumeriya", "units": ["dona"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Atir, 50 ml", "price": 250000, "unit": "dona", "category": ""},
+   {"name": "Dezodorant", "price": 45000, "unit": "dona", "category": ""},
+   {"name": "Qo'l kremi", "price": 30000, "unit": "dona", "category": ""}
+  ]},
+ {"key": "dorixona", "name": "Dorixona / Tibbiy mahsulotlar", "shortName": "Dorixona", "units": ["dona", "pachka", "quti"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Bint", "price": 5000, "unit": "dona", "category": ""},
+   {"name": "Tibbiy niqob", "price": 15000, "unit": "pachka", "category": ""},
+   {"name": "Termometr", "price": 35000, "unit": "dona", "category": ""},
+   {"name": "Vitamin C", "price": 25000, "unit": "quti", "category": ""}
+  ]},
+ {"key": "buxgalter", "name": "Buxgalteriya xizmatlari", "shortName": "Buxgalteriya", "units": ["oy", "xizmat"], "isService": true, "hasSuppliers": false, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Oylik hisobot", "price": 500000, "unit": "oy", "category": ""},
+   {"name": "Soliq hisoboti", "price": 300000, "unit": "xizmat", "category": ""},
+   {"name": "Maslahat", "price": 100000, "unit": "xizmat", "category": ""}
+  ]},
+ {"key": "yem", "name": "Yem mahsulotlari", "shortName": "Yem", "units": ["kg", "qop"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Kepak", "price": 120000, "unit": "qop", "category": ""},
+   {"name": "Arpa", "price": 4500, "unit": "kg", "category": ""},
+   {"name": "Kombikorm", "price": 180000, "unit": "qop", "category": ""},
+   {"name": "Makkajo'xori", "price": 4000, "unit": "kg", "category": ""}
+  ]},
+ {"key": "gosht", "name": "Go'sht mahsulotlari", "shortName": "Go'sht", "units": ["kg", "dona"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Mol go'shti", "price": 110000, "unit": "kg", "category": ""},
+   {"name": "Qo'y go'shti", "price": 130000, "unit": "kg", "category": ""},
+   {"name": "Tovuq", "price": 38000, "unit": "kg", "category": ""},
+   {"name": "Qiyma", "price": 105000, "unit": "kg", "category": ""}
+  ]},
+ {"key": "mehmonxona", "name": "Mehmonxona", "shortName": "Mehmonxona", "units": ["kun", "xizmat"], "isService": true, "hasSuppliers": false, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Bir kishilik xona, 1 kun", "price": 250000, "unit": "kun", "category": ""},
+   {"name": "Ikki kishilik xona, 1 kun", "price": 400000, "unit": "kun", "category": ""},
+   {"name": "Nonushta", "price": 50000, "unit": "xizmat", "category": ""}
+  ]},
+ {"key": "bogcha", "name": "Bog'cha (maktabgacha ta'lim)", "shortName": "Bog'cha", "units": ["oy", "kun"], "isService": true, "hasSuppliers": false, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Oylik to'lov", "price": 800000, "unit": "oy", "category": ""},
+   {"name": "Ovqatlanish, oylik", "price": 300000, "unit": "oy", "category": ""}
+  ]},
+ {"key": "polietilen", "name": "Polietilen mahsulotlar", "shortName": "Polietilen", "units": ["kg", "dona", "pachka", "o'ram", "metr"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+   {"name": "Paket", "price": 15000, "unit": "pachka", "category": ""},
+   {"name": "Plyonka", "price": 6000, "unit": "metr", "category": ""},
+   {"name": "Bir martalik idish", "price": 20000, "unit": "pachka", "category": ""}
+  ]},
+ {"key": "kredit", "name": "Kredit (muddatli to'lov) do'koni", "shortName": "Kredit do'koni", "units": ["dona", "komplekt"], "isService": false, "hasSuppliers": true, "hasPlans": true, "categories": [],
+  "goods": [
+   {"name": "Muzlatgich", "price": 5500000, "unit": "dona", "category": ""},
+   {"name": "Kir yuvish mashinasi", "price": 4800000, "unit": "dona", "category": ""},
+   {"name": "Televizor, 43 dyuym", "price": 3900000, "unit": "dona", "category": ""},
+   {"name": "Konditsioner", "price": 4200000, "unit": "dona", "category": ""}
+  ]},
+ {"key": "boshqa", "name": "Boshqa", "shortName": "Do'kon", "units": ["dona", "kg", "metr", "litr", "pachka"], "isService": false, "hasSuppliers": true, "hasPlans": false, "categories": [],
+  "goods": [
+
+  ]}
+]

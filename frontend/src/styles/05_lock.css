@@ -1,0 +1,20 @@
+/* Lock screen and number pad. The design comes from the mockup. */
+#lock{position:fixed;inset:0;z-index:50;background:var(--g);color:#fff;display:grid;place-items:center;padding:20px;overflow:auto}
+body.locked #wrap,body.locked .demo{display:none}
+body.locked #top .shops,body.locked #top .lockb{visibility:hidden}
+.lk{text-align:center;width:100%;max-width:320px}
+.lk .mk{width:56px;height:56px;font-size:30px;margin:0 auto 10px;border-radius:16px}
+.lk h1{font-size:30px}
+.lk .lnk{color:var(--lime)}
+.padw .pt{font-size:18px;font-weight:600;margin:16px 0 0}
+.dots{display:flex;gap:16px;justify-content:center;margin:16px 0}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid currentColor}
+.dots i.on{background:var(--lime);border-color:var(--lime)}
+.padw.light .dots i.on{background:var(--btn);border-color:var(--btn)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px auto 0;max-width:300px}
+.pad button{height:64px;border-radius:18px;border:0;background:rgba(127,140,135,.2);color:inherit;font:600 26px "Inter Tight Variable",sans-serif}
+.padw .err{color:#ffb4a5}.padw.light .err{color:var(--coral)}
+.lkhint{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;display:inline-block;margin-top:16px;font-size:14px}
+.shake{animation:sh .35s}
+@keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}

@@ -1,0 +1,31 @@
+/* Top bar, menu and page frame. The design comes from the mockup. */
+#top{background:var(--g);color:#fff;position:sticky;top:0;z-index:20}
+.tb{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;flex:1}
+.brand b{font:800 21px/1 "Inter Tight Variable","Inter Variable",sans-serif;display:block;letter-spacing:.2px}
+.brand small{font-size:12px;opacity:.8}
+.mk{width:38px;height:38px;border-radius:11px;background:var(--lime);color:var(--g);display:grid;place-items:center;font:800 21px "Inter Tight Variable",sans-serif;flex:none}
+.shops{display:flex;background:rgba(255,255,255,.13);border-radius:13px;padding:4px;gap:4px;order:3;width:100%}
+.shops button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:#fff;font-weight:600;font-size:15px;padding:4px 8px}
+.shops button[aria-pressed=true]{background:var(--lime);color:var(--g)}
+.shops.many{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.shops.many::-webkit-scrollbar{display:none}
+.shops.many button{flex:none;white-space:nowrap;padding:4px 14px}
+.lockb{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.13);color:#fff;display:grid;place-items:center;flex:none}
+.lockb svg{width:22px;height:22px}
+@media (min-width:700px){.shops{order:0;width:auto;flex:0 1 440px}}
+.demo{background:var(--lime);color:#173b33;font-size:13px;text-align:center;padding:5px 12px}
+.demo.warn{background:#ffe1d9;color:#7a1d0c}
+#wrap{max-width:1240px;margin:0 auto}
+main{padding:16px 16px calc(var(--nav) + 28px + env(safe-area-inset-bottom))}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+#nav button{height:var(--nav);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mut);padding:0 2px}
+#nav svg{width:24px;height:24px;flex:none}
+#nav button[aria-current=page]{color:var(--ink);font-weight:700}
+#nav button[aria-current=page] svg{color:var(--coral)}
+@media (min-width:900px){
+ #wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px}
+ #nav{position:sticky;top:86px;align-self:start;display:flex;flex-direction:column;gap:4px;border:0;padding:20px 0 0 16px;background:none}
+ #nav button{height:50px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;font-size:16px;border-radius:12px}
+ #nav button[aria-current=page]{background:var(--card)}
+ main{padding:20px 16px 48px}
+}
