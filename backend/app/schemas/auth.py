@@ -60,6 +60,16 @@ class StaffEditIn(Input):
     pin: Pin | None = None
 
 
+class ShopEditIn(Input):
+    name: ShopName
+
+
+class ProfileEditIn(Input):
+    name: PersonName | None = None
+    phone: Phone | None = None
+    pin: Pin | None = None
+
+
 class BranchIn(Input):
     id: uuid.UUID | None = None
     name: ShopName

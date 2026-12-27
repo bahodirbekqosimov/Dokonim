@@ -31,7 +31,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ### A. Small gaps in the backend
 
-- [ ] The owner cannot change the shop name, their own name or their own phone number.
+- [x] The owner cannot change the shop name, their own name or their own phone number. (`PATCH /api/shop`, `PATCH /api/me`.)
 - [ ] A seller's phone number cannot be changed. Now the seller must be deleted and added again.
 - [ ] Backups do not start by themselves. The command exists (`python -m app.cli nightly` or `schedule`), but nothing runs it yet.
 - [ ] Open the monthly Excel report in real Excel and compare it with the customer's sample. Only its numbers were tested.

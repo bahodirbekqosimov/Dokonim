@@ -136,3 +136,24 @@ def test_pin_never_reaches_answers_or_logs(client, shop, caplog):
     assert answer.status_code == 422 and "98765" not in answer.text
     assert "9876" not in caplog.text and "901112233" not in caplog.text
     assert "pin_hash" not in str(shop.get("/staff"))
+
+
+def test_owner_edits_shop_and_profile(client, shop):
+    seller = add_seller(shop)
+    seller.patch("/shop", expect=403, name="Hack")
+    seller.patch("/me", expect=403, name="Hack")
+    assert shop.patch("/shop", name="Yangi dokon")["name"] == "Yangi dokon"
+    assert shop.get("/me")["account"]["name"] == "Yangi dokon"
+    # Same phone does not need a PIN and keeps the session open.
+    second = log_in(client, "901112233", "4321")
+    renamed = shop.patch("/me", name="Aliyev", phone="+998 90 111 22 33")
+    assert renamed["name"] == "Aliyev"
+    second.get("/me")
+    # Changing the phone needs the right PIN and a free number.
+    assert shop.patch("/me", expect=400, phone="902223344")["error"] == "pin_needed"
+    assert shop.patch("/me", expect=403, phone="902223344", pin="0000")["error"] == "wrong_pin"
+    assert shop.patch("/me", expect=409, phone="957778899", pin="4321")["error"] == "phone_taken"
+    assert shop.patch("/me", phone="902223344", pin="4321")["phone"] == "998902223344"
+    second.get("/me", expect=401)
+    assert try_login(client, "901112233", "4321").status_code == 401
+    log_in(client, "902223344", "4321").get("/me")

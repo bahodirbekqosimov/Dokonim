@@ -4,8 +4,8 @@ import uuid
 from fastapi import APIRouter
 
 from app.routers.deps import Ctx, Ip
-from app.schemas.auth import (BranchIn, BranchOut, ConfirmIn, MeOut, SettingsIn, SettingsOut,
-                              StaffEditIn, StaffIn, StaffOut)
+from app.schemas.auth import (AccountOut, BranchIn, BranchOut, ConfirmIn, MeOut, ProfileEditIn,
+                              SettingsIn, SettingsOut, ShopEditIn, StaffEditIn, StaffIn, StaffOut)
 from app.services import shop
 from app.services.wipe import wipe_shop
 
@@ -16,6 +16,18 @@ router = APIRouter(tags=["shop"])
 def me(ctx: Ctx):
     """Who am I and which shop is this."""
     return shop.me(ctx)
+
+
+@router.patch("/me", response_model=StaffOut)
+def edit_profile(data: ProfileEditIn, ctx: Ctx, ip: Ip):
+    """Change the owner's name or phone number (owner only)."""
+    return shop.edit_profile(ctx, data, ip)
+
+
+@router.patch("/shop", response_model=AccountOut)
+def edit_shop(data: ShopEditIn, ctx: Ctx):
+    """Rename the shop (owner only)."""
+    return shop.edit_shop(ctx, data)
 
 
 @router.get("/staff", response_model=list[StaffOut])

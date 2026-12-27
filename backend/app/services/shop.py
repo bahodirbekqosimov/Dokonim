@@ -11,9 +11,9 @@ from app.core.logs import audit
 from app.models import Account, Branch, User
 from app.models.user import SELLER
 from app.rules.subscription import subscription
-from app.schemas.auth import BranchIn, SettingsIn, StaffEditIn, StaffIn
+from app.schemas.auth import BranchIn, ProfileEditIn, SettingsIn, ShopEditIn, StaffEditIn, StaffIn
 from app.services import lockout
-from app.services.auth import close_sessions, find_user_by_phone
+from app.services.auth import close_sessions, confirm_pin, find_user_by_phone
 from app.services.context import Context, free_id
 
 MAX_STAFF = 30
@@ -25,6 +25,43 @@ def me(ctx: Context) -> dict:
     return {"user": ctx.user, "account": account,
             "subscription": subscription(account.paid_until, today()),
             "branches": list_branches(ctx), "settings": ctx.settings()}
+
+
+def edit_shop(ctx: Context, data: ShopEditIn) -> Account:
+    """Rename the shop (owner only)."""
+    ctx.require_owner()
+    with ctx.write() as account:
+        account.name = data.name
+    audit("shop.edit", ctx.user, account.id)
+    return account
+
+
+def edit_profile(ctx: Context, data: ProfileEditIn, ip: str) -> User:
+    """Change the owner's name or phone number. A new phone needs the PIN."""
+    ctx.require_owner()
+    new_phone = data.phone if data.phone is not None and data.phone != ctx.user.phone else None
+    if new_phone:
+        if not data.pin:
+            raise AppError(400, "pin_needed")
+        confirm_pin(ctx, data.pin, ip)
+    old_phone = ctx.user.phone
+    try:
+        with ctx.write(even_if_unpaid=True):
+            if data.name is not None:
+                ctx.user.name = data.name
+            if new_phone:
+                if find_user_by_phone(ctx.db, new_phone):
+                    raise AppError(409, "phone_taken")
+                ctx.user.phone = new_phone
+                close_sessions(ctx.db, ctx.user.id, keep=ctx.session_id)
+            if data.name is not None or new_phone:
+                ctx.user.changed_at = now()
+    except IntegrityError as error:
+        raise AppError(409, "phone_taken") from error
+    if new_phone:
+        lockout.clear_phone(old_phone)
+    audit("profile.edit", ctx.user, ctx.user.id)
+    return ctx.user
 
 
 def list_staff(ctx: Context) -> list[User]:
