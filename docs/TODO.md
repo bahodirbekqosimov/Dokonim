@@ -69,18 +69,20 @@ A separate Python service, so that a Telegram problem never stops sales.
 - [ ] Automatic SMS. Needs a contract with an SMS company.
 - [ ] Reading a delivery note from a photo. Needs a paid AI service.
 
-### I. Android app
+### I. Android app (`mobile/`)
 
 Lynx (ReactLynx) with the shared `frontend/src/core/`. The website must keep working after every change in `core/`.
 
-- [ ] Give the core a platform for Lynx, as `frontend/src/platform/web.js` does for the browser: `apiUrl`, `fetch`,
-      `storage` (load, saveRows, putActions, removeActions, setValue), `randomBytes`, `deviceName`, `onWake`.
-      Lynx has no IndexedDB, so the storage needs a small native module (for example SQLite in Kotlin).
-- [ ] An Android project (Kotlin, Gradle) that opens the Lynx bundle, with the icon and colours of the website.
-- [ ] Screens in this order: login and PIN lock, home, customers, writing a debt, payment, sale, goods, more.
-      Lynx has its own elements (`view`, `text`, `image`, `scroll-view`, `input`), so screens are written again, but the
-      texts, rules, basket and messages come from `core/`.
-- [ ] Try everything in the emulator, also in airplane mode, against the API on this computer (`http://10.0.2.2:8000`).
+Ready and tried in the emulator: the Android project, the phone's memory (SQLite), language, login, home, customers, debts,
+payments with a receipt, quick sale with a basket, goods, suppliers, cash desk, report, reminders, collecting list, settings,
+guide, dark colours, large text, the Back button. Records written in airplane mode reach the server once.
+
+- [ ] An icon of the app. Now it has the standard Android one.
+- [ ] Write the website's address into `SITE_URL` in `mobile/android/app/build.gradle.kts`. Without it the customer's QR link is wrong.
+- [ ] A signed release version. The signing key must never be in git, and must not be lost.
+- [ ] Not in the app yet, only on the website: barcode scanner, receipt printer, import of customers, the point on a map from the phone.
+- [ ] Arabic from right to left, and the speed with a big shop (thousands of customers and goods).
+- [ ] Try on a real, cheap phone.
 
 ### J. Last check
 

@@ -1,10 +1,11 @@
 # Dokonim
 
 Credit notebook and sales app for small shops. It works on a phone and on a computer, also without
-internet. This repository has two parts:
+internet. This repository has three parts:
 
 - `backend/`: the server (Python, FastAPI, PostgreSQL, Redis).
 - `frontend/`: the website (JavaScript, React, Vite). It can be installed on a phone like an app.
+- `mobile/`: the Android app (JavaScript with Lynx, and a little Kotlin). It uses the rules and texts of the website.
 
 ## Run on your computer
 
@@ -28,6 +29,18 @@ http://localhost:5173. Requests to `/api` go to the API on this computer.
 - The page of the administrator is `/admin`. A customer's own page is `/q/CODE`.
 - `npm run build` makes the files for a real website in `frontend/dist/`.
 - `VITE_API_URL` is the address of the API if it is not on the same address as the website.
+
+### Android app
+
+You need Node.js 22, Java 21 and the Android SDK (platform 36). Write the place of the SDK into
+`mobile/android/local.properties`: `sdk.dir=/home/you/Android/Sdk`.
+
+1. In `mobile/`: `npm install`, then `npm run build`. It puts the pages into the Android project.
+2. In `mobile/android/`: `./gradlew assembleDebug`. The app is `app/build/outputs/apk/debug/app-debug.apk`.
+3. Start an emulator and run `adb install -r` with that file.
+
+This version talks to the API on your computer (`http://10.0.2.2:8000` is its address inside the emulator).
+The release version uses the real server; both addresses are in `mobile/android/app/build.gradle.kts`.
 
 ## Tests
 
