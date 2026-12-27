@@ -1,0 +1,72 @@
+"""List of everything a phone may do without internet."""
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from pydantic import BaseModel
+
+from app.core.errors import AppError
+from app.models import Customer, CustomerGroup, Payment, Plan, Sale, ShopRow
+from app.schemas.customer import CustomerIn, DeleteIn, GroupIn
+from app.schemas.sale import PaymentIn, PlanIn, SaleIn
+from app.services import customers, payments, sales
+from app.services.context import Context
+
+
+@dataclass(frozen=True)
+class Action:
+    """How to run one kind of offline action.
+
+    add: create once. save: create or change. delete: mark as deleted.
+    """
+
+    kind: str
+    model: type[ShopRow]
+    schema: type[BaseModel]
+    run: Callable
+
+
+ACTIONS = {
+    "group.save": Action("save", CustomerGroup, GroupIn, customers.save_group),
+    "group.delete": Action("delete", CustomerGroup, DeleteIn, customers.delete_group),
+    "customer.save": Action("save", Customer, CustomerIn, customers.save_customer),
+    "customer.delete": Action("delete", Customer, DeleteIn, customers.delete_customer),
+    "customer.reminded": Action("mark", Customer, DeleteIn, customers.mark_reminded),
+    "sale.add": Action("add", Sale, SaleIn, sales.add_sale),
+    "sale.cancel": Action("delete", Sale, DeleteIn, sales.cancel_sale),
+    "plan.add": Action("add", Plan, PlanIn, payments.add_plan),
+    "payment.add": Action("add", Payment, PaymentIn, payments.add_payment),
+    "payment.cancel": Action("delete", Payment, DeleteIn, payments.cancel_payment),
+}
+
+
+def _find(ctx: Context, model: type[ShopRow], row_id: uuid.UUID) -> ShopRow | None:
+    """A row of this shop, also a deleted one."""
+    return ctx.db.scalar(ctx.query(model, with_deleted=True).where(model.id == row_id))
+
+
+def run_action(ctx: Context, name: str, data: dict) -> str:
+    """Do one offline action. Returns "ok" or "duplicate", or raises an error."""
+    action = ACTIONS.get(name)
+    if action is None:
+        raise AppError(400, "unknown_action")
+    body = action.schema.model_validate(data)
+    if body.id is None:
+        # Without an id a repeated send could not be recognised.
+        raise AppError(400, "id_needed")
+    row = _find(ctx, action.model, body.id)
+    if action.kind == "add":
+        if row is not None:
+            return "duplicate"
+        action.run(ctx, body)
+    elif action.kind == "save":
+        if row is not None and row.is_deleted:
+            # An old edit must never bring a deleted record back.
+            raise AppError(409, "record_deleted")
+        action.run(ctx, body, row.id if row else None)
+    else:
+        if action.kind == "delete" and row is not None and row.is_deleted:
+            return "duplicate"
+        action.run(ctx, body.id)
+    ctx.db.flush()
+    return "ok"

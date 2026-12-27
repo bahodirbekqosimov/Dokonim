@@ -27,6 +27,7 @@ class Account(Base):
     last_sale_number: Mapped[int] = mapped_column(default=0)
     last_plan_number: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(default=now)
+    last_backup_at: Mapped[datetime | None]
 
 
 class Branch(SyncRow, Base):

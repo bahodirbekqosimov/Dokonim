@@ -1,5 +1,6 @@
 """Request and answer data for login, staff and shop settings."""
 import uuid
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -37,6 +38,12 @@ class RefreshIn(Input):
 class ChangePinIn(Input):
     old_pin: Pin
     new_pin: Pin
+
+
+class ConfirmIn(Input):
+    """PIN typed again before a dangerous action."""
+
+    pin: Pin
 
 
 class StaffIn(Input):
@@ -103,6 +110,7 @@ class AccountOut(Output):
     id: uuid.UUID
     name: str
     status: str
+    last_backup_at: datetime | None
 
 
 class TokensOut(Output):

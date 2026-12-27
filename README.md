@@ -27,6 +27,24 @@ Run `.venv/bin/pytest` in `backend/`. Tests use their own database and never tou
 |---|---|
 | `python -m app.cli invite` | Create an invite code for a new shop |
 | `python -m app.cli reset-pin PHONE` | Set a new PIN for someone who forgot it |
+| `python -m app.cli shops` | List shops and their last backup |
+| `python -m app.cli nightly` | Back up every shop. Run it every night with cron |
+| `python -m app.cli restore FILE` | Return one shop to a backup |
+
+## Backups
+
+Each shop has its own encrypted file in `BACKUP_DIR`, kept for 30 days. Set `BACKUP_COPY_DIR` to
+another disk or server. Without `BACKUP_KEY` the files cannot be opened, so keep a copy of the key
+in a safe place outside the server. A backup is also made before a restore and before a shop starts
+over.
+
+## Working without internet
+
+1. The phone gives every record its own id and keeps it in a queue.
+2. With internet it sends the queue to `POST /api/sync/push`, oldest first. Sending twice is safe.
+3. Then it calls `GET /api/sync/pull` with the last `rev` and `key` to get changes of other phones.
+4. If two people edited one record, the later edit wins. The older one is kept in
+   `GET /api/sync/rejects`, so nothing is lost silently.
 
 ## Main rules
 

@@ -1,5 +1,6 @@
 """Test setup: a separate database that is built once and emptied before each test."""
 import os
+import tempfile
 
 import psycopg
 import pytest
@@ -21,6 +22,8 @@ os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
 os.environ["REDIS_URL"] = env.str("REDIS_URL").rsplit("/", 1)[0] + f"/{REDIS_NUMBERS[TEST_NAME]}"
 os.environ["PIN_ITERATIONS"] = "1000"
 os.environ["LOG_DIR"] = ""
+os.environ["BACKUP_DIR"] = tempfile.mkdtemp(prefix="dokonim-test-")
+os.environ["BACKUP_COPY_DIR"] = ""
 
 
 def _recreate_database() -> None:

@@ -3,14 +3,19 @@ import argparse
 import getpass
 import re
 import secrets
+from pathlib import Path
+
+from sqlalchemy import select
 
 from app.core.db import SessionLocal
 from app.core.logs import audit, setup_logging
 from app.core.security import hash_pin
-from app.models import Invite
+from app.jobs import nightly
+from app.models import Account, Invite
 from app.schemas.common import clean_phone
 from app.services import lockout
 from app.services.auth import close_sessions, find_user_by_phone
+from app.services.backup import read_backup, restore_shop
 from app.services.context import writing
 
 # Letters and digits that are hard to confuse on paper.
@@ -42,6 +47,25 @@ def reset_pin(phone: str, pin: str) -> None:
         audit("pin.reset_by_admin", user, user.id)
 
 
+def list_shops() -> None:
+    """Print the id, name and last backup time of every shop."""
+    with SessionLocal() as db:
+        for shop in db.scalars(select(Account).order_by(Account.created_at)):
+            print(shop.id, shop.name, shop.last_backup_at or "no backup")
+
+
+def restore(path: Path) -> None:
+    """Restore one shop after the administrator confirms it."""
+    saved = read_backup(path)
+    print(f"Shop: {saved['name']} ({saved['account_id']})\nSaved at: {saved['made_at']}")
+    print("Records made later will be marked as deleted. Other shops are not touched.")
+    if input('Type "yes" to continue: ') != "yes":
+        raise SystemExit("Cancelled")
+    with SessionLocal() as db:
+        restore_shop(db, path)
+    print("Restored")
+
+
 def main() -> None:
     """Read the command and run it."""
     parser = argparse.ArgumentParser(description="Dokonim administrator commands")
@@ -50,6 +74,10 @@ def main() -> None:
     invite.add_argument("--note", default="", help="for example the shop name")
     pin = commands.add_parser("reset-pin", help="set a new PIN for a user")
     pin.add_argument("phone")
+    commands.add_parser("shops", help="list shops")
+    commands.add_parser("nightly", help="back up all shops and clean technical data")
+    back = commands.add_parser("restore", help="return one shop to a backup")
+    back.add_argument("file", type=Path)
     args = parser.parse_args()
 
     setup_logging()
@@ -58,6 +86,12 @@ def main() -> None:
     elif args.command == "reset-pin":
         reset_pin(args.phone, getpass.getpass("New 4-digit PIN: "))
         print("PIN changed")
+    elif args.command == "shops":
+        list_shops()
+    elif args.command == "nightly":
+        raise SystemExit(1 if nightly.run() else 0)
+    elif args.command == "restore":
+        restore(args.file)
 
 
 if __name__ == "__main__":

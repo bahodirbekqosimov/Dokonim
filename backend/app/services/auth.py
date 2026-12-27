@@ -142,13 +142,18 @@ def logout(ctx: Context) -> None:
     audit("logout", ctx.user, ctx.session_id)
 
 
-def change_pin(ctx: Context, old_pin: str, new_pin: str, ip: str) -> None:
-    """Change the user's own PIN and log out the other phones."""
+def confirm_pin(ctx: Context, pin: str, ip: str) -> None:
+    """Check the logged-in user's PIN again. Wrong tries lock it like at login."""
     attempt = lockout.start_attempt(ctx.user.phone, ip)
-    if not security.check_pin(old_pin, ctx.user.pin_hash):
+    if not security.check_pin(pin, ctx.user.pin_hash):
         left = lockout.attempt_failed(ctx.user.phone, ip, attempt)
         raise AppError(403, "wrong_pin", tries_left=left)
     lockout.attempt_passed(ctx.user.phone)
+
+
+def change_pin(ctx: Context, old_pin: str, new_pin: str, ip: str) -> None:
+    """Change the user's own PIN and log out the other phones."""
+    confirm_pin(ctx, old_pin, ip)
     with ctx.write():
         ctx.user.pin_hash = security.hash_pin(new_pin)
         close_sessions(ctx.db, ctx.user.id, keep=ctx.session_id)

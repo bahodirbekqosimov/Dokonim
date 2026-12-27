@@ -1,0 +1,151 @@
+"""Offline records: repeated sends, conflicts, refused records and downloads."""
+import uuid
+from datetime import timedelta
+
+from app.core.clock import now
+from tests.helpers import add_seller, open_shop
+
+
+def new_id() -> str:
+    return str(uuid.uuid4())
+
+
+def ago(minutes: int) -> str:
+    return (now() - timedelta(minutes=minutes)).isoformat()
+
+
+def action(kind: str, **data) -> dict:
+    return {"op": new_id(), "action": kind, "data": data}
+
+
+def push(phone, *actions):
+    """Send actions and return their statuses (or error codes)."""
+    results = phone.post("/sync/push", actions=list(actions))["results"]
+    return [r["error"] or r["status"] for r in results]
+
+
+def sale(phone, customer, amount, **more):
+    return action("sale.add", id=new_id(), branch_id=phone.branch, customer_id=customer,
+                  lines=[{"name": "Mol", "price": amount}], **more)
+
+
+def test_offline_day_is_sent_once(shop):
+    ali = new_id()
+    day = [action("customer.save", id=ali, name="Ali", happened_at=ago(60)),
+           sale(shop, ali, 9000, happened_at=ago(50)),
+           action("payment.add", id=new_id(), branch_id=shop.branch, customer_id=ali,
+                  amount=4000, happened_at=ago(40))]
+    assert push(shop, *day) == ["ok", "ok", "ok"]
+    # The answer was lost, so the phone sends everything again.
+    assert push(shop, *day)[1:] == ["duplicate", "duplicate"]
+    assert shop.get(f"/customers/{ali}")["debt"] == 5000
+
+
+def test_last_edit_wins_and_older_is_kept(shop):
+    seller = add_seller(shop)
+    ali = new_id()
+    push(shop, action("customer.save", id=ali, name="Ali", happened_at=ago(60)))
+    assert push(shop, action("customer.save", id=ali, name="Newer", happened_at=ago(10))) == ["ok"]
+    old = action("customer.save", id=ali, name="Older", happened_at=ago(30))
+    answer = seller.post("/sync/push", actions=[old])["results"][0]
+    assert answer["status"] == "stale"
+    assert shop.get(f"/customers/{ali}")["name"] == "Newer"
+    push(seller, old)
+    rejects = shop.get("/sync/rejects")
+    assert len(rejects) == 1 and "Older" in rejects[0]["data"]
+    shop.post(f"/sync/rejects/{rejects[0]['id']}/resolve")
+    assert shop.get("/sync/rejects") == []
+
+
+def test_deleted_record_does_not_come_back(shop):
+    ali = new_id()
+    push(shop, action("customer.save", id=ali, name="Ali", happened_at=ago(60)))
+    shop.delete(f"/customers/{ali}")
+    edit = action("customer.save", id=ali, name="Ali 2")
+    assert push(shop, edit) == ["record_deleted"]
+    assert shop.get("/customers") == []
+    # A real sale to that customer already happened, so it is saved and visible.
+    assert push(shop, sale(shop, ali, 3000)) == ["ok"]
+    assert shop.get("/customers")[0]["debt"] == 3000
+
+
+def test_one_bad_record_does_not_stop_others(shop):
+    ali = new_id()
+    bad = [action("sale.add", id=new_id(), nonsense=True), action("nothing.here", id=new_id()),
+           action("customer.save", name="No id"),
+           # Fails only inside the database, after it already took a receipt number.
+           action("sale.add", id=new_id(), branch_id=shop.branch, paid_cash=1,
+                  lines=[{"name": "zero\0byte", "price": 1}])]
+    good = action("customer.save", id=ali, name="Ali")
+    assert push(shop, *bad, good) == ["bad_input", "unknown_action", "id_needed", "server", "ok"]
+    first = shop.post("/sales", branch_id=shop.branch, paid_cash=1,
+                      lines=[{"name": "Non", "price": 1}])
+    assert first["number"] == 1
+    assert len(shop.get("/sync/rejects")) == 4
+
+
+def test_offline_rules_mark_but_do_not_refuse(shop):
+    ali = new_id()
+    push(shop, action("customer.save", id=ali, name="Ali", debt_limit=1000), sale(shop, ali, 5000))
+    pay = {"branch_id": shop.branch, "customer_id": ali, "amount": 5000}
+    seller = add_seller(shop)
+    assert push(shop, action("payment.add", id=new_id(), **pay)) == ["ok"]
+    assert push(seller, action("payment.add", id=new_id(), **pay)) == ["ok"]
+    rows = shop.get("/sync/pull")["rows"]
+    assert rows["sales"][0]["over_limit"] is True
+    assert [p["over_debt"] for p in rows["payments"]] == [False, True]
+    assert shop.get(f"/customers/{ali}")["overpaid"] == 5000
+
+
+def test_pull_gives_only_changes(shop):
+    first = shop.get("/sync/pull")
+    assert first["reset"] is True and set(first["rows"]) == {"settings", "users", "branches"}
+    ali = shop.post("/customers", name="Ali")["id"]
+    state = {"since": first["rev"], "key": first["key"]}
+    second = shop.get("/sync/pull", **state)
+    assert (second["reset"], list(second["rows"])) == (False, ["customers"])
+    shop.delete(f"/customers/{ali}")
+    third = shop.get("/sync/pull", since=second["rev"], key=second["key"])
+    assert third["rows"]["customers"][0]["is_deleted"] is True
+    assert shop.get("/sync/pull", since=third["rev"], key=third["key"])["rows"] == {}
+
+
+def test_pull_in_pages(shop, monkeypatch):
+    from app.services import sync
+    monkeypatch.setattr(sync, "PAGE", 2)
+    names = [f"Customer {n}" for n in range(5)]
+    push(shop, *[action("customer.save", id=new_id(), name=name) for name in names])
+    got, state, more = [], {}, True
+    while more:
+        page = shop.get("/sync/pull", **state)
+        got += [c["name"] for c in page["rows"].get("customers", [])]
+        state, more = {"since": page["rev"], "key": page["key"]}, page["more"]
+    assert got == names
+
+
+def test_changed_rights_reset_the_phone(shop):
+    seller = add_seller(shop)
+    first = seller.get("/sync/pull")
+    assert "phone" not in first["rows"]["users"][0]
+    shop.patch(f"/staff/{seller.user['id']}", can_see_cost=True)
+    assert seller.get("/sync/pull", since=first["rev"], key=first["key"])["reset"] is True
+
+
+def test_ids_of_another_shop(client, shop):
+    other = open_shop(client, "934445566")
+    ali = shop.post("/customers", name="Ali")["id"]
+    assert push(other, action("customer.save", id=ali, name="Stolen")) == ["id_taken"]
+    assert push(other, sale(other, ali, 100)) == ["customer_not_found"]
+    assert shop.get(f"/customers/{ali}")["name"] == "Ali"
+
+
+def test_two_phones_at_the_same_time(shop):
+    """Parallel sales must not lose revision numbers or repeat receipt numbers."""
+    from concurrent.futures import ThreadPoolExecutor
+    ali = shop.post("/customers", name="Ali")["id"]
+    records = [sale(shop, ali, 100) for _ in range(12)]
+    with ThreadPoolExecutor(6) as pool:
+        assert list(pool.map(lambda r: push(shop, r), records)) == [["ok"]] * 12
+    sales = shop.get("/sync/pull")["rows"]["sales"]
+    assert sorted(s["number"] for s in sales) == list(range(1, 13))
+    assert len({s["rev"] for s in sales}) == 12

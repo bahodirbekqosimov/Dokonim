@@ -3,10 +3,11 @@ import uuid
 
 from fastapi import APIRouter
 
-from app.routers.deps import Ctx
-from app.schemas.auth import (BranchIn, BranchOut, MeOut, SettingsIn, SettingsOut, StaffEditIn,
-                              StaffIn, StaffOut)
+from app.routers.deps import Ctx, Ip
+from app.schemas.auth import (BranchIn, BranchOut, ConfirmIn, MeOut, SettingsIn, SettingsOut,
+                              StaffEditIn, StaffIn, StaffOut)
 from app.services import shop
+from app.services.wipe import wipe_shop
 
 router = APIRouter(tags=["shop"])
 
@@ -63,3 +64,9 @@ def delete_branch(branch_id: uuid.UUID, ctx: Ctx):
 def edit_settings(data: SettingsIn, ctx: Ctx):
     """Change shop settings (owner only)."""
     return shop.edit_settings(ctx, data)
+
+
+@router.post("/shop/wipe", status_code=204)
+def wipe(data: ConfirmIn, ctx: Ctx, ip: Ip):
+    """Start over: hide all records, keep the setup (owner only, needs the PIN)."""
+    wipe_shop(ctx, data.pin, ip)
