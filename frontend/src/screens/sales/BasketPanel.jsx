@@ -67,14 +67,14 @@ function LastSale() {
 
 /** Baskets put aside while other customers are served. */
 export function SavedBaskets() {
-  const { t, tables, branch, act } = useShop();
+  const { t, tables, branch, act, newId } = useShop();
   const basket = useBasket();
   const saved = activeRows(tables, 'baskets')
     .filter((row) => row.kind === 'cart' && row.branch_id === branch.id);
   if (saved.length === 0) return null;
   const take = async (row) => {
     if (basket.lines.length > 0) return; // the open basket must be closed or put aside first
-    await basket.save(row.lines.map((line) => ({ ...line, id: line.id ?? row.id })));
+    await basket.save(row.lines.map((line) => ({ ...line, id: newId() })));
     await act('basket.delete', { id: row.id });
   };
   return (

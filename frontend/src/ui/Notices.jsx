@@ -17,7 +17,9 @@ export function Notices() {
   const { t, state, nav } = useShop();
   const { sync, queue, rejected, me } = state;
   const aboutPayment = subscriptionText(me?.subscription, t);
-  const isOffline = sync.error === 'offline';
+  // Records are safe on the phone in both cases, but the person must know that they wait.
+  const problems = { offline: t("Internet yo'q"), server: t('Server javob bermayapti') };
+  const problem = problems[sync.error];
   return (
     <>
       {aboutPayment && <div className="demo warn">{aboutPayment}</div>}
@@ -26,9 +28,9 @@ export function Notices() {
           {t("{count} ta yozuv qabul qilinmadi. Ko'rish", { count: rejected })} →
         </button>
       )}
-      {isOffline && (
+      {problem && (
         <button className="demo" onClick={() => nav.open('sync')}>
-          {t("Internet yo'q")}{queue.length > 0 && ` · ${t('{count} ta yozuv kutmoqda', { count: queue.length })}`}
+          {problem}{queue.length > 0 && ` · ${t('{count} ta yozuv kutmoqda', { count: queue.length })}`}
         </button>
       )}
     </>
