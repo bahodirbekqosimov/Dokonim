@@ -1,0 +1,12 @@
+# Built files
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+*.apk
+*.aab
+
+# Settings of this computer and signing keys
+android/local.properties
+*.jks
+*.keystore

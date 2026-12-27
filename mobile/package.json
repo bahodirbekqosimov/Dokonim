@@ -1,0 +1,17 @@
+{
+  "name": "dokonim-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "rsbuild build"
+  },
+  "dependencies": {
+    "@lynx-js/react": "0.130.2",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@lynx-js/react-rsbuild-plugin": "0.22.10",
+    "@rsbuild/core": "2.3.10"
+  }
+}

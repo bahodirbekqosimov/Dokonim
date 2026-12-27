@@ -1,0 +1,62 @@
+// How the Android app is built and which libraries it uses.
+plugins {
+    id("com.android.application")
+}
+
+val lynxVersion = "4.3.0"
+
+android {
+    namespace = "uz.dokonim.app"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
+
+    defaultConfig {
+        applicationId = "uz.dokonim.app"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug {
+            // 10.0.2.2 is this computer, seen from inside the emulator.
+            buildConfigField("String", "API_URL", "\"http://10.0.2.2:8000\"")
+            buildConfigField("String", "SITE_URL", "\"http://10.0.2.2:5173\"")
+        }
+        release {
+            buildConfigField("String", "API_URL", "\"https://api.dokonim.bahodirbek.uz\"")
+            // The website with the customers' own pages. It is empty until the website gets its address.
+            buildConfigField("String", "SITE_URL", "\"\"")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // The Lynx engine: draws the pages that are written in JavaScript.
+    implementation("org.lynxsdk.lynx:lynx:$lynxVersion")
+    implementation("org.lynxsdk.lynx:lynx-jssdk:$lynxVersion")
+    implementation("org.lynxsdk.lynx:lynx-trace:$lynxVersion")
+    implementation("org.lynxsdk.lynx:primjs:$lynxVersion")
+    // Its helpers: messages in the log and requests to the server.
+    implementation("org.lynxsdk.lynx:lynx-service-log:$lynxVersion")
+    implementation("org.lynxsdk.lynx:lynx-service-http:$lynxVersion")
+    implementation("com.squareup.okhttp3:okhttp:4.9.0")
+    // Text fields and icons.
+    implementation("org.lynxsdk.lynx:xelement-input:$lynxVersion")
+    implementation("org.lynxsdk.lynx:xelement-svg:$lynxVersion")
+    // 1.0.0, because 0.0.2 has no files for the emulator (x86_64).
+    implementation("org.lynxsdk.lynx:servalsvg:1.0.0")
+    // Lynx asks for very old versions of these; the build tools accept only newer ones.
+    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.core:core:1.16.0")
+}

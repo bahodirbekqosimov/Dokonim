@@ -1,0 +1,46 @@
+/* Colours, text sizes and simple elements. The colours are the same as on the website. */
+.app {
+  --bg: #ffffff; --card: #f1f5f3; --ink: #10201c; --mut: #56665f; --line: #dbe4df;
+  --g: #0a5a47; --g2: #0e7a5f; --btn: #0a5a47; --lime: #fff1c7; --lime-ink: #5a3f00;
+  --acc: #ffc23a; --acc-ink: #3d2c00; --note: #fff3cf; --note-line: #f0c64a;
+  --coral: #c8391f; --coral-bg: #ffece7; --ok: #0f7a52; --ok-bg: #e2f4ea;
+  --menu-on: #0a5a47; --menu-on-bg: #dff2ea; --shade: rgba(16, 40, 32, 0.1);
+  width: 100%; height: 100%; display: flex; flex-direction: column;
+  background-color: var(--bg); color: var(--ink); font-size: 16px; line-height: 24px;
+}
+.dark {
+  --bg: #0e1513; --card: #17211e; --ink: #e8efeb; --mut: #9fb0aa; --line: #2a3733;
+  --btn: #11806a; --lime: #3a3110; --lime-ink: #ffd978; --note: #2c2610; --note-line: #6b5512;
+  --acc-ink: #3d2c00; --coral: #ff7a63; --coral-bg: #35201b; --ok: #4cc792; --ok-bg: #13322a;
+  --menu-on: #7fe0bd; --menu-on-bg: #173a30; --shade: rgba(0, 0, 0, 0);
+}
+.start { background-color: #0a5a47; align-items: center; justify-content: center; }
+
+/* Pictures */
+.icon { width: 24px; height: 24px; flex-shrink: 0; }
+.logo { width: 40px; height: 40px; flex-shrink: 0; }
+.big-logo { width: 72px; height: 72px; }
+
+/* Texts */
+.h1 { font-size: 26px; line-height: 32px; font-weight: 800; }
+.h2 { font-size: 21px; line-height: 27px; font-weight: 800; }
+.h3 { font-size: 18px; line-height: 24px; font-weight: 700; }
+.b { font-weight: 700; }
+.p { margin-top: 6px; }
+.small { font-size: 14px; line-height: 19px; color: var(--mut); font-weight: 400; }
+.sm { font-size: 14px; line-height: 19px; }
+.mut { color: var(--mut); }
+.coral { color: var(--coral); }
+.green { color: var(--ok); }
+.center { text-align: center; }
+.right { text-align: right; }
+.fill { flex: 1; min-width: 0; }
+.mt { margin-top: 14px; }
+.lbl { font-size: 14px; line-height: 19px; color: var(--mut); font-weight: 600; margin-top: 16px; }
+.sub { font-size: 14px; line-height: 19px; color: var(--mut); font-weight: 600; margin: 18px 0 8px; }
+.err { color: var(--coral); font-weight: 600; margin-top: 10px; }
+.waiting { color: var(--mut); font-size: 12px; line-height: 16px; font-weight: 600; }
+
+/* Things that can be pressed */
+.tap:active { opacity: 0.6; }
+.off { opacity: 0.5; }
