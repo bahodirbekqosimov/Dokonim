@@ -148,6 +148,21 @@ def test_seller_report(shop):
     seller.get("/reports/sellers", expect=403, **day_params())
 
 
+def test_seller_report_shows_who_left(shop):
+    """A deleted seller stays in the report if they did anything in the period."""
+    seller = add_seller(shop)
+    sale = shop.post("/sales", branch_id=shop.branch, paid_cash=100,
+                     lines=[{"name": "Un", "price": 100}])
+    shop.delete(f"/staff/{seller.user['id']}")
+    assert len(shop.get("/reports/sellers", **day_params())) == 1
+    second = add_seller(shop)
+    second.post("/returns", sale_id=sale["id"], cash_back=100,
+                lines=[{"sale_line_id": sale["lines"][0]["id"], "qty": 1}])
+    shop.delete(f"/staff/{second.user['id']}")
+    returns = [row["returns"] for row in shop.get("/reports/sellers", **day_params())]
+    assert returns == [0, 100]
+
+
 def test_unpaid_shop_is_read_only(client, shop, admin):
     seller = add_seller(shop)
     shop_id = shop.tokens["account"]["id"]

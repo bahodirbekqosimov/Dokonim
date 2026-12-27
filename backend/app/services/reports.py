@@ -164,6 +164,7 @@ def seller_report(ctx: Context, first: date, last: date, branch_id: uuid.UUID | 
                "returns": sum(r.total for r in mine(data.returns, user)),
                "cancelled": cancelled[user.id]}
         # Someone who left long ago is shown only if they did something in this period.
-        if not user.is_deleted or any(row[key] for key in ("sales", "payments", "cancelled")):
+        if not user.is_deleted or any(row[key] for key in ("sale_count", "payments", "returns",
+                                                           "cancelled")):
             result.append(row)
     return result
