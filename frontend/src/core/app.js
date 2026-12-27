@@ -1,7 +1,7 @@
 // Joins all parts of the app without screens. The website and the Android app both start it.
 import { createApi } from './api.js';
 import { createCopy } from './data/copy.js';
-import { emptyTables } from './data/tables.js';
+import { emptyTables, shopSettings } from './data/tables.js';
 import { nowIso } from './dates.js';
 import { hashPin } from './hash.js';
 import { makeUuid } from './ids.js';
@@ -14,7 +14,7 @@ const SYNC_EVERY = 60 * 1000;
 const FIRST_STATE = {
   isLoaded: false, session: null, me: null, isLocked: false, tables: emptyTables(), queue: [],
   sync: { isRunning: false, lastTime: null, error: null }, rejected: 0, branchId: null,
-  language: null, look: { theme: 'auto', isBig: false },
+  language: null, look: { theme: 'auto', isBig: false }, baskets: {},
 };
 
 /** Small values kept in memory and on the phone at the same time. */
@@ -83,14 +83,19 @@ export function createApp(platform) {
     if (savedSession) await copy.setPerson(savedSession.user, values.get('rows_of'));
     store.change({
       isLoaded: true, session: savedSession, me: values.get('me'),
-      isLocked: Boolean(savedSession && values.get('pin')),
+      isLocked: Boolean(savedSession && values.get('pin')) && shopSettings(store.get().tables).pin_lock,
       language: values.get('language'), look: values.get('look') ?? FIRST_STATE.look,
-      branchId: values.get('branch_id'),
+      branchId: values.get('branch_id'), baskets: values.get('baskets') ?? {},
       sync: { ...FIRST_STATE.sync, lastTime: values.get('last_sync') },
     });
     onWake(syncNow);
     setInterval(syncNow, SYNC_EVERY);
     syncNow();
+  }
+
+  /** Closes the app with the PIN if the shop wants it. */
+  function lock() {
+    if (store.get().session && values.get('pin')) store.change({ isLocked: true });
   }
 
   /** Remembers a choice of this phone: language, look or branch. */
@@ -100,5 +105,12 @@ export function createApp(platform) {
     return values.set(names[name], value);
   }
 
-  return { store, api, session, start, act, syncNow, newId, choose };
+  /** Saves the open basket of a branch, so it is not lost when the phone turns off. */
+  function setBasket(branchId, lines) {
+    const baskets = { ...store.get().baskets, [branchId]: lines };
+    store.change({ baskets });
+    return values.set('baskets', baskets);
+  }
+
+  return { store, api, session, start, act, syncNow, newId, choose, setBasket, lock };
 }

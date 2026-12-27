@@ -133,6 +133,31 @@ function SupplierCard() {
   );
 }
 
+/** Help for a new shop. It disappears after the first goods and customers. */
+function FirstSteps() {
+  const { t, nav, tables, isOwner } = useShop();
+  const hasGoods = tables.items.size > 0;
+  const hasPeople = tables.customers.size > 0;
+  if (!isOwner || (hasGoods && hasPeople)) return null;
+  return (
+    <div className="tip">
+      <b>{t('Boshlash uchun')}</b>
+      <ol>
+        <li>
+          {hasGoods ? '✓ ' : ''}
+          <button className="lnk" onClick={() => nav.open('goods')}>{t("Mollarni qo'shing")}</button>
+        </li>
+        <li>
+          {hasPeople ? '✓ ' : ''}
+          <button className="lnk" onClick={() => nav.open('credit')}>{t('Birinchi qarzni yozing')}</button>
+        </li>
+        <li><button className="lnk" onClick={() => nav.open('staffForm')}>{t("Sotuvchi qo'shing")}</button></li>
+      </ol>
+      <button className="btn sm gbtn" onClick={() => nav.open('guide')}>{t("Qo'llanmani ko'rish")}</button>
+    </div>
+  );
+}
+
 /** The page. */
 export function Home() {
   const { t, nav, user, day, isOwner } = useShop();
@@ -142,6 +167,7 @@ export function Home() {
         <h1>{t('Assalomu alaykum')}, {user.name}</h1>
         <p>{t('Bugun')}, {dayName(day, t)}</p>
       </div>
+      <FirstSteps />
       <div className="books one"><DebtCard /></div>
       <QuickSearch />
       <div className="qa v1">

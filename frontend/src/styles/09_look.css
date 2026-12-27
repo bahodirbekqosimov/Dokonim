@@ -37,7 +37,7 @@ h1,h2,h3{letter-spacing:-.015em}
 .book.hero .bt{font-size:17px;opacity:.95}
 .book.hero .bl{margin-top:12px;text-transform:uppercase;letter-spacing:.06em;font-size:12px;opacity:.8}
 .book.hero .ba{color:var(--acc);font-size:clamp(30px,10.5vw,46px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px rgba(0,0,0,.18)}
-.book.hero .go{inset-inline-end:16px;right:auto;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:18px;opacity:1}
+.book.hero .go{inset-inline-end:16px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:18px;opacity:1}
 [dir=rtl] .book.hero .go{transform:scaleX(-1)}
 .hst{gap:8px;margin-top:14px}
 .hst>span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 10px 9px;position:relative;overflow-wrap:anywhere;hyphens:auto}

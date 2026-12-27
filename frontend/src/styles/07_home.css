@@ -10,7 +10,7 @@
 .book .bl{display:block;margin-top:14px;font-size:14px;font-weight:600;opacity:.85}
 .book .ba{display:block;font:800 34px/1.1 "Inter Tight Variable",sans-serif;margin-top:2px;overflow-wrap:anywhere}
 .book .bs{display:block;margin-top:6px;font-size:14px;opacity:.85}
-.book .go{position:absolute;right:16px;top:16px;font-size:22px;opacity:.7}
+.book .go{position:absolute;inset-inline-end:16px;top:16px;font-size:22px;opacity:.7}
 .book.cu{background:var(--g);color:#fff}.book.cu .ba{color:var(--lime)}
 .book.su{background:var(--coral-bg);color:var(--ink)}.book.su .ba{color:var(--coral)}
 :root[data-theme=dark] .book.cu{background:#14705f}

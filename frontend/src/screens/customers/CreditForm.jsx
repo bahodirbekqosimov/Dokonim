@@ -61,7 +61,7 @@ export function CreditForm({ customerId = null }) {
     <Sheet title={t('Qarzga yozish')}>
       <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum}
         placeholder="0" data-focus />
-      <Field label={t('Nima oldi (ixtiyoriy)')} value={values.what} onChange={set.what} maxLength={200}
+      <Field label={t('Nima oldi (ixtiyoriy)')} value={values.what} onChange={set.what} maxLength={120}
         placeholder={t("Masalan: 2 qop un, 1 yog'")} />
       {isPaidOpen ? (
         <MoneyField label={t("Hozir to'ladi (ixtiyoriy)")} value={values.paid} onChange={set.paid}

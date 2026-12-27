@@ -39,7 +39,7 @@ function TopBar() {
           </div>
         )}
         <button className="lockb" title={t('Qulflash')} aria-label={t('Qulflash')}
-          onClick={() => app.store.change({ isLocked: true })}><Icon name="lock" /></button>
+          onClick={app.lock}><Icon name="lock" /></button>
       </div>
     </header>
   );
