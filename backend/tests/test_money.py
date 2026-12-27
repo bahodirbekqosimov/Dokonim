@@ -7,16 +7,19 @@ from tests.helpers import add_seller, open_shop
 
 
 def report(phone, **params):
+    """Ask the server for today report and return the data."""
     return phone.get("/reports", first=str(today()), last=str(today()), **params)
 
 
 def excel(phone) -> Book:
+    """Download the current month Excel report and return a workbook."""
     answer = phone.get("/reports/excel", year=today().year, month=today().month)
     return Book(answer.content)
 
 
 @pytest.fixture
 def base(shop):
+    """Create a test supplier and return its ID."""
     return shop.post("/suppliers", name="Ulgurji baza", phone="901234567")["id"]
 
 
@@ -30,6 +33,7 @@ def busy(shop, base):
               lines=[{"item_id": sugar, "qty": 50, "price": 10000}])
 
     def sell(qty, **more):
+        """Record a sale of sugar and return the created sale."""
         return shop.post("/sales", branch_id=branch, lines=[
             {"item_id": sugar, "name": "Shakar", "unit": "kg", "qty": qty, "price": 14000}],
             **more)
@@ -51,6 +55,7 @@ def busy(shop, base):
 
 
 def test_supplier_debt(shop, base):
+    """Deliveries and payments update the supplier debt correctly."""
     tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]
     body = {"branch_id": shop.branch, "supplier_id": base,
             "lines": [{"item_id": tea, "qty": 10, "price": 1000}]}
@@ -59,12 +64,13 @@ def test_supplier_debt(shop, base):
     assert shop.get("/suppliers")[0]["debt"] == 6000
     assert shop.delete(f"/suppliers/{base}", expect=409)["debt"] == 6000
     paid = shop.post("/supplier-payments", supplier_id=base, branch_id=shop.branch, amount=6000)
-    assert [r["balance"] for r in shop.get(f"/suppliers/{base}")["rows"]] == [6000, 0]
+    assert [row["balance"] for row in shop.get(f"/suppliers/{base}")["rows"]] == [6000, 0]
     shop.delete(f"/supplier-payments/{paid['id']}")
     assert shop.get("/suppliers")[0]["debt"] == 6000
 
 
 def test_seller_does_not_see_supplier_sums(shop, base):
+    """A seller cannot see supplier balances, payments, or shop reports."""
     trusted = add_seller(shop, can_see_cost=True)
     tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]
     line = {"item_id": tea, "qty": 1, "price": 1000}
@@ -83,6 +89,7 @@ def test_seller_does_not_see_supplier_sums(shop, base):
 
 
 def test_owner_adds_supplier_and_price_later(shop, base):
+    """The owner can set a supplier and item prices on past deliveries."""
     tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]
     got = add_seller(shop).post("/stock-ins", branch_id=shop.branch,
                                 lines=[{"item_id": tea, "qty": 10}])["stock_in"]
@@ -92,16 +99,18 @@ def test_owner_adds_supplier_and_price_later(shop, base):
 
 
 def test_seller_sees_only_own_cash(shop):
+    """A seller only syncs their own cash entries and cannot make categories."""
     seller = add_seller(shop)
     shop.post("/cash", branch_id=shop.branch, kind="out", amount=1)
     own = seller.post("/cash", branch_id=shop.branch, kind="out", amount=2)
-    assert [r["amount"] for r in seller.get("/sync/pull")["rows"]["cash_records"]] == [2]
+    assert [row["amount"] for row in seller.get("/sync/pull")["rows"]["cash_records"]] == [2]
     assert len(shop.get("/sync/pull")["rows"]["cash_records"]) == 2
     seller.delete(f"/cash/{own['id']}")
     seller.post("/cash-categories", expect=403, name="Yangi")
 
 
 def test_report(busy):
+    """The report correctly calculates revenue, profit, expenses, and cash."""
     result = report(busy)
     assert (result["sales"], result["returns"], result["revenue"]) == (178000, 14000, 164000)
     assert (result["by_cash"], result["by_card"], result["by_credit"]) == (88000, 40000, 50000)
@@ -152,6 +161,7 @@ def test_loss_is_marked_when_cost_becomes_known_later(shop):
 
 
 def test_excel_shows_the_same_numbers(busy):
+    """The monthly Excel export matches report values and keeps text safe."""
     result, book = report(busy), excel(busy)
     assert book.book.sheetnames == ["Kirim", "Sotuv", "Xarajatlar", "Oylik hisobot"]
     values = [book.value("Oylik hisobot", f"B{row}") for row in range(4, 14)]
@@ -167,6 +177,7 @@ def test_excel_shows_the_same_numbers(busy):
 
 
 def test_excel_tax_is_optional(busy):
+    """Tax fields only appear in the Excel report when tax is enabled."""
     assert excel(busy).value("Oylik hisobot", "B16") is None
     busy.patch("/settings", tax_enabled=True, tax_percent=4, tax_id="123456789")
     book = excel(busy)
@@ -175,18 +186,21 @@ def test_excel_tax_is_optional(busy):
 
 
 def test_empty_month_and_other_shop(client, busy):
+    """A new shop shows zero sales in both the API report and Excel."""
     other = open_shop(client, "934445566")
     assert report(other)["sales"] == 0
     assert excel(other).value("Oylik hisobot", "B4") == 0
 
 
 def test_rounded_sums_in_excel(shop):
+    """Sales with fractional quantities show the expected total in Excel."""
     shop.post("/sales", branch_id=shop.branch, paid_cash=7001,
               lines=[{"name": "Un", "qty": 0.5, "price": 14001}])
     assert excel(shop).value("Oylik hisobot", "B4") == 7001
 
 
 def test_report_by_branch(shop):
+    """Reports can be filtered to show sales for a specific branch."""
     second = shop.post("/branches", name="Second")["id"]
     for branch, amount in ((shop.branch, 100), (second, 250)):
         shop.post("/sales", branch_id=branch, paid_cash=amount,
@@ -215,6 +229,7 @@ def test_backup_keeps_everything(busy):
 
 
 def test_delivery_price_and_cancel_protection(shop, base):
+    """Paid deliveries cannot be priced below the paid amount or cancelled."""
     seller = add_seller(shop)
     trusted = add_seller(shop, "951112233", can_see_cost=True)
     tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]

@@ -9,6 +9,7 @@ class Book:
     """An .xlsx file with calculated cells."""
 
     def __init__(self, content: bytes):
+        """Open the file from its bytes."""
         self.book = load_workbook(BytesIO(content))
 
     def cells(self, sheet: str, area: str) -> list:
@@ -23,14 +24,22 @@ class Book:
             return cell.value
         text = cell.value[1:]
 
-        def sum_if(match):
+        def sum_if(match: re.Match) -> str:
+            """Add the sums whose mark in the other column is not empty."""
             marks, sums = self.cells(match[1], match[2]), self.cells(match[3], match[4])
-            return str(sum(s for m, s in zip(marks, sums) if m is not None and s))
+            return str(sum(amount for mark, amount in zip(marks, sums)
+                           if mark is not None and amount))
+
+        def sum_area(match: re.Match) -> str:
+            """Add all cells of a range."""
+            return str(sum(value or 0 for value in self.cells(sheet, match[1])))
+
+        def one_cell(match: re.Match) -> str:
+            """Value of a cell, possibly of another sheet."""
+            return f"({self.value(match[1] or sheet, match[2]) or 0})"
 
         text = re.sub(r'SUMIF\((\w+)!(\w+:\w+),"<>",(\w+)!(\w+:\w+)\)', sum_if, text)
-        text = re.sub(r"SUM\((\w+:\w+)\)",
-                      lambda m: str(sum(v or 0 for v in self.cells(sheet, m[1]))), text)
-        text = re.sub(r"(?:(\w+)!)?\b([A-Z]\d+)\b",
-                      lambda m: f"({self.value(m[1] or sheet, m[2]) or 0})", text)
+        text = re.sub(r"SUM\((\w+:\w+)\)", sum_area, text)
+        text = re.sub(r"(?:(\w+)!)?\b([A-Z]\d+)\b", one_cell, text)
         assert re.fullmatch(r"[-+*().\de]+", text), text
         return eval(text)

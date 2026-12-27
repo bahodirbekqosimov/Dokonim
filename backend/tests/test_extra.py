@@ -11,12 +11,14 @@ from tests.helpers import Phone, add_seller, log_in, open_shop
 
 
 def run_sql(query: str, **values) -> None:
+    """Executes a raw SQL query with the given parameters."""
     from app.core.db import engine
     with engine.begin() as conn:
         conn.execute(text(query), values)
 
 
 def day_params(**more) -> dict:
+    """Returns a dict with today as first and last dates, plus extra keys."""
     return {"first": str(today()), "last": str(today()), **more}
 
 
@@ -31,11 +33,13 @@ def admin(client) -> Phone:
 
 
 def test_settings(shop):
+    """Checks that shop settings can be patched and returned correctly."""
     result = shop.patch("/settings", pin_lock=True, usd_rate=12500)
     assert result["pin_lock"] is True and result["usd_rate_at"] is not None
 
 
 def test_goods_sent_back_to_supplier(shop):
+    """Verifies returning goods updates stock, cost and supplier debt."""
     base = shop.post("/suppliers", name="Baza")["id"]
     tea = shop.post("/items", branch_id=shop.branch, name="Choy", opening_stock=10,
                     opening_cost=1000)["id"]
@@ -46,6 +50,7 @@ def test_goods_sent_back_to_supplier(shop):
                        lines=[{"item_id": tea, "qty": 5}])["stock_in"]
 
     def state():
+        """Returns current stock, cost and supplier debt values."""
         item = shop.get("/sync/pull")["rows"]["items"][0]
         return item["stock"], item["cost"], shop.get("/suppliers")[0]["debt"]
 
@@ -63,6 +68,7 @@ def test_goods_sent_back_to_supplier(shop):
 
 
 def test_baskets(shop):
+    """Ensures basket creation, update, total calculation and deletion work."""
     line = {"name": "Mix", "qty": 1.5, "price": 1000}
     basket = shop.post("/baskets", branch_id=shop.branch, kind="quote", title="Ali", lines=[line])
     assert (basket["total"], basket["lines"][0]["qty"]) == (1500, 1.5)
@@ -73,6 +79,7 @@ def test_baskets(shop):
 
 
 def test_customer_page(client, shop, caplog):
+    """Validates public debt page shows correct info without exposing secrets."""
     ali = shop.post("/customers", name="Ali", phone="901234567")["id"]
     shop.post("/customers", name="Vali")
     shop.post("/sales", branch_id=shop.branch, customer_id=ali,
@@ -81,7 +88,8 @@ def test_customer_page(client, shop, caplog):
     assert shop.post(f"/customers/{ali}/share")["share_code"] == code
     with caplog.at_level("INFO", logger="app"):
         page = client.get(f"/api/public/debt/{code}")
-    assert not [r for r in caplog.records if r.name.startswith("app") and code in r.getMessage()]
+    our_logs = [record.getMessage() for record in caplog.records if record.name.startswith("app")]
+    assert not [message for message in our_logs if code in message]
     assert (page.json()["debt"], page.json()["customer_name"]) == (7000, "Ali")
     for secret in ("901234567", "Vali", "rating", ali):
         assert secret not in page.text
@@ -90,11 +98,13 @@ def test_customer_page(client, shop, caplog):
 
 
 def test_guessing_customer_pages_is_limited(client):
-    codes = [client.get(f"/api/public/debt/wrong{n}").status_code for n in range(31)]
+    """Confirms 30 bad debt page requests return 404 and the 31st returns 429."""
+    codes = [client.get(f"/api/public/debt/wrong{number}").status_code for number in range(31)]
     assert codes[:30] == [404] * 30 and codes[30] == 429
 
 
 def test_read_customers_from_file(shop):
+    """Tests importing customers from a file handles data parsing and errors."""
     book = Workbook()
     for row in (["Ism", "Telefon", "Qarz"], ["Ali", 901234567, 50000],
                 ["Vali", "+998 91 000 11 22", "120 000"], ["", "", ""], ["Hasan", "yo'q", None]):
@@ -103,10 +113,11 @@ def test_read_customers_from_file(shop):
     book.save(file)
 
     def send(content: bytes, expect: int = 200):
+        """Posts a file to the read-file endpoint and returns the response."""
         return shop.call("POST", "/customers/read-file", expect, files={"file": ("a", content)})
 
     people = send(file.getvalue())
-    assert [(p["name"], p["phone"], p["debt"]) for p in people] == [
+    assert [(person["name"], person["phone"], person["debt"]) for person in people] == [
         ("Ali", "998901234567", 50000), ("Vali", "998910001122", 120000), ("Hasan", "", 0)]
     assert send("Ism;Telefon;Qarz\nOlim;901234567;5 000".encode())[0]["debt"] == 5000
     assert send(b"PK broken", 400)["error"] == "file_not_readable"
@@ -114,6 +125,7 @@ def test_read_customers_from_file(shop):
 
 
 def test_notebook_file(shop):
+    """Checks notebook report Excel contains expected sheets, data and access control."""
     ali = shop.post("/customers", name="=Ali")["id"]
     shop.post("/sales", branch_id=shop.branch, customer_id=ali, lines=[{"name": "Un", "price": 9}])
     book = load_workbook(BytesIO(shop.get("/reports/notebook").content))
@@ -123,6 +135,7 @@ def test_notebook_file(shop):
 
 
 def test_old_cash_sales_stay_on_the_server(shop):
+    """Ensures old cash sales stay on server while credit sales are synced."""
     ali = shop.post("/customers", name="Ali")["id"]
     line = [{"name": "Un", "price": 100}]
     old = (now() - timedelta(days=100)).isoformat()
@@ -130,13 +143,15 @@ def test_old_cash_sales_stay_on_the_server(shop):
     credit = shop.post("/sales", branch_id=shop.branch, lines=line, customer_id=ali,
                        happened_at=old)
     run_sql("UPDATE sales SET updated_at = happened_at")
-    assert [s["id"] for s in shop.get("/sync/pull")["rows"]["sales"]] == [credit["id"]]
+    assert [sale["id"] for sale in shop.get("/sync/pull")["rows"]["sales"]] == [credit["id"]]
     day = str(today() - timedelta(days=100))
-    assert {s["id"] for s in shop.get("/sales", first=day, last=day)} == {cash["id"], credit["id"]}
+    saved = shop.get("/sales", first=day, last=day)
+    assert {sale["id"] for sale in saved} == {cash["id"], credit["id"]}
     shop.get("/sales", expect=400, first="2026-01-01", last="2026-12-01")
 
 
 def test_seller_report(shop):
+    """Verifies seller report shows sale count, cancellations, owner sales and enforces access rules."""
     seller = add_seller(shop)
     line = [{"name": "Un", "price": 100}]
     for _ in range(2):
@@ -164,14 +179,16 @@ def test_seller_report_shows_who_left(shop):
 
 
 def test_unpaid_shop_is_read_only(client, shop, admin):
+    """Tests subscription states cause read-only mode and proper error responses."""
     seller = add_seller(shop)
     shop_id = shop.tokens["account"]["id"]
 
     def end_was(days: int) -> str:
+        """Set the end of the paid time and return the state of the subscription."""
         run_sql("UPDATE accounts SET paid_until = :day", day=today() - timedelta(days=days))
         return shop.get("/me")["subscription"]["state"]
 
-    assert [end_was(d) for d in (-4, -3, 0, 5)] == ["active", "ending", "ending", "grace"]
+    assert [end_was(days) for days in (-4, -3, 0, 5)] == ["active", "ending", "ending", "grace"]
     shop.post("/customers", name="Ali")
     assert end_was(6) == "read_only"
     assert shop.post("/customers", 402, name="Vali")["error"] == "subscription_ended"
@@ -184,6 +201,7 @@ def test_unpaid_shop_is_read_only(client, shop, admin):
 
 
 def test_admin(client, shop, admin):
+    """Checks admin invite creation, shop listing, owner PIN setting and login flow."""
     code = admin.post("/admin/invites", note="Yangi")["code"]
     assert admin.get("/admin/invites")[0]["code"] == code
     row = admin.get("/admin/shops")[0]
@@ -194,6 +212,7 @@ def test_admin(client, shop, admin):
 
 
 def test_admin_and_shop_tokens_do_not_mix(client, shop, admin):
+    """Ensures admin and shop tokens cannot access each other's endpoints and login is limited."""
     shop.get("/admin/shops", expect=401)
     admin.get("/me", expect=401)
     body = {"login": "boss", "password": "wrong-password"}
@@ -202,6 +221,7 @@ def test_admin_and_shop_tokens_do_not_mix(client, shop, admin):
 
 
 def test_night_work_time():
+    """Validates scheduler computes seconds until night work start correctly."""
     from app.core.config import settings
     from app.jobs.scheduler import seconds_until_start
     assert seconds_until_start(datetime(2026, 12, 27, 1, 0, tzinfo=settings.timezone)) == 3600
@@ -209,6 +229,7 @@ def test_night_work_time():
 
 
 def test_other_shop_cannot_use_new_records(client, shop):
+    """Confirms another shop cannot access customers or baskets created in a different shop."""
     other = open_shop(client, "934445566")
     ali = shop.post("/customers", name="Ali")["id"]
     basket = shop.post("/baskets", branch_id=shop.branch, kind="cart", lines=[])["id"]

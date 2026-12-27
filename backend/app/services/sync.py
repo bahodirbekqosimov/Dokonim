@@ -68,8 +68,13 @@ def _changed(ctx: Context, model: type[SyncRow], since: int, newest: int) -> Sel
 
 def _data_key(ctx: Context, account: Account) -> str:
     """Mark of the data a phone holds. It changes after a restore and when rights change."""
-    scope = "owner" if ctx.user.is_owner else "cost" if ctx.user.can_see_cost else "seller"
-    return f"{account.epoch}:{scope}"
+    if ctx.user.is_owner:
+        rights = "owner"
+    elif ctx.user.can_see_cost:
+        rights = "cost"
+    else:
+        rights = "seller"
+    return f"{account.epoch}:{rights}"
 
 
 def pull(ctx: Context, since: int, key: str) -> dict:

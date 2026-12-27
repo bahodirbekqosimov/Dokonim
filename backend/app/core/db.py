@@ -1,7 +1,5 @@
-"""Database connection and the two rules every shop write must follow.
-
-1. Each saved row gets the next revision number of its shop, so phones can ask "what is new?".
-2. Shop rows are never deleted from the database, only marked as deleted.
+"""Database connection and two rules for shop rows: each saved row gets the next revision
+number of its shop, so phones can ask "what is new?", and rows are never really deleted.
 """
 from collections.abc import Iterator
 

@@ -27,6 +27,8 @@ class UnitIn(Input):
 
 
 class ItemIn(NewRecord):
+    """A new or changed product."""
+
     branch_id: uuid.UUID
     parent_id: uuid.UUID | None = None
     name: ItemName
@@ -44,6 +46,8 @@ class ItemIn(NewRecord):
 
 
 class CostIn(NewRecord):
+    """The average cost written by the owner by hand."""
+
     cost: Cost
 
 
@@ -56,6 +60,8 @@ class CorrectionIn(NewRecord):
 
 
 class StockInLineIn(NewRecord):
+    """One product of a delivery. A seller sends it without a price."""
+
     item_id: uuid.UUID
     qty: Quantity
     unit: UnitName = ""
@@ -78,6 +84,8 @@ class StockInIn(NewRecord):
 
 
 class LinePriceIn(Input):
+    """The price of one line of a delivery."""
+
     line_id: uuid.UUID
     price: Money
 
@@ -92,6 +100,8 @@ class StockInPricesIn(NewRecord):
 
 
 class ReturnLineIn(NewRecord):
+    """How much of a sold line came back and whether it can be sold again."""
+
     sale_line_id: uuid.UUID
     qty: Quantity
     to_stock: bool = True
@@ -108,6 +118,8 @@ class ReturnIn(NewRecord):
 
 
 class ItemOut(SyncOutput):
+    """A product without its cost."""
+
     branch_id: uuid.UUID
     parent_id: uuid.UUID | None
     name: str
@@ -123,14 +135,20 @@ class ItemOut(SyncOutput):
 
 
 class ItemCostOut(ItemOut):
+    """A product with its cost."""
+
     cost: float | None
 
 
 class LowItemOut(ItemOut):
+    """A product that is running out and how much to order."""
+
     order_qty: float
 
 
 class StockInLineOut(Output):
+    """One line of a delivery without prices."""
+
     id: uuid.UUID
     item_id: uuid.UUID
     name: str
@@ -140,11 +158,15 @@ class StockInLineOut(Output):
 
 
 class StockInLineCostOut(StockInLineOut):
+    """One line of a delivery with prices."""
+
     price: int | None
     total: int | None
 
 
 class StockInOut(SyncOutput):
+    """A delivery without prices, for sellers."""
+
     number: int
     kind: Literal["in", "return"]
     branch_id: uuid.UUID
@@ -156,6 +178,8 @@ class StockInOut(SyncOutput):
 
 
 class StockInCostOut(StockInOut):
+    """A delivery with prices."""
+
     total: int
     lines: list[StockInLineCostOut]
 
@@ -168,7 +192,7 @@ class StockInOwnerOut(StockInCostOut):
 
 
 class NewPriceOut(Output):
-    """"Update the sale price?" The price itself is never changed automatically."""
+    """An offer to change the sale price. The price is never changed automatically."""
 
     item_id: uuid.UUID
     name: str
@@ -177,11 +201,15 @@ class NewPriceOut(Output):
 
 
 class StockInAnswer(Output):
+    """The saved delivery and offers to change sale prices."""
+
     stock_in: StockInOwnerOut | StockInCostOut | StockInOut
     new_prices: list[NewPriceOut]
 
 
 class ReturnLineOut(Output):
+    """One returned product without its cost."""
+
     id: uuid.UUID
     sale_line_id: uuid.UUID
     qty: float
@@ -190,10 +218,14 @@ class ReturnLineOut(Output):
 
 
 class ReturnLineCostOut(ReturnLineOut):
+    """One returned product with its cost."""
+
     cost_total: int | None
 
 
 class ReturnOut(SyncOutput):
+    """Returned goods without their cost."""
+
     sale_id: uuid.UUID
     branch_id: uuid.UUID
     customer_id: uuid.UUID | None
@@ -207,4 +239,6 @@ class ReturnOut(SyncOutput):
 
 
 class ReturnCostOut(ReturnOut):
+    """Returned goods with their cost."""
+
     lines: list[ReturnLineCostOut]

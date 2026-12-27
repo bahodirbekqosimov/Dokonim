@@ -1,7 +1,8 @@
 """Monthly Excel report. The layout follows the customer's sample file."""
 import calendar
 import uuid
-from datetime import date
+from dataclasses import dataclass
+from datetime import date, datetime
 from io import BytesIO
 
 from openpyxl import Workbook
@@ -59,25 +60,59 @@ def _pay_type(sums: tuple[int, int, int]) -> str:
     return used[0] if len(used) == 1 else "Aralaş"
 
 
-def _receipts(data: PeriodData):
-    """Yield (time, number, customer, sums by payment type, lines) for sales and returns.
+@dataclass
+class ReceiptLine:
+    """One product of a sale or return."""
 
-    A line is (name, unit, quantity, price, total, cost). Returns have minus signs.
-    """
+    name: str
+    unit: str
+    qty: float
+    price: int
+    total: int
+    cost: int | None  # None if the cost is not known
+
+
+@dataclass
+class Receipt:
+    """One sale or return in the sheet "Sotuv". Returns have minus signs."""
+
+    happened_at: datetime
+    number: int | str
+    customer_id: uuid.UUID | None
+    paid: tuple[int, int, int]  # in the order of PAY_TYPES
+    lines: list[ReceiptLine]
+
+
+def _receipts(data: PeriodData) -> list[Receipt]:
+    """All sales and returns of the period in time order."""
+    receipts = []
     for sale in data.sales:
-        lines = [(s.name, s.unit, float(s.qty), s.price, s.total, s.cost_total)
-                 for s in sale.lines]
-        yield (sale.happened_at, sale.number, sale.customer_id,
-               (sale.paid_cash, sale.paid_card, sale.credit), lines)
-    for row in data.returns:
+        lines = [ReceiptLine(line.name, line.unit, float(line.qty), line.price, line.total,
+                             line.cost_total) for line in sale.lines]
+        receipts.append(Receipt(sale.happened_at, sale.number, sale.customer_id,
+                                (sale.paid_cash, sale.paid_card, sale.credit), lines))
+    for returned in data.returns:
         lines = []
-        for part in row.lines:
+        for part in returned.lines:
             sold = data.sold_lines[part.sale_line_id]
             cost = None if part.cost_total is None else -part.cost_total
-            lines.append((f"Qaytariş: {sold.name}", sold.unit, -float(part.qty), sold.price,
-                          -part.total, cost))
-        yield (row.happened_at, "Q", row.customer_id,
-               (-row.cash_back, -row.card_back, -row.off_debt), lines)
+            lines.append(ReceiptLine(f"Qaytariş: {sold.name}", sold.unit, -float(part.qty),
+                                     sold.price, -part.total, cost))
+        paid = (-returned.cash_back, -returned.card_back, -returned.off_debt)
+        receipts.append(Receipt(returned.happened_at, "Q", returned.customer_id, paid, lines))
+    return sorted(receipts, key=lambda receipt: receipt.happened_at)
+
+
+def _put_cost(sheet: Worksheet, row: int, line: ReceiptLine) -> None:
+    """Write cost and profit of one line. If the cost is unknown they stay empty."""
+    if line.cost is None:
+        for column in "IJK":
+            put(sheet, f"{column}{row}", None)
+        return
+    unit_cost = line.cost / line.qty
+    put(sheet, f"I{row}", unit_cost, style=MONEY)
+    _product(sheet, f"J{row}", f"F{row}", f"I{row}", line.qty, unit_cost, line.cost)
+    put(sheet, f"K{row}", Formula(f"=H{row}-J{row}"), style=MONEY, fill=GREEN)
 
 
 def _sales(sheet: Worksheet, data: PeriodData, names: dict, month: str) -> int:
@@ -87,29 +122,21 @@ def _sales(sheet: Worksheet, data: PeriodData, names: dict, month: str) -> int:
                  "Tannarx (1 birlik)", "Tannarx summa", "Foyda", "Tölov turi", *PAY_TYPES],
                 [12, 7, 15, 26, 8, 9, 13, 13, 13, 13, 13, 11, 13, 13, 13])
     row = 3
-    for when, number, customer, sums, lines in sorted(_receipts(data), key=lambda r: r[0]):
-        for position, (name, unit, qty, price, total, cost) in enumerate(lines):
+    for receipt in _receipts(data):
+        for position, line in enumerate(receipt.lines):
             row += 1
-            put(sheet, f"A{row}", local_day(when), style=DAY)
-            put(sheet, f"B{row}", number)
-            put(sheet, f"C{row}", names.get(customer, "Naqd mijoz"))
-            put(sheet, f"D{row}", name)
-            put(sheet, f"E{row}", unit)
-            put(sheet, f"F{row}", qty, style=quantity_style(qty))
-            put(sheet, f"G{row}", price, style=MONEY)
-            _product(sheet, f"H{row}", f"F{row}", f"G{row}", qty, price, total)
-            unit_cost = None if cost is None else cost / qty
-            put(sheet, f"I{row}", unit_cost, style=MONEY)
-            if cost is None:
-                # Unknown cost: cost and profit stay empty, they are never guessed.
-                put(sheet, f"J{row}", None)
-                put(sheet, f"K{row}", None)
-            else:
-                _product(sheet, f"J{row}", f"F{row}", f"I{row}", qty, unit_cost, cost)
-                put(sheet, f"K{row}", Formula(f"=H{row}-J{row}"), style=MONEY, fill=GREEN)
-            put(sheet, f"L{row}", _pay_type(sums))
+            put(sheet, f"A{row}", local_day(receipt.happened_at), style=DAY)
+            put(sheet, f"B{row}", receipt.number)
+            put(sheet, f"C{row}", names.get(receipt.customer_id, "Naqd mijoz"))
+            put(sheet, f"D{row}", line.name)
+            put(sheet, f"E{row}", line.unit)
+            put(sheet, f"F{row}", line.qty, style=quantity_style(line.qty))
+            put(sheet, f"G{row}", line.price, style=MONEY)
+            _product(sheet, f"H{row}", f"F{row}", f"G{row}", line.qty, line.price, line.total)
+            _put_cost(sheet, row, line)
+            put(sheet, f"L{row}", _pay_type(receipt.paid))
             # The first line of a receipt carries its payment, so mixed payments add up right.
-            for column, amount in zip("MNO", sums):
+            for column, amount in zip("MNO", receipt.paid):
                 put(sheet, f"{column}{row}", amount if position == 0 else None, style=MONEY)
     return total_row(sheet, "G", "HJKMNO", row)
 

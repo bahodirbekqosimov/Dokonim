@@ -12,6 +12,8 @@ router = APIRouter(prefix="/public", tags=["public"])
 
 
 class PublicRow(Output):
+    """One credit record as the customer sees it."""
+
     happened_at: datetime
     kind: str
     details: str
@@ -20,12 +22,16 @@ class PublicRow(Output):
 
 
 class PublicPlan(Output):
+    """One instalment plan as the customer sees it."""
+
     title: str
     left: int
     rows: list[MonthOut]
 
 
 class PublicPage(Output):
+    """Everything on the customer's own page."""
+
     shop_name: str
     customer_name: str
     debt: int

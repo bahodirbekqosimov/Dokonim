@@ -1,7 +1,6 @@
 """suppliers and cash desk"""
 import sqlalchemy as sa
 from alembic import op
-from sqlalchemy.dialects import postgresql
 
 from migrations.helpers import protect_from_delete
 

@@ -14,10 +14,20 @@ class AppError(Exception):
     """An expected problem: HTTP status, short code and optional details."""
 
     def __init__(self, status: int, code: str, **details):
+        """Keep the parts of the answer. `details` become extra fields of it."""
         super().__init__(code)
         self.status = status
         self.code = code
         self.details = details
+
+
+def _wrong_fields(error: RequestValidationError) -> list[str]:
+    """Names of the fields that were not accepted, for example "lines.0.qty"."""
+    names = []
+    for problem in error.errors():
+        parts = [str(part) for part in problem["loc"] if part != "body"]
+        names.append(".".join(parts))
+    return names
 
 
 def register_error_handlers(app: FastAPI) -> None:
@@ -25,15 +35,18 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AppError)
     def handle_app_error(_: Request, error: AppError):
+        """An expected problem."""
         return JSONResponse({"error": error.code, **error.details}, status_code=error.status)
 
     @app.exception_handler(RequestValidationError)
     def handle_bad_input(_: Request, error: RequestValidationError):
+        """The request has missing or wrong fields."""
         # The sent values are not returned: they may contain a PIN.
-        fields = [".".join(str(p) for p in e["loc"] if p != "body") for e in error.errors()]
-        return JSONResponse({"error": "bad_input", "fields": fields}, status_code=422)
+        return JSONResponse({"error": "bad_input", "fields": _wrong_fields(error)},
+                            status_code=422)
 
     @app.exception_handler(Exception)
     def handle_unexpected(request: Request, error: Exception):
+        """A mistake in our code. Details go only to the log."""
         log.error("unexpected error path=%s", safe_path(request), exc_info=error)
         return JSONResponse({"error": "server"}, status_code=500)

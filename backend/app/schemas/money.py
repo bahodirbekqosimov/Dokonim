@@ -13,12 +13,16 @@ Kind = Literal["in", "out"]
 
 
 class SupplierIn(NewRecord):
+    """A new or changed supplier."""
+
     name: Name
     phone: OptionalPhone = ""
     note: Note = ""
 
 
 class SupplierPaymentIn(NewRecord):
+    """Money given to a supplier."""
+
     supplier_id: uuid.UUID
     branch_id: uuid.UUID
     amount: PositiveMoney
@@ -27,12 +31,16 @@ class SupplierPaymentIn(NewRecord):
 
 
 class CategoryIn(NewRecord):
+    """A kind of income or expense. A personal one is money taken home."""
+
     name: Annotated[str, Field(min_length=1, max_length=60)]
     kind: Kind = "out"
     is_personal: bool = False
 
 
 class CashIn(NewRecord):
+    """Money that came into the desk or left it, except sales and debts."""
+
     branch_id: uuid.UUID
     category_id: uuid.UUID | None = None
     kind: Kind
@@ -42,6 +50,8 @@ class CashIn(NewRecord):
 
 
 class SupplierOut(SyncOutput):
+    """A supplier without sums."""
+
     name: str
     phone: str
     note: str
@@ -55,6 +65,8 @@ class SupplierRow(SupplierOut):
 
 
 class SupplierLedgerRow(Output):
+    """A delivery or payment with our debt after it."""
+
     id: uuid.UUID
     happened_at: datetime
     kind: Literal["delivery", "return", "payment"]
@@ -65,10 +77,14 @@ class SupplierLedgerRow(Output):
 
 
 class SupplierCard(SupplierRow):
+    """A supplier with the whole history."""
+
     rows: list[SupplierLedgerRow]
 
 
 class SupplierPaymentOut(SyncOutput):
+    """Money that was given to a supplier."""
+
     supplier_id: uuid.UUID
     branch_id: uuid.UUID
     happened_at: datetime
@@ -78,12 +94,16 @@ class SupplierPaymentOut(SyncOutput):
 
 
 class CategoryOut(SyncOutput):
+    """One kind of income or expense."""
+
     name: str
     kind: Kind
     is_personal: bool
 
 
 class CashOut(SyncOutput):
+    """One saved record of the cash desk."""
+
     branch_id: uuid.UUID
     category_id: uuid.UUID | None
     kind: Kind
@@ -94,6 +114,8 @@ class CashOut(SyncOutput):
 
 
 class CategorySum(Output):
+    """Total of one kind of expense."""
+
     name: str
     amount: int
 
@@ -112,6 +134,8 @@ class CashDesk(Output):
 
 
 class ReportOut(Output):
+    """Sales, profit and cash of a period."""
+
     first: date
     last: date
     sale_count: int

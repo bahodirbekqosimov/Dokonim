@@ -13,6 +13,8 @@ Method = Literal["cash", "card"]
 
 
 class LineIn(NewRecord):
+    """One sold product. `item_id` is empty if it is not in the list of goods."""
+
     # Empty for a "quick" line that has only a name and a sum.
     item_id: uuid.UUID | None = None
     name: Annotated[str, Field(min_length=1, max_length=120)]
@@ -27,6 +29,8 @@ class LineIn(NewRecord):
 
 
 class SaleIn(NewRecord):
+    """A new sale. What is not paid becomes the customer's debt."""
+
     branch_id: uuid.UUID
     customer_id: uuid.UUID | None = None
     lines: Annotated[list[LineIn], Field(min_length=1, max_length=200)]
@@ -53,6 +57,8 @@ class PlanIn(NewRecord):
 
 
 class PaymentIn(NewRecord):
+    """Money a customer gave for the debt."""
+
     branch_id: uuid.UUID
     customer_id: uuid.UUID
     plan_id: uuid.UUID | None = None
@@ -62,6 +68,8 @@ class PaymentIn(NewRecord):
 
 
 class LineOut(Output):
+    """One sold product without its cost."""
+
     id: uuid.UUID
     item_id: uuid.UUID | None
     name: str
@@ -73,10 +81,14 @@ class LineOut(Output):
 
 
 class LineCostOut(LineOut):
+    """One sold product with its cost."""
+
     cost_total: int | None
 
 
 class SaleOut(SyncOutput):
+    """A sale without costs."""
+
     number: int
     branch_id: uuid.UUID
     customer_id: uuid.UUID | None
@@ -99,12 +111,16 @@ class SaleCostOut(SaleOut):
 
 
 class SaleHistoryOut(Output):
+    """How a sale looked before it was changed, and who changed it."""
+
     created_at: datetime
     created_by: uuid.UUID | None
     before: dict
 
 
 class PlanOut(SyncOutput):
+    """An instalment plan with its months."""
+
     number: str
     branch_id: uuid.UUID
     customer_id: uuid.UUID
@@ -114,6 +130,8 @@ class PlanOut(SyncOutput):
 
 
 class PaymentOut(SyncOutput):
+    """One saved payment of a customer."""
+
     branch_id: uuid.UUID
     customer_id: uuid.UUID
     plan_id: uuid.UUID | None

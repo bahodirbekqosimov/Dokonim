@@ -43,7 +43,8 @@ def load_settings() -> Settings:
         backup_key=env.str("BACKUP_KEY"),
         backup_dir=_folder(env.str("BACKUP_DIR", "backups")),
         backup_copy_dir=_folder(env.str("BACKUP_COPY_DIR", "")),
-        frontend_origins=[o.strip() for o in env.list("FRONTEND_ORIGINS", []) if o.strip()],
+        frontend_origins=[origin.strip() for origin in env.list("FRONTEND_ORIGINS", [])
+                          if origin.strip()],
         timezone=ZoneInfo(env.str("TIMEZONE", "Asia/Tashkent")),
         log_level=env.str("LOG_LEVEL", "INFO"),
         log_dir=_folder(env.str("LOG_DIR", "")),

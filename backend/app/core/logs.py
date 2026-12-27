@@ -45,6 +45,7 @@ def register_request_log(app: FastAPI) -> None:
 
     @app.middleware("http")
     async def log_request(request: Request, call_next):
+        """Write one line for every request: address, status and time."""
         request_id = uuid.uuid4().hex[:12]
         started = time.perf_counter()
         status = 500

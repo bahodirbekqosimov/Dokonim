@@ -11,6 +11,8 @@ from app.schemas.stock import ItemName, UnitName
 
 
 class BasketLineIn(Input):
+    """One product put aside."""
+
     item_id: uuid.UUID | None = None
     name: ItemName
     unit: UnitName = ""
@@ -20,6 +22,8 @@ class BasketLineIn(Input):
 
 
 class BasketIn(NewRecord):
+    """Goods put aside for a customer."""
+
     branch_id: uuid.UUID
     kind: Literal["cart", "quote"]
     customer_id: uuid.UUID | None = None
@@ -29,6 +33,8 @@ class BasketIn(NewRecord):
 
 
 class BasketOut(SyncOutput):
+    """A saved basket with its total."""
+
     branch_id: uuid.UUID
     kind: Literal["cart", "quote"]
     customer_id: uuid.UUID | None

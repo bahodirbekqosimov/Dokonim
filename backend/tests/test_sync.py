@@ -7,29 +7,34 @@ from tests.helpers import add_seller, open_shop
 
 
 def new_id() -> str:
+    """Generates a new random UUID string."""
     return str(uuid.uuid4())
 
 
 def ago(minutes: int) -> str:
+    """Returns an ISO timestamp minutes ago from now."""
     return (now() - timedelta(minutes=minutes)).isoformat()
 
 
 def action(kind: str, **data) -> dict:
+    """Creates an action dict with a unique id, type and data."""
     return {"op": new_id(), "action": kind, "data": data}
 
 
 def push(phone, *actions):
     """Send actions and return their statuses (or error codes)."""
     results = phone.post("/sync/push", actions=list(actions))["results"]
-    return [r["error"] or r["status"] for r in results]
+    return [result["error"] or result["status"] for result in results]
 
 
 def sale(phone, customer, amount, **more):
+    """Creates a sale action with a new id, branch, customer and line item."""
     return action("sale.add", id=new_id(), branch_id=phone.branch, customer_id=customer,
                   lines=[{"name": "Mol", "price": amount}], **more)
 
 
 def test_offline_day_is_sent_once(shop):
+    """Ensures a day's actions are sent once and duplicates are flagged."""
     ali = new_id()
     day = [action("customer.save", id=ali, name="Ali", happened_at=ago(60)),
            sale(shop, ali, 9000, happened_at=ago(50)),
@@ -42,6 +47,7 @@ def test_offline_day_is_sent_once(shop):
 
 
 def test_last_edit_wins_and_older_is_kept(shop):
+    """Checks newer edit overwrites older, older is marked stale."""
     seller = add_seller(shop)
     ali = new_id()
     push(shop, action("customer.save", id=ali, name="Ali", happened_at=ago(60)))
@@ -58,6 +64,7 @@ def test_last_edit_wins_and_older_is_kept(shop):
 
 
 def test_deleted_record_does_not_come_back(shop):
+    """Verifies deleted customer stays deleted but sales remain."""
     ali = new_id()
     push(shop, action("customer.save", id=ali, name="Ali", happened_at=ago(60)))
     shop.delete(f"/customers/{ali}")
@@ -85,6 +92,7 @@ def test_records_of_a_deleted_group_or_branch_are_kept(shop):
 
 
 def test_one_bad_record_does_not_stop_others(shop):
+    """Confirms bad actions return errors while good ones succeed."""
     ali = new_id()
     bad = [action("sale.add", id=new_id(), nonsense=True), action("nothing.here", id=new_id()),
            action("customer.save", name="No id"),
@@ -100,6 +108,7 @@ def test_one_bad_record_does_not_stop_others(shop):
 
 
 def test_offline_rules_mark_but_do_not_refuse(shop):
+    """Checks over-limit flags are set but actions are accepted."""
     ali = new_id()
     push(shop, action("customer.save", id=ali, name="Ali", debt_limit=1000), sale(shop, ali, 5000))
     pay = {"branch_id": shop.branch, "customer_id": ali, "amount": 5000}
@@ -108,7 +117,7 @@ def test_offline_rules_mark_but_do_not_refuse(shop):
     assert push(seller, action("payment.add", id=new_id(), **pay)) == ["ok"]
     rows = shop.get("/sync/pull")["rows"]
     assert rows["sales"][0]["over_limit"] is True
-    assert [p["over_debt"] for p in rows["payments"]] == [False, True]
+    assert [payment["over_debt"] for payment in rows["payments"]] == [False, True]
     assert shop.get(f"/customers/{ali}")["overpaid"] == 5000
 
 
@@ -136,6 +145,7 @@ def test_payment_for_a_cancelled_plan_is_not_lost(shop):
 
 
 def test_pull_gives_only_changes(shop):
+    """Validates pull returns only changes after initial full reset."""
     first = shop.get("/sync/pull")
     assert first["reset"] is True and set(first["rows"]) == {"settings", "users", "branches"}
     ali = shop.post("/customers", name="Ali")["id"]
@@ -149,19 +159,21 @@ def test_pull_gives_only_changes(shop):
 
 
 def test_pull_in_pages(shop, monkeypatch):
+    """Ensures pull pagination returns all records across pages."""
     from app.services import sync
     monkeypatch.setattr(sync, "PAGE", 2)
-    names = [f"Customer {n}" for n in range(5)]
+    names = [f"Customer {number}" for number in range(5)]
     push(shop, *[action("customer.save", id=new_id(), name=name) for name in names])
     got, state, more = [], {}, True
     while more:
         page = shop.get("/sync/pull", **state)
-        got += [c["name"] for c in page["rows"].get("customers", [])]
+        got += [customer["name"] for customer in page["rows"].get("customers", [])]
         state, more = {"since": page["rev"], "key": page["key"]}, page["more"]
     assert got == names
 
 
 def test_changed_rights_reset_the_phone(shop):
+    """Tests that changing user rights forces a phone reset."""
     seller = add_seller(shop)
     first = seller.get("/sync/pull")
     assert "phone" not in first["rows"]["users"][0]
@@ -170,6 +182,7 @@ def test_changed_rights_reset_the_phone(shop):
 
 
 def test_ids_of_another_shop(client, shop):
+    """Ensures actions with another shop's IDs are rejected."""
     other = open_shop(client, "934445566")
     ali = shop.post("/customers", name="Ali")["id"]
     assert push(other, action("customer.save", id=ali, name="Stolen")) == ["id_taken"]
@@ -183,7 +196,7 @@ def test_two_phones_at_the_same_time(shop):
     ali = shop.post("/customers", name="Ali")["id"]
     records = [sale(shop, ali, 100) for _ in range(12)]
     with ThreadPoolExecutor(6) as pool:
-        assert list(pool.map(lambda r: push(shop, r), records)) == [["ok"]] * 12
+        assert list(pool.map(lambda record: push(shop, record), records)) == [["ok"]] * 12
     sales = shop.get("/sync/pull")["rows"]["sales"]
-    assert sorted(s["number"] for s in sales) == list(range(1, 13))
-    assert len({s["rev"] for s in sales}) == 12
+    assert sorted(sale["number"] for sale in sales) == list(range(1, 13))
+    assert len({sale["rev"] for sale in sales}) == 12

@@ -29,11 +29,13 @@ class BranchDebt:
 
     @property
     def debt(self) -> int:
-        return self.ordinary.debt + sum(p.state.left for p in self.plans)
+        """Ordinary debt and instalment plans together."""
+        return self.ordinary.debt + sum(plan_debt.state.left for plan_debt in self.plans)
 
     @property
     def overpaid(self) -> int:
-        return self.ordinary.overpaid + sum(p.state.overpaid for p in self.plans)
+        """Money the customer gave above the debt."""
+        return self.ordinary.overpaid + sum(plan_debt.state.overpaid for plan_debt in self.plans)
 
 
 @dataclass
@@ -44,13 +46,16 @@ class CustomerDebt:
 
     @property
     def debt(self) -> int:
+        """Debt in all branches together."""
         return sum(branch.debt for branch in self.branches.values())
 
     @property
     def overpaid(self) -> int:
+        """Extra money in all branches together."""
         return sum(branch.overpaid for branch in self.branches.values())
 
     def in_branch(self, branch_id: uuid.UUID) -> BranchDebt:
+        """Debt in one branch. Empty if the customer has never bought there."""
         return self.branches.get(branch_id) or BranchDebt()
 
     def rating(self, reminder_days: int) -> str:
@@ -63,6 +68,7 @@ def _credit_events(ctx: Context, customer_id: uuid.UUID | None):
     """Yield (time, customer, branch, plan, amount, due) for all credit records."""
 
     def rows(model, amount, due, plan):
+        """Query for one kind of record with the same columns."""
         query = select(model.happened_at, model.customer_id, model.branch_id, plan, amount, due
                        ).where(model.account_id == ctx.account_id, model.is_deleted.is_(False))
         if customer_id:
@@ -95,6 +101,7 @@ def load_debts(ctx: Context, customer_id: uuid.UUID | None = None
     debts: dict[uuid.UUID, CustomerDebt] = defaultdict(CustomerDebt)
 
     def branch_debt(customer, branch) -> BranchDebt:
+        """Debt of a customer in one branch. Creates an empty one if needed."""
         return debts[customer].branches.setdefault(branch, BranchDebt())
 
     for (customer, branch), events in ordinary.items():

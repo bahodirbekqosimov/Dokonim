@@ -29,6 +29,7 @@ class User(SyncRow, Base):
 
     @property
     def is_owner(self) -> bool:
+        """True for the owner of the shop, False for a seller."""
         return self.role == OWNER
 
     @property

@@ -21,6 +21,8 @@ class ActionIn(Input):
 
 
 class PushIn(Input):
+    """Records made on a phone, oldest first."""
+
     actions: Annotated[list[ActionIn], Field(min_length=1, max_length=200)]
 
 
@@ -36,6 +38,8 @@ class ActionResult(Output):
 
 
 class PushOut(Output):
+    """One result for every sent record."""
+
     results: list[ActionResult]
 
 
@@ -50,6 +54,8 @@ class PullOut(Output):
 
 
 class RejectOut(Output):
+    """A record that could not be saved, for the owner to look at."""
+
     id: uuid.UUID
     op: uuid.UUID
     action: str

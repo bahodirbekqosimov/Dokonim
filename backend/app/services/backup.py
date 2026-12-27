@@ -32,7 +32,8 @@ log = logging.getLogger("app.backup")
 def shop_models() -> list[type[ShopRow]]:
     """All shop tables, parents before children."""
     order = {table: number for number, table in enumerate(Base.metadata.sorted_tables)}
-    models = [m.class_ for m in Base.registry.mappers if issubclass(m.class_, ShopRow)]
+    models = [mapper.class_ for mapper in Base.registry.mappers
+              if issubclass(mapper.class_, ShopRow)]
     return sorted(models, key=lambda model: order[model.__table__])
 
 
@@ -84,8 +85,11 @@ def _write_checked(path: Path, body: bytes, account_id: uuid.UUID) -> None:
 
 def save_backup(db: Session, account: Account, note: str = "") -> Path:
     """Save one shop to the backup folder and, if it is set, to the second folder."""
-    name = now().astimezone(settings.timezone).strftime("%Y-%m-%d_%H%M%S_%f") if note else today()
-    file = Path(str(account.id)) / f"{name}{'_' + note if note else ''}{SUFFIX}"
+    name = today().isoformat()
+    if note:
+        # A file with a note must not replace the file of the night, so its name has the time.
+        name = f"{now().astimezone(settings.timezone):%Y-%m-%d_%H%M%S_%f}_{note}"
+    file = Path(str(account.id)) / f"{name}{SUFFIX}"
     body = dump_shop(db, account)
     for folder in filter(None, (settings.backup_dir, settings.backup_copy_dir)):
         _write_checked(folder / file, body, account.id)
@@ -135,7 +139,8 @@ def _put_back(db: Session, model: type[ShopRow], rows: list[dict], account_id: u
             query = query.on_conflict_do_nothing()
         else:
             query = query.on_conflict_do_update(
-                index_elements=["id"], set_={k: v for k, v in values.items() if k != "id"},
+                index_elements=["id"],
+                set_={column: value for column, value in values.items() if column != "id"},
                 where=table.c.account_id == account_id)
         db.execute(query)
 

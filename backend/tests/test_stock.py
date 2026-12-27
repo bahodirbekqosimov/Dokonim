@@ -15,29 +15,35 @@ def sugar(shop):
 
 @pytest.fixture
 def ali(shop):
+    """Creates a new customer and returns its identifier."""
     return shop.post("/customers", name="Ali")["id"]
 
 
 def line(item, qty, price=14000, **more):
+    """Builds a sale line dictionary with given item, quantity and price."""
     return {"item_id": item, "name": "Shakar", "unit": "kg", "qty": qty, "price": price, **more}
 
 
 def sell(phone, item, qty, price=14000, expect=None, **more):
+    """Posts a sale with one line and returns the server response."""
     total = round(qty * price)
     return phone.post("/sales", expect, branch_id=phone.branch, lines=[line(item, qty, price)],
                       **{"paid_cash": total, **more})
 
 
 def item_of(phone, item):
-    return next(i for i in phone.get("/sync/pull")["rows"]["items"] if i["id"] == item)
+    """Retrieves the item record with the specified id from sync data."""
+    return next(row for row in phone.get("/sync/pull")["rows"]["items"] if row["id"] == item)
 
 
 def receive(phone, item, qty, price=None, expect=None, **more):
+    """Posts a stock-in entry for an item and returns the response."""
     return phone.post("/stock-ins", expect, branch_id=phone.branch,
                       lines=[{"item_id": item, "qty": qty, "price": price, **more}])
 
 
 def test_sale_takes_stock_and_keeps_cost(shop, sugar):
+    """Ensures a sale reduces stock, keeps original cost, and restores stock when deleted."""
     sale = sell(shop, sugar, 2.5)
     assert sale["lines"][0]["cost_total"] == 25000
     assert item_of(shop, sugar)["stock"] == 7.5
@@ -48,6 +54,7 @@ def test_sale_takes_stock_and_keeps_cost(shop, sugar):
 
 
 def test_seller_never_gets_cost(shop, sugar):
+    """Checks that a seller cannot see cost information and cannot set a lower price."""
     seller = add_seller(shop)
     sell(seller, sugar, 1)
     receive(seller, sugar, 5)
@@ -60,6 +67,7 @@ def test_seller_never_gets_cost(shop, sugar):
 
 
 def test_loss_warning(shop, sugar):
+    """Verifies that selling below cost returns a loss warning and can be forced."""
     seller = add_seller(shop)
     answer = sell(shop, sugar, 1, 9000, expect=409)
     assert (answer["error"], answer["lines"][0]["cost_total"]) == ("loss_warning", 10000)
@@ -68,6 +76,7 @@ def test_loss_warning(shop, sugar):
 
 
 def test_average_cost_and_price_idea(shop, sugar):
+    """Confirms average cost updates after receiving stock and reverts when the receipt is deleted."""
     answer = receive(shop, sugar, 10, 12000)
     assert answer["stock_in"]["total"] == 120000
     assert answer["new_prices"] == [
@@ -101,6 +110,7 @@ def test_lower_price_lowers_the_cost(shop):
 
 
 def test_seller_receives_and_owner_adds_price(shop, sugar):
+    """Tests that a seller's stock-in needs a price and owner can set it to update cost."""
     seller = add_seller(shop)
     got = receive(seller, sugar, 10)["stock_in"]
     assert got["needs_price"] is True and "total" not in got
@@ -112,6 +122,7 @@ def test_seller_receives_and_owner_adds_price(shop, sugar):
 
 
 def test_unknown_cost_is_filled_later(shop):
+    """Shows that a sale line without cost gets cost filled after the receipt price is later added."""
     tea = shop.post("/items", branch_id=shop.branch, name="Choy", price=5000)["id"]
     got = receive(add_seller(shop), tea, 10)["stock_in"]
     sale = sell(shop, tea, 2, 5000)
@@ -125,6 +136,7 @@ def test_unknown_cost_is_filled_later(shop):
 
 
 def test_other_units(shop):
+    """Validates handling of alternative units, stock conversion, and price checks."""
     cement = shop.post("/items", branch_id=shop.branch, name="Sement", unit="qop", price=60000,
                        units=[{"name": "tonna", "size": 20, "price": 1150000}])["id"]
     receive(shop, cement, 2, 1000000, unit="tonna", unit_size=20)
@@ -139,10 +151,12 @@ def test_other_units(shop):
 
 
 def test_return_in_parts(shop, sugar, ali):
+    """Checks partial returns, debt reduction, and stock adjustments for a sale."""
     sale = sell(shop, sugar, 3, 1001, allow_loss=True, paid_cash=0, customer_id=ali)
     sale_line = sale["lines"][0]["id"]
 
     def give_back(qty, expect=None, **more):
+        """Creates a return for a specific quantity of a sale line."""
         return shop.post("/returns", expect, sale_id=sale["id"],
                          lines=[{"sale_line_id": sale_line, "qty": qty}], **more)
 
@@ -157,11 +171,12 @@ def test_return_in_parts(shop, sugar, ali):
     assert item_of(shop, sugar)["stock"] == 10
     shop.delete(f"/returns/{last['id']}")
     assert item_of(shop, sugar)["stock"] == 8.5
-    kinds = [r["kind"] for r in shop.get(f"/customers/{ali}/statement")["rows"]]
+    kinds = [row["kind"] for row in shop.get(f"/customers/{ali}/statement")["rows"]]
     assert kinds == ["sale", "return", "payment"]
 
 
 def test_damaged_goods_do_not_go_to_stock(shop, sugar):
+    """Ensures returned damaged items do not increase stock and have zero cost."""
     sale = sell(shop, sugar, 2)
     back = shop.post("/returns", sale_id=sale["id"], cash_back=28000, lines=[
         {"sale_line_id": sale["lines"][0]["id"], "qty": 2, "to_stock": False}])
@@ -170,6 +185,7 @@ def test_damaged_goods_do_not_go_to_stock(shop, sugar):
 
 
 def test_edit_sale(shop, sugar, ali):
+    """Tests that a seller cannot edit a sale unless allowed, and edits keep original cost."""
     sale = sell(shop, sugar, 2, paid_cash=0, customer_id=ali)
     shop.put(f"/items/{sugar}/cost", cost=13000)
     body = {"branch_id": shop.branch, "customer_id": ali, "lines": [line(sugar, 3)]}
@@ -188,6 +204,7 @@ def test_edit_sale(shop, sugar, ali):
 
 
 def test_sizes(shop):
+    """Verifies size selection is required, price updates affect child items, and deletion marks them deleted."""
     shoe = shop.post("/items", branch_id=shop.branch, name="Tufli")["id"]
     size = shop.post("/items", branch_id=shop.branch, name="Tufli 42", parent_id=shoe,
                      price=90000, opening_stock=3, opening_cost=70000)["id"]
@@ -202,6 +219,7 @@ def test_sizes(shop):
 
 
 def test_new_item_with_old_name_is_new(shop):
+    """Ensures a new item with a previously used name gets a new id and is not marked deleted."""
     old = shop.post("/items", branch_id=shop.branch, name="Qaychi", price=1)["id"]
     shop.delete(f"/items/{old}")
     new = shop.post("/items", branch_id=shop.branch, name="Qaychi", price=2)["id"]
@@ -210,6 +228,7 @@ def test_new_item_with_old_name_is_new(shop):
 
 
 def test_low_stock_and_correction(shop, sugar):
+    """Checks low-stock detection after a correction and that sellers cannot make corrections."""
     shop.put(f"/items/{sugar}", branch_id=shop.branch, name="Shakar", price=14000, min_stock=8)
     assert shop.get("/items/low") == []
     shop.post("/stock-corrections", item_id=sugar, change=-4, note="Sanoq")
@@ -219,6 +238,7 @@ def test_low_stock_and_correction(shop, sugar):
 
 
 def test_two_offline_phones_sell_the_same_item(shop, sugar):
+    """Two phones without internet sell the same goods, so the stock may go below zero."""
     seller = add_seller(shop)
     for phone in (shop, seller):
         sale = {"id": str(uuid.uuid4()), "branch_id": shop.branch, "paid_cash": 84000,
@@ -230,6 +250,7 @@ def test_two_offline_phones_sell_the_same_item(shop, sugar):
 
 
 def test_items_of_another_shop(client, shop, sugar):
+    """Confirms that items from one shop cannot be accessed or modified by another shop."""
     other = open_shop(client, "934445566")
     sell(other, sugar, 1, expect=404)
     receive(other, sugar, 1, 1, expect=404)
@@ -237,6 +258,7 @@ def test_items_of_another_shop(client, shop, sugar):
 
 
 def test_stock_equals_its_moves(shop, sugar):
+    """Validates that the item stock equals the sum of all stock move quantities."""
     from sqlalchemy import text
 
     from app.core.db import engine
@@ -250,6 +272,7 @@ def test_stock_equals_its_moves(shop, sugar):
 
 
 def test_partial_return_cost_adds_up_exactly(shop):
+    """Ensures that costs of partial returns sum to the original sale line cost."""
     bread = shop.post("/items", branch_id=shop.branch, name="Non", price=1000,
                       opening_stock=10, opening_cost=333.3333)["id"]
     sale = sell(shop, bread, 3, 1000)
@@ -261,6 +284,7 @@ def test_partial_return_cost_adds_up_exactly(shop):
 
 
 def test_delivery_price_changed_to_zero_reverts_cost(shop):
+    """Checks that setting a delivery line price to zero resets the item cost to its original."""
     tea = shop.post("/items", branch_id=shop.branch, name="Choy", price=1500,
                     opening_stock=5, opening_cost=500)["id"]
     got = receive(shop, tea, 5, 1000)["stock_in"]

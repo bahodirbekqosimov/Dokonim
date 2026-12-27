@@ -12,10 +12,14 @@ Note = Annotated[str, Field(max_length=300)]
 
 
 class GroupIn(NewRecord):
+    """A new or renamed group of customers."""
+
     name: Annotated[str, Field(min_length=1, max_length=60)]
 
 
 class CustomerIn(NewRecord):
+    """A new or changed customer."""
+
     name: Name
     phone: OptionalPhone = ""
     note: Note = ""
@@ -35,10 +39,14 @@ class DeleteIn(Input):
 
 
 class GroupOut(SyncOutput):
+    """One group of customers."""
+
     name: str
 
 
 class CustomerOut(SyncOutput):
+    """A customer without debts. Phones calculate debts themselves."""
+
     name: str
     phone: str
     note: str
@@ -63,6 +71,8 @@ class CustomerRow(CustomerOut):
 
 
 class MonthOut(Output):
+    """One month of an instalment plan."""
+
     due: date
     amount: int
     paid: int
@@ -70,6 +80,8 @@ class MonthOut(Output):
 
 
 class PlanDebtOut(Output):
+    """What is left of one instalment plan."""
+
     id: uuid.UUID
     number: str
     title: str
@@ -80,6 +92,8 @@ class PlanDebtOut(Output):
 
 
 class BranchDebtOut(Output):
+    """Debt of a customer in one branch."""
+
     branch_id: uuid.UUID
     debt: int
     ordinary_debt: int
@@ -88,10 +102,14 @@ class BranchDebtOut(Output):
 
 
 class CustomerCard(CustomerRow):
+    """A customer with the debt in every branch."""
+
     branches: list[BranchDebtOut]
 
 
 class StatementRow(Output):
+    """One credit record with the balance after it."""
+
     id: uuid.UUID
     happened_at: datetime
     kind: Literal["sale", "payment", "return"]
@@ -112,6 +130,8 @@ class StatementOut(Output):
 
 
 class ReminderOut(Output):
+    """A customer who should be reminded and why."""
+
     customer_id: uuid.UUID
     name: str
     phone: str
@@ -124,6 +144,8 @@ class ReminderOut(Output):
 
 
 class DebtSummary(Output):
+    """Total debt and counters for the home screen."""
+
     total: int
     debtors: int
     late: int

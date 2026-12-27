@@ -1,4 +1,5 @@
 """The whole notebook as one Excel file, so the owner can keep a copy in Telegram."""
+from datetime import date
 from io import BytesIO
 
 from openpyxl import Workbook
@@ -11,6 +12,15 @@ from app.services.ledger import CustomerDebt, load_debts
 from app.services.suppliers import list_suppliers
 
 
+def _cell_style(value) -> str | None:
+    """Number format of a cell: money, day, or None for plain text."""
+    if isinstance(value, int):
+        return MONEY
+    if isinstance(value, date):
+        return DAY
+    return None
+
+
 def _table(book: Workbook, title: str, headers: list[str], widths: list[int],
            rows: list[list]) -> None:
     """Add one sheet with a table."""
@@ -18,20 +28,22 @@ def _table(book: Workbook, title: str, headers: list[str], widths: list[int],
     start_sheet(sheet, f"{title} — {today():%d.%m.%Y}", headers, widths)
     for number, values in enumerate(rows, start=4):
         for column, value in zip("ABCDEFGH", values):
-            style = MONEY if isinstance(value, int) else DAY if hasattr(value, "year") else None
-            put(sheet, f"{column}{number}", value, style=style)
+            put(sheet, f"{column}{number}", value, style=_cell_style(value))
 
 
 def _credit_rows(ctx: Context, names: dict) -> list[list]:
     """Every credit sale, payment and return in time order."""
-    rows = [(s.happened_at, names[s.customer_id], "Nasiya",
-             ", ".join(line.name for line in s.lines) or s.note, s.credit)
-            for s in ctx.db.scalars(ctx.query(Sale).where(Sale.credit > 0))]
-    rows += [(p.happened_at, names[p.customer_id], "Tölov", p.note, -p.amount)
-             for p in ctx.db.scalars(ctx.query(Payment))]
-    rows += [(r.happened_at, names[r.customer_id], "Qaytariş", r.note, -r.off_debt)
-             for r in ctx.db.scalars(ctx.query(Return).where(Return.off_debt > 0))]
-    return [[local_day(row[0]), *row[1:]] for row in sorted(rows, key=lambda row: row[0])]
+    found = []
+    for sale in ctx.db.scalars(ctx.query(Sale).where(Sale.credit > 0)):
+        goods = ", ".join(line.name for line in sale.lines)
+        found.append((sale, "Nasiya", goods or sale.note, sale.credit))
+    for payment in ctx.db.scalars(ctx.query(Payment)):
+        found.append((payment, "Tölov", payment.note, -payment.amount))
+    for returned in ctx.db.scalars(ctx.query(Return).where(Return.off_debt > 0)):
+        found.append((returned, "Qaytariş", returned.note, -returned.off_debt))
+    found.sort(key=lambda entry: entry[0].happened_at)
+    return [[local_day(record.happened_at), names[record.customer_id], kind, details, amount]
+            for record, kind, details, amount in found]
 
 
 def notebook_excel(ctx: Context) -> bytes:
@@ -53,11 +65,12 @@ def notebook_excel(ctx: Context) -> bytes:
            _credit_rows(ctx, {person.id: person.name for person in people}))
     _table(book, "Mollar", ["Nomi", "Kategoriya", "Birlik", "Qoldiq", "Sotiş narxi", "Tannarx"],
            [30, 18, 9, 10, 14, 14],
-           [[i.name, i.category, i.unit, float(i.stock), i.price,
-             None if i.cost is None else round(i.cost)]
-            for i in ctx.db.scalars(ctx.query(Item).order_by(Item.name))])
+           [[item.name, item.category, item.unit, float(item.stock), item.price,
+             None if item.cost is None else round(item.cost)]
+            for item in ctx.db.scalars(ctx.query(Item).order_by(Item.name))])
     _table(book, "Ta'minotçilar", ["Nomi", "Telefon", "Qarzimiz"], [26, 15, 14],
-           [[s["name"], s["phone"], s["debt"]] for s in list_suppliers(ctx)])
+           [[supplier["name"], supplier["phone"], supplier["debt"]]
+            for supplier in list_suppliers(ctx)])
     file = BytesIO()
     book.save(file)
     return file.getvalue()

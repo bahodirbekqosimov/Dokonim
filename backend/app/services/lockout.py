@@ -1,8 +1,6 @@
-"""Protection against guessing PINs. Counters live in Redis.
-
-A phone number is locked after 5 wrong PINs: 15 minutes, then twice as long each
-time, at most 24 hours. An IP address is locked after 30 wrong attempts in an hour.
-"""
+"""Protection against guessing PINs. Counters live in Redis. A phone number is locked after
+5 wrong PINs: 15 minutes, then twice as long each time, at most 24 hours. An IP address is
+locked after 30 wrong attempts in an hour."""
 import math
 
 import redis
@@ -20,10 +18,12 @@ MEMORY = 7 * 24 * 3600
 
 
 def _phone_key(phone: str) -> str:
+    """Name of the counters of one phone number."""
     return f"phone:{phone}"
 
 
 def _ip_key(ip: str) -> str:
+    """Name of the counters of one internet address."""
     return f"ip:{ip}"
 
 

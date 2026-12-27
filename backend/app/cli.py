@@ -18,6 +18,7 @@ from app.services.auth import close_sessions, find_user_by_phone
 from app.services.backup import read_backup, restore_shop
 from app.services.context import writing
 
+
 def reset_pin(phone: str, pin: str) -> None:
     """Set a new PIN for someone who forgot it and log them out everywhere."""
     if not re.fullmatch(r"[0-9]{4}", pin):

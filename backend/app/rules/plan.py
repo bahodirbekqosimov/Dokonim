@@ -34,6 +34,7 @@ def add_months(day: date, months: int) -> date:
 
 def make_schedule(amount: int, months: int, first: date) -> list[tuple[date, int]]:
     """Split a sum into months, rounded up to 1000. The last month takes the rest."""
+    # Dividing a minus number rounds down, so two minuses round the monthly part up.
     monthly = -(-amount // (months * 1000)) * 1000
     rows, left = [], amount
     for number in range(months):
@@ -60,7 +61,8 @@ def plan_state(rows: list[tuple[date, int]], paid: int, today: date) -> PlanStat
         months.append(MonthState(due, amount, got, status))
 
     def unpaid(status: str) -> int:
-        return sum(m.amount - m.paid for m in months if m.status == status)
+        """Unpaid sum of all months with this status."""
+        return sum(month.amount - month.paid for month in months if month.status == status)
 
-    return PlanState(months, sum(m.amount - m.paid for m in months),
+    return PlanState(months, sum(month.amount - month.paid for month in months),
                      unpaid("late"), unpaid("today"), money)

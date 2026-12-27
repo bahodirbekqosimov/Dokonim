@@ -24,6 +24,7 @@ class Context:
     """
 
     def __init__(self, db: Session, user: User, session_id: uuid.UUID | None = None):
+        """Remember who asks. `offline` is True for records sent later by a phone."""
         self.db = db
         self.user = user
         self.session_id = session_id

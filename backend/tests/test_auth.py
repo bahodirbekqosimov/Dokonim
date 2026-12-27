@@ -10,10 +10,12 @@ from tests.helpers import add_seller, log_in, new_invite, open_shop
 
 
 def try_login(client, phone, pin):
+    """Sends a login request with phone and PIN and returns the response."""
     return client.post("/api/auth/login", json={"phone": phone, "pin": pin})
 
 
 def test_health(client):
+    """The health address checks the database and Redis."""
     assert client.get("/api/health").json() == {"ok": True}
 
 
@@ -29,6 +31,7 @@ def test_docs_page_needs_no_other_site(client):
 
 
 def test_signup_needs_unused_invite(client):
+    """Ensures signup fails with wrong invite and succeeds only with a fresh code."""
     code = new_invite()
     body = {"invite": "WRONG", "shop_name": "Shop", "owner_name": "Ali", "phone": "901112233",
             "pin": "1111"}
@@ -39,6 +42,7 @@ def test_signup_needs_unused_invite(client):
 
 
 def test_phone_is_unique(client, shop):
+    """Checks that registering a phone already in use returns a phone_taken error."""
     answer = client.post("/api/auth/signup", json={
         "invite": new_invite(), "shop_name": "Other", "owner_name": "Vali",
         "phone": "+998 90 111 22 33", "pin": "1111"})
@@ -46,6 +50,7 @@ def test_phone_is_unique(client, shop):
 
 
 def test_pin_lock(client, shop):
+    """Confirms repeated wrong PIN attempts reduce tries left and then lock the account."""
     for left in (4, 3, 2, 1):
         assert try_login(client, "901112233", "0000").json()["tries_left"] == left
     locked = try_login(client, "901112233", "0000")
@@ -55,6 +60,7 @@ def test_pin_lock(client, shop):
 
 
 def test_second_lock_is_longer(client, shop):
+    """Verifies that after a lock the next lock period is doubled."""
     from app.core.cache import cache
     for _ in range(5):
         try_login(client, "901112233", "0000")
@@ -65,12 +71,14 @@ def test_second_lock_is_longer(client, shop):
 
 
 def test_unknown_phone_gives_same_answer(client, shop):
+    """Ensures unknown phone and wrong PIN give the same error response as a known phone."""
     unknown = try_login(client, "909999999", "0000")
     wrong = try_login(client, "901112233", "0000")
     assert (unknown.status_code, unknown.json()) == (wrong.status_code, wrong.json())
 
 
 def test_refresh_and_logout(client, shop):
+    """Checks that refreshing a token works, logout invalidates it, and refresh fails afterwards."""
     token = shop.tokens["refresh_token"]
     new = client.post("/api/auth/refresh", json={"refresh_token": token})
     shop.tokens["access_token"] = new.json()["access_token"]
@@ -80,12 +88,14 @@ def test_refresh_and_logout(client, shop):
 
 
 def test_wrong_tokens(client, shop):
+    """Validates that using an invalid refresh token or no token returns unauthorized."""
     assert client.get("/api/me").status_code == 401
     bad = shop.tokens["refresh_token"][:-3] + "abc"
     assert client.post("/api/auth/refresh", json={"refresh_token": bad}).status_code == 401
 
 
 def test_seller_rights(client, shop):
+    """Confirms a seller cannot access or modify admin-only endpoints."""
     seller = add_seller(shop)
     seller.get("/me")
     seller.get("/staff", expect=403)
@@ -95,6 +105,7 @@ def test_seller_rights(client, shop):
 
 
 def test_deleted_seller_is_logged_out_at_once(client, shop):
+    """Ensures deleting a seller logs them out and frees their phone number."""
     seller = add_seller(shop)
     shop.delete(f"/staff/{seller.user['id']}")
     seller.get("/me", expect=401)
@@ -104,6 +115,7 @@ def test_deleted_seller_is_logged_out_at_once(client, shop):
 
 
 def test_shops_are_separate(client, shop):
+    """Verifies that staff and branches cannot be accessed across different shops."""
     other = open_shop(client, "934445566")
     seller = add_seller(shop)
     other.delete(f"/staff/{seller.user['id']}", expect=404)
@@ -111,6 +123,7 @@ def test_shops_are_separate(client, shop):
 
 
 def test_change_pin_logs_out_other_phones(client, shop):
+    """Checks that changing a PIN logs out sessions on other phones but keeps current session."""
     second = log_in(client, "901112233", "4321")
     shop.post("/auth/pin", expect=403, old_pin="0000", new_pin="5555")
     shop.post("/auth/pin", old_pin="4321", new_pin="5555")
@@ -120,6 +133,7 @@ def test_change_pin_logs_out_other_phones(client, shop):
 
 
 def test_admin_pin_reset(client, shop):
+    """Ensures admin CLI can reset a PIN and the user can log in with the new PIN."""
     from app.cli import reset_pin
     reset_pin("901112233", "7777")
     shop.get("/me", expect=401)
@@ -127,21 +141,24 @@ def test_admin_pin_reset(client, shop):
 
 
 def test_branches_and_settings(client, shop):
+    """Tests creating, deleting branches and updating shop settings."""
     first = shop.branch
     shop.delete(f"/branches/{first}", expect=400)
     shop.post("/branches", name="Second", trade_types=["oziq", "qurilish"])
     shop.delete(f"/branches/{first}")
-    assert [b["name"] for b in shop.get("/me")["branches"]] == ["Second"]
+    assert [branch["name"] for branch in shop.get("/me")["branches"]] == ["Second"]
     assert shop.patch("/settings", reminder_days=10)["reminder_days"] == 10
 
 
 def test_database_refuses_real_delete(client, shop):
+    """Confirms the database raises an error when attempting to delete all branches."""
     from app.core.db import engine
     with pytest.raises(DBAPIError), engine.begin() as conn:
         conn.execute(text("DELETE FROM branches"))
 
 
 def test_pin_never_reaches_answers_or_logs(client, shop, caplog):
+    """Ensures that an invalid PIN does not appear in logs or stored data."""
     with caplog.at_level(logging.DEBUG):
         answer = client.post("/api/auth/login", json={"phone": "901112233", "pin": "98765"})
         try_login(client, "901112233", "9876")
@@ -151,6 +168,7 @@ def test_pin_never_reaches_answers_or_logs(client, shop, caplog):
 
 
 def test_owner_edits_shop_and_profile(client, shop):
+    """Checks owner can change shop name and profile, and phone change requires correct PIN and free number."""
     seller = add_seller(shop)
     seller.patch("/shop", expect=403, name="Hack")
     seller.patch("/me", expect=403, name="Hack")
@@ -172,13 +190,15 @@ def test_owner_edits_shop_and_profile(client, shop):
 
 
 def test_edit_seller_phone(client, shop):
+    """Verifies editing a seller's phone updates the record, logs out old session, and prevents phone reuse."""
     seller = add_seller(shop)
     seller_id = seller.user["id"]
     # Same phone keeps the seller logged in.
     assert shop.patch(f"/staff/{seller_id}", phone="+998 95 777 88 99")["id"] == seller_id
     seller.get("/me")
     # Owner's phone cannot be taken.
-    assert shop.patch(f"/staff/{seller_id}", expect=409, phone="901112233")["error"] == "phone_taken"
+    answer = shop.patch(f"/staff/{seller_id}", expect=409, phone="901112233")
+    assert answer["error"] == "phone_taken"
     # New phone keeps the same id and logs out the old session.
     edited = shop.patch(f"/staff/{seller_id}", phone="958889900")
     assert (edited["id"], edited["phone"]) == (seller_id, "998958889900")

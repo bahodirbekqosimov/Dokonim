@@ -23,23 +23,29 @@ def save_supplier(ctx: Context, data: SupplierIn, supplier_id: uuid.UUID | None 
     return supplier
 
 
+def _delivery_row(delivery: StockIn) -> dict:
+    """A delivery, or goods sent back, as one row of the supplier's history."""
+    return {"id": delivery.id, "happened_at": delivery.happened_at,
+            "kind": "delivery" if delivery.sign > 0 else "return", "number": delivery.number,
+            "total": delivery.sign * delivery.total, "paid": delivery.sign * delivery.paid,
+            "needs_price": delivery.needs_price}
+
+
+def _payment_row(payment: SupplierPayment) -> dict:
+    """Money given to the supplier as one row of the supplier's history."""
+    return {"id": payment.id, "happened_at": payment.happened_at, "kind": "payment",
+            "number": None, "total": 0, "paid": payment.amount, "needs_price": False}
+
+
 def _ledger(ctx: Context, supplier_id: uuid.UUID | None = None) -> dict[uuid.UUID, list[dict]]:
-    """Deliveries and payments of each supplier in time order."""
+    """History of each supplier in time order, with our debt after each row."""
     ledger: dict[uuid.UUID, list[dict]] = {}
-    for model in (StockIn, SupplierPayment):
+    for model, make_row in ((StockIn, _delivery_row), (SupplierPayment, _payment_row)):
         query = ctx.query(model).where(model.supplier_id.is_not(None))
         if supplier_id:
             query = query.where(model.supplier_id == supplier_id)
-        for row in ctx.db.scalars(query):
-            is_delivery = model is StockIn
-            sign = row.sign if is_delivery else 1
-            ledger.setdefault(row.supplier_id, []).append({
-                "id": row.id, "happened_at": row.happened_at,
-                "kind": "payment" if not is_delivery else "delivery" if sign > 0 else "return",
-                "number": row.number if is_delivery else None,
-                "total": sign * row.total if is_delivery else 0,
-                "paid": sign * row.paid if is_delivery else row.amount,
-                "needs_price": is_delivery and row.needs_price})
+        for record in ctx.db.scalars(query):
+            ledger.setdefault(record.supplier_id, []).append(make_row(record))
     for rows in ledger.values():
         rows.sort(key=lambda row: row["happened_at"])
         balance = 0

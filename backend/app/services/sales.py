@@ -42,7 +42,8 @@ def _check_loss(ctx: Context, lines: list[dict], allowed: bool) -> bool:
             if line["cost_total"] is not None and line["total"] < line["cost_total"]]
     if loss and not (allowed or ctx.offline):
         shown = ("name", "total", "cost_total") if ctx.user.sees_cost else ("name", "total")
-        raise AppError(409, "loss_warning", lines=[{k: line[k] for k in shown} for line in loss])
+        lines = [{field: line[field] for field in shown} for line in loss]
+        raise AppError(409, "loss_warning", lines=lines)
     return bool(loss)
 
 

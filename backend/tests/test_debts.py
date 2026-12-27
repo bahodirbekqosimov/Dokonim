@@ -8,31 +8,36 @@ from tests.helpers import add_seller, open_shop
 
 
 def ago(days: int) -> str:
+    """Return an ISO timestamp string for the given days in the past."""
     return (now() - timedelta(days=days)).isoformat()
 
 
 @pytest.fixture
 def ali(shop):
+    """Create a test customer and return their ID."""
     return shop.post("/customers", name="Ali Valiyev", phone="90 123 45 67")["id"]
 
 
 def lend(phone, customer, amount, expect=None, **more):
     """Write a credit sale as one sum."""
-    paid = {k: more.pop(k) for k in ("paid_cash", "paid_card") if k in more}
+    paid = {field: more.pop(field) for field in ("paid_cash", "paid_card") if field in more}
     return phone.post("/sales", expect, branch_id=phone.branch, customer_id=customer,
                       lines=[{"name": "Mol", "price": amount}], **paid, **more)
 
 
 def pay(phone, customer, amount, expect=None, **more):
+    """Send a payment for a customer and return the response."""
     return phone.post("/payments", expect, branch_id=phone.branch, customer_id=customer,
                       amount=amount, **more)
 
 
 def debt(phone, customer):
+    """Get and return the current debt balance of a customer."""
     return phone.get(f"/customers/{customer}")["debt"]
 
 
 def test_credit_and_payment(shop, ali):
+    """Credit sales increase debt and payments reduce debt up to zero."""
     sale = lend(shop, ali, 50000, paid_cash=10000, paid_card=5000)
     assert (sale["credit"], sale["number"]) == (35000, 1)
     pay(shop, ali, 20000, method="card")
@@ -43,6 +48,7 @@ def test_credit_and_payment(shop, ali):
 
 
 def test_bad_sales(shop, ali):
+    """Sales without a customer or with bad payment amounts are rejected."""
     line = [{"name": "Mol", "price": 1000}]
     body = {"branch_id": shop.branch, "lines": line}
     assert shop.post("/sales", 400, **body)["error"] == "customer_needed"
@@ -52,10 +58,15 @@ def test_bad_sales(shop, ali):
 
 
 def test_list_search_and_sort(shop, ali):
+    """Customer lists can be searched by phone or name and sorted."""
     zokir = shop.post("/customers", name="Zokir")["id"]
     lend(shop, ali, 1000)
     lend(shop, zokir, 5000, happened_at=ago(1))
-    names = lambda **p: [c["name"] for c in shop.get("/customers", **p)]
+
+    def names(**filters) -> list[str]:
+        """Names from the customer list in the order of the answer."""
+        return [customer["name"] for customer in shop.get("/customers", **filters)]
+
     assert names() == ["Zokir", "Ali Valiyev"]
     assert names(sort="name") == ["Ali Valiyev", "Zokir"]
     assert names(sort="oldest") == ["Zokir", "Ali Valiyev"]
@@ -64,6 +75,7 @@ def test_list_search_and_sort(shop, ali):
 
 
 def test_limit_warns_or_blocks(shop, ali):
+    """Exceeding debt limits triggers a warning or blocks sales."""
     shop.put(f"/customers/{ali}", name="Ali", debt_limit=10000)
     assert lend(shop, ali, 15000, expect=409)["error"] == "limit_warning"
     lend(shop, ali, 15000, allow_over_limit=True)
@@ -72,28 +84,31 @@ def test_limit_warns_or_blocks(shop, ali):
 
 
 def test_reminders_and_summary(shop, ali):
+    """Reminder lists show late debts and summary counts debtor statistics."""
     vali = shop.post("/customers", name="Vali")["id"]
     lend(shop, ali, 1000, happened_at=ago(10), due_date=str(today() - timedelta(days=3)))
     lend(shop, vali, 2000, due_date=str(today()))
     old = shop.post("/customers", name="Old")["id"]
     lend(shop, old, 3000, happened_at=ago(20))
-    result = [(r["name"], r["status"], r["days"]) for r in shop.get("/debts/reminders")]
+    result = [(row["name"], row["status"], row["days"]) for row in shop.get("/debts/reminders")]
     assert result == [("Ali Valiyev", "late", 3), ("Vali", "today", 0), ("Old", "no_date", 20)]
     assert shop.get("/debts/summary") == {
         "total": 6000, "debtors": 3, "late": 1, "today": 1, "overpaid": 0}
 
 
 def test_statement(shop, ali):
+    """Account statements show transaction balances and hide private notes."""
     lend(shop, ali, 10000, happened_at=ago(2))
     pay(shop, ali, 4000, happened_at=ago(1), note="Always late")
     answer = shop.get(f"/customers/{ali}/statement")
-    assert [(r["kind"], r["amount"], r["balance"]) for r in answer["rows"]] == [
+    assert [(row["kind"], row["amount"], row["balance"]) for row in answer["rows"]] == [
         ("sale", 10000, 10000), ("payment", -4000, 6000)]
     # The customer never sees the rating or what the shop wrote for itself.
     assert "rating" not in answer and "Always late" not in str(answer)
 
 
 def test_plan(shop, ali):
+    """Installment plans keep separate balances from ordinary debt."""
     lend(shop, ali, 7000)
     sale = {"branch_id": shop.branch, "customer_id": ali, "paid_cash": 200000,
             "lines": [{"name": "Muzlatgich", "price": 1200000}]}
@@ -109,6 +124,7 @@ def test_plan(shop, ali):
 
 
 def test_cancel_rights(shop, ali):
+    """Sellers cannot cancel sales made by owners or sales over an hour old."""
     from sqlalchemy import text
 
     from app.core.db import engine
@@ -124,6 +140,7 @@ def test_cancel_rights(shop, ali):
 
 
 def test_delete_customer(shop, ali):
+    """Customers with unpaid debt cannot be deleted and sellers lack rights."""
     lend(shop, ali, 1000)
     shop.delete(f"/customers/{ali}", expect=409)
     pay(shop, ali, 1000)
@@ -136,6 +153,7 @@ def test_delete_customer(shop, ali):
 
 
 def test_other_shop_sees_nothing(client, shop, ali):
+    """A shop cannot view or touch another shop customers and debts."""
     other = open_shop(client, "934445566")
     lend(shop, ali, 1000)
     assert other.get("/customers") == []
@@ -145,6 +163,7 @@ def test_other_shop_sees_nothing(client, shop, ali):
 
 
 def test_groups(shop, ali):
+    """Customers can join groups and deleting a group unlinks them."""
     group = shop.post("/customer-groups", name="Ustalar")["id"]
     shop.put(f"/customers/{ali}", name="Ali", group_id=group)
     assert len(shop.get("/customers", group_id=group)) == 1

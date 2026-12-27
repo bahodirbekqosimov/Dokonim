@@ -18,7 +18,8 @@ def _debt_to_pay(ctx: Context, data: PaymentIn) -> int:
     money = customer_debt(ctx, data.customer_id).in_branch(data.branch_id)
     if data.plan_id is None:
         return money.ordinary.debt
-    return sum(p.state.left for p in money.plans if p.plan.id == data.plan_id)
+    return sum(plan_debt.state.left for plan_debt in money.plans
+               if plan_debt.plan.id == data.plan_id)
 
 
 def add_payment(ctx: Context, data: PaymentIn) -> Payment:

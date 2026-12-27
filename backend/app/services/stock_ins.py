@@ -91,7 +91,7 @@ def add_stock_in(ctx: Context, data: StockInIn) -> dict:
     ids = [line.item_id for line in data.lines]
     old_costs = dict(ctx.db.execute(select(Item.id, Item.cost).where(
         Item.account_id == ctx.account_id, Item.id.in_(ids))).all())
-    items = [_add_line(ctx, stock_in, line, n) for n, line in enumerate(data.lines)]
+    items = [_add_line(ctx, stock_in, line, position) for position, line in enumerate(data.lines)]
     ctx.db.flush()
     ctx.db.refresh(stock_in, ["lines"])
     _update_totals(stock_in)

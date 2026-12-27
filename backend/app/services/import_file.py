@@ -18,8 +18,10 @@ def _rows(content: bytes) -> list[list]:
         sheet = load_workbook(BytesIO(content), read_only=True, data_only=True).worksheets[0]
         return [list(row[:4]) for row in sheet.iter_rows(max_row=MAX_ROWS, values_only=True)]
     text = content.decode("utf-8-sig")
-    mark = ";" if text.split("\n", 1)[0].count(";") else ","
-    return [row[:4] for row in list(csv.reader(StringIO(text), delimiter=mark))[:MAX_ROWS]]
+    first_line = text.split("\n", 1)[0]
+    separator = ";" if ";" in first_line else ","
+    lines = list(csv.reader(StringIO(text), delimiter=separator))
+    return [cells[:4] for cells in lines[:MAX_ROWS]]
 
 
 def _phone(value) -> str:

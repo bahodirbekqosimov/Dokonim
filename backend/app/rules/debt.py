@@ -35,6 +35,7 @@ class DebtState:
 
     @property
     def debt(self) -> int:
+        """Sum that is not paid yet."""
         return sum(part.left for part in self.open)
 
 
@@ -71,6 +72,7 @@ def rate_customer(states: list[DebtState], today: date, reminder_days: int) -> s
     """Return none, green, yellow or red. Shown only on the shop's own screens."""
 
     def is_late(part: DebtPart) -> bool:
+        """True if this part was not paid in time."""
         last_day = pay_by(part, reminder_days) + timedelta(days=GRACE_DAYS)
         return (part.closed_on or today) > last_day
 

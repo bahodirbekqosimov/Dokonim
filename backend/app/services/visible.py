@@ -20,7 +20,8 @@ def visible_schema(ctx: Context, model: type[SyncRow]) -> type[BaseModel]:
     """The answer type of a table for this user."""
     if model is StockIn and ctx.user.is_owner:
         return StockInOwnerOut
-    return WITH_COST[model][ctx.user.sees_cost]
+    for_everyone, with_cost = WITH_COST[model]
+    return with_cost if ctx.user.sees_cost else for_everyone
 
 
 def show(ctx: Context, row: SyncRow) -> BaseModel:

@@ -40,7 +40,8 @@ def public_page(db: Session, code: str, ip: str) -> dict:
                                          User.role == OWNER, User.is_deleted.is_(False)))
     ctx = Context(db, owner)
     page = statement(ctx, customer.id)
-    plans = [{"title": p.plan.title, "left": p.state.left, "rows": p.state.rows}
+    plans = [{"title": plan_debt.plan.title, "left": plan_debt.state.left,
+              "rows": plan_debt.state.rows}
              for branch in customer_debt(ctx, customer.id).branches.values()
-             for p in branch.plans]
+             for plan_debt in branch.plans]
     return {"shop_name": db.get(Account, customer.account_id).name, "plans": plans, **page}

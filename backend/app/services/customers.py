@@ -77,8 +77,16 @@ def _row(customer: Customer, money: CustomerDebt, branch_id: uuid.UUID | None,
     days += [month.due for branch in branches for plan in branch.plans
              for month in plan.state.rows if month.status == "late"]
     return {**CustomerOut.model_validate(customer).model_dump(),
-            "debt": sum(b.debt for b in branches), "overpaid": sum(b.overpaid for b in branches),
+            "debt": sum(branch.debt for branch in branches),
+            "overpaid": sum(branch.overpaid for branch in branches),
             "oldest_debt": min(days, default=None), "rating": money.rating(reminder_days)}
+
+
+def _is_found(customer: Customer, text: str) -> bool:
+    """True if the name, the note or the phone number contains the search text."""
+    digits = "".join(filter(str.isdigit, text))
+    return (text in f"{customer.name} {customer.note}".casefold()
+            or (len(digits) >= 2 and digits in customer.phone))
 
 
 def list_customers(ctx: Context, search: str = "", sort: str = "debt",
@@ -88,32 +96,38 @@ def list_customers(ctx: Context, search: str = "", sort: str = "debt",
 
     A deleted customer appears again if an offline phone added a debt to them.
     """
-    debts, days = load_debts(ctx), ctx.settings().reminder_days
-    text, digits = search.casefold().strip(), "".join(filter(str.isdigit, search))
+    debts, reminder_days = load_debts(ctx), ctx.settings().reminder_days
+    text = search.casefold().strip()
     rows = []
     for customer in ctx.db.scalars(ctx.query(Customer, with_deleted=True)):
-        row = _row(customer, debts.get(customer.id) or CustomerDebt(), branch_id, days)
-        found = (text in f"{customer.name} {customer.note}".casefold()
-                 or (len(digits) >= 2 and digits in customer.phone))
-        if (not found or (customer.is_deleted and not (row["debt"] or row["overpaid"]))
-                or (not text and customer.is_archived != archived)
-                or (group_id and customer.group_id != group_id)
-                or (only_debtors and not row["debt"])):
+        if group_id and customer.group_id != group_id:
+            continue
+        if text and not _is_found(customer, text):
+            continue
+        if not text and customer.is_archived != archived:
+            continue
+        row = _row(customer, debts.get(customer.id) or CustomerDebt(), branch_id, reminder_days)
+        if customer.is_deleted and not (row["debt"] or row["overpaid"]):
+            continue
+        if only_debtors and not row["debt"]:
             continue
         rows.append(row)
     orders = {
-        "debt": lambda r: (-r["debt"], r["name"].casefold()),
-        "name": lambda r: r["name"].casefold(),
-        "oldest": lambda r: (r["oldest_debt"] is None, r["oldest_debt"] or 0, -r["debt"]),
+        "debt": lambda row: (-row["debt"], row["name"].casefold()),
+        "name": lambda row: row["name"].casefold(),
+        "oldest": lambda row: (row["oldest_debt"] is None, row["oldest_debt"] or 0, -row["debt"]),
     }
     return sorted(rows, key=orders[sort])
 
 
 def _branch_card(branch_id: uuid.UUID, money: BranchDebt) -> dict:
     """Debt of one branch for the customer card."""
-    plans = [{"id": p.plan.id, "number": p.plan.number, "title": p.plan.title,
-              "left": p.state.left, "late": p.state.late, "today": p.state.today,
-              "rows": p.state.rows} for p in money.plans]
+    plans = []
+    for plan_debt in money.plans:
+        plan, state = plan_debt.plan, plan_debt.state
+        plans.append({"id": plan.id, "number": plan.number, "title": plan.title,
+                      "left": state.left, "late": state.late, "today": state.today,
+                      "rows": state.rows})
     return {"branch_id": branch_id, "debt": money.debt, "ordinary_debt": money.ordinary.debt,
             "overpaid": money.overpaid, "plans": plans}
 
@@ -123,7 +137,8 @@ def customer_card(ctx: Context, customer_id: uuid.UUID) -> dict:
     customer = ctx.get(Customer, customer_id, with_deleted=True)
     money = customer_debt(ctx, customer_id)
     row = _row(customer, money, None, ctx.settings().reminder_days)
-    return {**row, "branches": [_branch_card(b, d) for b, d in money.branches.items()]}
+    branches = [_branch_card(branch_id, debt) for branch_id, debt in money.branches.items()]
+    return {**row, "branches": branches}
 
 
 def _credit_records(ctx: Context, customer_id: uuid.UUID) -> list[dict]:

@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from app.core.clock import today
 from app.models import Customer
+from app.rules.plan import PlanState
 from app.services.context import Context
 from app.services.ledger import BranchDebt, load_debts
 
@@ -14,35 +15,47 @@ def _status(days_late: int) -> str | None:
     """Name for a due date: late, today, tomorrow, or None if it is far away."""
     if days_late > 0:
         return "late"
-    return {0: "today", -1: "tomorrow"}.get(days_late)
+    if days_late == 0:
+        return "today"
+    if days_late == -1:
+        return "tomorrow"
+    return None
 
 
 def _ordinary_reminder(money: BranchDebt, reminder_days: int) -> dict | None:
     """The most urgent ordinary debt of a customer in one branch."""
     day, parts = today(), money.ordinary.open
-    dated = [part.due for part in parts if part.due]
+    dated = [part for part in parts if part.due]
     if dated:
-        late = (day - min(dated)).days
-        if _status(late):
-            return {"status": _status(late), "days": max(0, late), "due_date": min(dated),
-                    "amount": sum(p.left for p in parts
-                                  if p.due and p.due <= day + timedelta(days=1))}
-    undated = [part for part in parts if not part.due
-               and (day - part.day).days >= reminder_days]
-    if undated:
-        return {"status": "no_date", "days": (day - min(p.day for p in undated)).days,
-                "due_date": None, "amount": sum(part.left for part in undated)}
+        first_due = min(part.due for part in dated)
+        days_late = (day - first_due).days
+        status = _status(days_late)
+        if status:
+            tomorrow = day + timedelta(days=1)
+            return {"status": status, "days": max(0, days_late), "due_date": first_due,
+                    "amount": sum(part.left for part in dated if part.due <= tomorrow)}
+    old = [part for part in parts if not part.due and (day - part.day).days >= reminder_days]
+    if old:
+        return {"status": "no_date", "days": (day - min(part.day for part in old)).days,
+                "due_date": None, "amount": sum(part.left for part in old)}
     return None
 
 
-def _plan_reminder(state) -> dict | None:
+def _plan_reminder(state: PlanState) -> dict | None:
     """The first unpaid month of a plan, if its day has come."""
-    month = next((m for m in state.rows if m.status != "paid"), None)
-    late = (today() - month.due).days if month else -100
-    if not _status(late):
+    unpaid = [month for month in state.rows if month.status != "paid"]
+    if not unpaid:
         return None
-    amount = state.late + state.today or month.amount - month.paid
-    return {"status": _status(late), "days": max(0, late), "due_date": month.due,
+    month = unpaid[0]
+    days_late = (today() - month.due).days
+    status = _status(days_late)
+    if status is None:
+        return None
+    # Late months are asked for together with today's month.
+    amount = state.late + state.today
+    if status == "tomorrow":
+        amount = month.amount - month.paid
+    return {"status": status, "days": max(0, days_late), "due_date": month.due,
             "amount": amount}
 
 
@@ -50,7 +63,8 @@ def list_reminders(ctx: Context, branch_id: uuid.UUID | None = None,
                    debts: dict | None = None) -> list[dict]:
     """Customers to remind: late first, then today, tomorrow and old debts without a date."""
     reminder_days = ctx.settings().reminder_days
-    people = {c.id: c for c in ctx.db.scalars(ctx.query(Customer, with_deleted=True))}
+    people = {customer.id: customer
+              for customer in ctx.db.scalars(ctx.query(Customer, with_deleted=True))}
     all_debts = load_debts(ctx) if debts is None else debts
     result = []
     for customer_id, money in all_debts.items():
@@ -64,19 +78,21 @@ def list_reminders(ctx: Context, branch_id: uuid.UUID | None = None,
                         "phone": customer.phone, "kind": kind,
                         "reminded_at": customer.reminded_at, **reminder}
                        for kind, reminder in found if reminder]
-    return sorted(result, key=lambda r: (ORDER[r["status"]], -r["days"], -r["amount"]))
+    return sorted(result, key=lambda row: (ORDER[row["status"]], -row["days"], -row["amount"]))
 
 
 def debt_summary(ctx: Context, branch_id: uuid.UUID | None = None) -> dict:
     """Total debt and counters for the home screen."""
     debts = load_debts(ctx)
-    money = [d.in_branch(branch_id) if branch_id else d for d in debts.values()]
+    money = [debt.in_branch(branch_id) if branch_id else debt for debt in debts.values()]
     reminders = list_reminders(ctx, branch_id, debts=debts)
 
     def people(status: str) -> int:
-        return len({r["customer_id"] for r in reminders if r["status"] == status})
+        """Number of customers with this kind of reminder."""
+        return len({row["customer_id"] for row in reminders if row["status"] == status})
 
-    return {"total": sum(m.debt for m in money), "debtors": sum(m.debt > 0 for m in money),
-            "overpaid": sum(m.overpaid for m in money),
+    return {"total": sum(debt.debt for debt in money),
+            "debtors": len([debt for debt in money if debt.debt > 0]),
+            "overpaid": sum(debt.overpaid for debt in money),
             "late": people("late"), "today": people("today")}
 

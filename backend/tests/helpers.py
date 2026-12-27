@@ -5,6 +5,7 @@ class Phone:
     """A logged-in phone. Sends requests with its own token."""
 
     def __init__(self, client, tokens: dict):
+        """Remember the tokens and the person who logged in."""
         self.client = client
         self.tokens = tokens
         self.user = tokens["user"]
@@ -13,25 +14,30 @@ class Phone:
         """Send a request, check the status and return the JSON answer."""
         headers = {"Authorization": "Bearer " + self.tokens["access_token"]}
         answer = self.client.request(method, "/api" + path, headers=headers, **kwargs)
-        wanted = expect or (200, 201, 204)
-        ok = answer.status_code in (wanted if isinstance(wanted, tuple) else (wanted,))
-        assert ok, f"{method} {path}: {answer.status_code} {answer.text[:500]}"
+        expected = [expect] if expect else [200, 201, 204]
+        assert answer.status_code in expected, (
+            f"{method} {path}: {answer.status_code} {answer.text[:500]}")
         is_json = "json" in answer.headers.get("content-type", "")
         return answer.json() if is_json and answer.content else answer
 
     def get(self, path, expect=None, **params):
+        """Read data. Extra names become search parameters."""
         return self.call("GET", path, expect, params=params)
 
     def post(self, path, expect=None, **data):
+        """Send new data."""
         return self.call("POST", path, expect, json=data)
 
     def put(self, path, expect=None, **data):
+        """Replace data."""
         return self.call("PUT", path, expect, json=data)
 
     def patch(self, path, expect=None, **data):
+        """Change some fields."""
         return self.call("PATCH", path, expect, json=data)
 
     def delete(self, path, expect=None):
+        """Delete or cancel."""
         return self.call("DELETE", path, expect)
 
     @property

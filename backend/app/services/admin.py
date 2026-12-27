@@ -55,6 +55,7 @@ def list_shops(db: Session) -> list[dict]:
     """All shops with their subscription. Shops that must pay soonest come first."""
 
     def newest(model, column) -> dict:
+        """The latest moment for every shop: {shop id: moment}."""
         rows = db.execute(select(model, func.max(column)).group_by(model)).all()
         return {shop_id: moment for shop_id, moment in rows}
 
@@ -67,7 +68,7 @@ def list_shops(db: Session) -> list[dict]:
     for shop in db.scalars(select(Account).order_by(Account.paid_until.asc().nulls_last(),
                                                     Account.created_at)):
         owner, last_paid = owners.get(shop.id), paid.get(shop.id)
-        changes = [m for m in (sales.get(shop.id), people.get(shop.id)) if m]
+        changes = [moment for moment in (sales.get(shop.id), people.get(shop.id)) if moment]
         shops.append({
             "id": shop.id, "name": shop.name, "created_at": shop.created_at,
             "owner_name": owner.name if owner else "", "owner_phone": owner.phone if owner else "",
@@ -78,7 +79,7 @@ def list_shops(db: Session) -> list[dict]:
 
 
 def take_payment(db: Session, admin: Admin, shop_id: uuid.UUID, months: int, amount: int) -> None:
-    """ "I got the money": move the end of the subscription forward."""
+    """Remember that a shop paid and move the end of its subscription forward."""
     shop = db.get(Account, shop_id, with_for_update=True)
     if shop is None:
         raise AppError(404, "shop_not_found")

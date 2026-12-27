@@ -16,6 +16,8 @@ RefreshToken = Annotated[str, Field(max_length=200)]
 
 
 class SignupIn(Input):
+    """Opening a new shop with a one-time code."""
+
     invite: Annotated[str, Field(max_length=20)]
     shop_name: ShopName
     owner_name: PersonName
@@ -26,16 +28,22 @@ class SignupIn(Input):
 
 
 class LoginIn(Input):
+    """Phone number and PIN of an owner or seller."""
+
     phone: Phone
     pin: Pin
     device: Device = ""
 
 
 class RefreshIn(Input):
+    """A long-lived token to get a new short-lived one."""
+
     refresh_token: RefreshToken
 
 
 class ChangePinIn(Input):
+    """Changing one's own PIN."""
+
     old_pin: Pin
     new_pin: Pin
 
@@ -47,6 +55,8 @@ class ConfirmIn(Input):
 
 
 class StaffIn(Input):
+    """A new seller. The owner chooses the first PIN."""
+
     name: PersonName
     phone: Phone
     pin: Pin
@@ -54,6 +64,8 @@ class StaffIn(Input):
 
 
 class StaffEditIn(Input):
+    """Changes to a seller. Empty fields stay as they are."""
+
     name: PersonName | None = None
     phone: Phone | None = None
     can_see_cost: bool | None = None
@@ -62,16 +74,22 @@ class StaffEditIn(Input):
 
 
 class ShopEditIn(Input):
+    """A new name of the shop."""
+
     name: ShopName
 
 
 class ProfileEditIn(Input):
+    """Changes to one's own name or phone. A new phone needs the PIN."""
+
     name: PersonName | None = None
     phone: Phone | None = None
     pin: Pin | None = None
 
 
 class BranchIn(Input):
+    """A new or changed branch."""
+
     id: uuid.UUID | None = None
     name: ShopName
     trade_types: Annotated[list[TradeType], Field(max_length=30)] = []
@@ -79,6 +97,8 @@ class BranchIn(Input):
 
 
 class SettingsIn(Input):
+    """Changed shop settings. Empty fields stay as they are."""
+
     limit_blocks: bool | None = None
     reminder_days: Annotated[int, Field(ge=1, le=365)] | None = None
     sellers_can_edit_sales: bool | None = None
@@ -92,6 +112,8 @@ class SettingsIn(Input):
 
 
 class UserOut(SyncOutput):
+    """A person as everyone in the shop sees them."""
+
     name: str
     role: Literal["owner", "seller"]
     can_see_cost: bool
@@ -99,16 +121,22 @@ class UserOut(SyncOutput):
 
 
 class StaffOut(UserOut):
+    """A person with the phone number, for the owner."""
+
     phone: str
 
 
 class BranchOut(SyncOutput):
+    """One branch of the shop."""
+
     name: str
     trade_types: list[str]
     layout: dict
 
 
 class SettingsOut(SyncOutput):
+    """All settings of the shop."""
+
     limit_blocks: bool
     reminder_days: int
     sellers_can_edit_sales: bool
@@ -123,6 +151,8 @@ class SettingsOut(SyncOutput):
 
 
 class AccountOut(Output):
+    """The shop itself."""
+
     id: uuid.UUID
     name: str
     status: str
@@ -130,6 +160,8 @@ class AccountOut(Output):
 
 
 class TokensOut(Output):
+    """Answer after a login: both tokens, the person and the shop."""
+
     access_token: str
     refresh_token: str
     user: StaffOut
@@ -137,16 +169,22 @@ class TokensOut(Output):
 
 
 class AccessOut(Output):
+    """A new short-lived token."""
+
     access_token: str
 
 
 class SubscriptionOut(Output):
+    """Until when the shop has paid and how many days are left."""
+
     state: Literal["free", "active", "ending", "grace", "read_only"]
     paid_until: date | None
     days: int
 
 
 class MeOut(Output):
+    """Everything a phone needs right after it opens the app."""
+
     subscription: SubscriptionOut
     user: StaffOut
     account: AccountOut
