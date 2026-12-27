@@ -64,7 +64,7 @@
 .split, .insum { display: flex; gap: 10px; margin-top: 12px; }
 .split > view, .insum > view { flex: 1; background-color: var(--bg); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
 .insum > view { background-color: var(--card); }
-.h { align-self: stretch; border-left: 4px solid var(--coral); background-color: var(--card); border-radius: 12px;
+.h { width: 100%; border-left: 4px solid var(--coral); background-color: var(--card); border-radius: 12px;
   padding: 10px 14px; margin: 5px 0; }
 .h.p { border-left-color: var(--ok); }
 .h.r { border-left-color: var(--ok); }
@@ -81,7 +81,7 @@
 .tot .b { font-size: 24px; line-height: 30px; }
 .table { margin-top: 10px; font-size: 14px; line-height: 19px; }
 .tr { display: flex; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--line); }
-.td, .th { flex: 1; }
+.td, .th { flex: 1; min-width: 0; }
 .th { font-size: 12px; color: var(--mut); font-weight: 600; }
 .td.r, .th.r { text-align: right; }
 .tr.hot { background-color: var(--coral-bg); }
