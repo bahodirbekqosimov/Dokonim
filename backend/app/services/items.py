@@ -18,7 +18,7 @@ def _check_parent(ctx: Context, data: ItemIn, item_id: uuid.UUID | None) -> None
     """A size belongs to a main item of the same branch. Sizes have no sizes of their own."""
     if data.parent_id is None:
         return
-    parent = ctx.get(Item, data.parent_id)
+    parent = ctx.get(Item, data.parent_id, with_deleted=ctx.offline)
     has_sizes = item_id and ctx.db.scalar(
         ctx.query(Item).where(Item.parent_id == item_id).limit(1))
     if parent.parent_id or parent.id == item_id or parent.branch_id != data.branch_id or has_sizes:
@@ -28,7 +28,8 @@ def _check_parent(ctx: Context, data: ItemIn, item_id: uuid.UUID | None) -> None
 def save_item(ctx: Context, data: ItemIn, item_id: uuid.UUID | None = None) -> Item:
     """Create an item or change it. An edit never touches stock and cost."""
     ctx.require_owner()
-    ctx.get(Branch, data.branch_id)
+    # Offline sales may need this item even if its branch was deleted meanwhile.
+    ctx.get(Branch, data.branch_id, with_deleted=ctx.offline)
     _check_parent(ctx, data, item_id)
     fields = data.model_dump(mode="python", exclude={"id", "happened_at", *CREATE_ONLY})
     # Sizes are kept as numbers in JSON.

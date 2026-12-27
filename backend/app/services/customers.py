@@ -33,7 +33,10 @@ def save_customer(ctx: Context, data: CustomerIn, customer_id: uuid.UUID | None 
                   ) -> Customer:
     """Create a customer or change an existing one."""
     if data.group_id:
-        ctx.get(CustomerGroup, data.group_id)
+        group = ctx.get(CustomerGroup, data.group_id, with_deleted=ctx.offline)
+        if group.is_deleted:
+            # The group was deleted while the phone had no internet. The customer is still real.
+            data = data.model_copy(update={"group_id": None})
     if customer_id is None:
         fields = data.model_dump(exclude={"id", "happened_at"})
         customer = new_row(ctx, Customer, data, **fields)

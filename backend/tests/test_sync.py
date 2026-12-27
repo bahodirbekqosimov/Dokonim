@@ -69,6 +69,21 @@ def test_deleted_record_does_not_come_back(shop):
     assert shop.get("/customers")[0]["debt"] == 3000
 
 
+def test_records_of_a_deleted_group_or_branch_are_kept(shop):
+    """The owner deletes a group and a branch while another phone has no internet."""
+    group = shop.post("/customer-groups", name="Ustalar")["id"]
+    branch = shop.post("/branches", name="Second")["id"]
+    shop.delete(f"/customer-groups/{group}")
+    shop.delete(f"/branches/{branch}")
+    ali, tea = new_id(), new_id()
+    assert push(shop, action("customer.save", id=ali, name="Ali", group_id=group),
+                action("item.save", id=tea, branch_id=branch, name="Choy", price=100),
+                action("sale.add", id=new_id(), branch_id=branch, customer_id=ali,
+                       lines=[{"item_id": tea, "name": "Choy", "price": 100}])) == ["ok"] * 3
+    card = shop.get(f"/customers/{ali}")
+    assert (card["group_id"], card["debt"]) == (None, 100)
+
+
 def test_one_bad_record_does_not_stop_others(shop):
     ali = new_id()
     bad = [action("sale.add", id=new_id(), nonsense=True), action("nothing.here", id=new_id()),
