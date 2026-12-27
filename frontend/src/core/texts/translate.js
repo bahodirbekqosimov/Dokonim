@@ -28,8 +28,7 @@ function fill(text, values) {
  */
 export function createTranslator(language, dictionary = {}) {
   return (text, values) => {
-    let result = dictionary[text] ?? text;
-    if (language === 'uz') result = toNewLatin(text);
+    let result = dictionary[text] ?? toNewLatin(text);
     if (language === 'uzc') result = toCyrillic(text);
     return values ? fill(result, values) : result;
   };

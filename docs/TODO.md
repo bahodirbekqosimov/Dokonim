@@ -9,7 +9,8 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
   It covers login and roles, customers, credit, payments, instalments, goods, sales, returns, deliveries,
   suppliers, cash desk, reports, Excel, offline sync, backups, subscriptions and the administrator.
   Do not write it again.
-- **Not started:** the website (`frontend/`), the Android app and the Telegram service (`notifier/`).
+- **Ready:** the website in `frontend/`. Its shared part without screens is `frontend/src/core/`.
+- **Not started:** the Android app and the Telegram service (`notifier/`).
 - The backend also runs on the user's server: https://api.dokonim.bahodirbek.uz (an older version, see `git log`).
 - Order given by the user: website on this computer first, then Vercel, then the Android app.
 
@@ -38,67 +39,17 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 - [ ] Open the monthly Excel report in real Excel and compare it with the customer's sample. Only its numbers were tested.
 - [x] Measure the speed with a big shop, for example 50,000 sales. This was never tried. (Tested with 50k sales, 100k lines, 8k payments: customers 186 ms, card 31 ms, sales 1d/31d 35/638 ms, reports 1d/31d 50/408 ms, Excel 4.6 s, pull 43-150 ms, new sale 32 ms, backup 7.3 s / 14.6 MB. No bottleneck at 50k.)
 
-### B. Website: base (V1)
+### B. Website (`frontend/`)
 
-- [ ] React + Vite with plain JavaScript in `frontend/`. The user chose JavaScript because the Android app will be made
-      with Lynx, and Lynx uses React. Keep everything without screens (sync, rules, languages) in `frontend/src/core/`,
-      without browser code, so that the Android app can use the same files.
-- [ ] Installable web app (PWA) for Android Chrome and computers. It opens and works without internet.
-- [ ] Copy of the shop's data on the phone (IndexedDB) and a queue of records that are not sent yet.
-      Show the data as "server rows + queue on top", so a refused record disappears by itself.
-- [ ] Sync by the protocol in section 4. Show how many records are waiting and when the last sync was.
-- [ ] Debt, instalment and money rules in JavaScript. They must pass every example in `contract/*.json`.
-- [ ] Login, opening a shop with an invite code, staying logged in, logout.
-- [ ] PIN lock when the app opens (`pin_lock` in the settings). It must work without internet. Never keep the PIN itself.
-- [ ] 10 languages: Uzbek Latin, Uzbek Cyrillic, Russian, English, Karakalpak, Kazakh, Kyrgyz, Tajik, Turkish, Arabic (right to left).
-      Uzbek Latin uses the new alphabet: ö ğ ş ç.
-- [ ] A "Back" button on every screen. Phone size first, but a computer must work too.
-- [ ] A seller does not see owner-only screens. The server already refuses them.
-- [ ] Screen for refused offline records (`/api/sync/rejects`).
-- [ ] Notice when the subscription is ending, is late, or the shop is read-only.
+Ready: base, login, PIN lock, work without internet, customers and debts, instalments, reminders, statement, sale with a
+basket, returns and corrections, goods with sizes and units, deliveries, suppliers, cash desk, reports, Excel, settings,
+sellers, branches, estimates, baskets put aside, dollar prices, groups, collecting list with a map, import of customers,
+barcode scanner, receipt printer, dark mode, large text, guide, administrator's page (`/admin`), customer's page (`/q/CODE`).
 
-### C. Website: customers and debts (V1)
-
-- [ ] Home screen: total debt, number of debtors, late and due today, search, quick buttons.
-- [ ] Customer list: search, sort by debt, name or date, archive.
-- [ ] Customer page: debt by branch, instalments, all records with date and author, rating colour, limit, guarantor.
-- [ ] Add and edit a customer. Write credit as one sum or as a list of goods, with a due date.
-- [ ] Take a payment, full or partial, cash or card. Then a receipt text: "you paid ..., left ...".
-- [ ] Credit limit: a warning the user can accept, or a full stop, depending on the setting.
-- [ ] Reminders: late, today, tomorrow, without a date. One tap opens SMS or Telegram with a ready text.
-- [ ] Statement for the customer as text and PDF, shared by Telegram or SMS. The rating must never be there.
-- [ ] Buttons for call, SMS and Telegram.
-
-### D. Website: sales and goods (V1)
-
-- [ ] Product tiles, number pad for kilograms, fast typing ("shakar 2, non 2"), selling by sum ("sugar for 5000").
-- [ ] Closing a sale: cash, card, credit, a mix, or instalments with a contract number.
-- [ ] Warning when goods are sold below cost, with "Sell anyway" and "Fix the price".
-- [ ] List of sales, return of goods in parts, editing with history, cancelling.
-- [ ] Goods: categories, sizes, other units (qop and tonna), minimum stock, correction after counting.
-- [ ] Goods arrived: the owner with prices, a seller only quantities. "Update the sale price?" with the suggestion.
-- [ ] "Write the price" for deliveries a seller recorded. Goods sent back to a supplier.
-- [ ] List of goods that are running out, with a suggested order.
-
-### E. Website: suppliers, cash desk, reports, settings (V1)
-
-- [ ] Suppliers: debt, deliveries, payments. Owner only.
-- [ ] Cash desk: income, expenses, kinds of expenses, money taken home.
-- [ ] Reports: end of day with expected cash, profit, month, Excel download. Owner only.
-      The end of day should also work without internet from the data on the phone.
-- [ ] Settings: shop, branches, 22 trade types with their first categories and units, sellers and their rights, language,
-      PIN lock, limit mode, reminder days, SMS text, tax for Excel.
-- [ ] Sample data to try the app, and "Delete the sample and start empty" (`/api/shop/wipe`). A real shop starts empty.
-- [ ] Save the whole notebook as a file and share it to Telegram (`/api/reports/notebook`).
-
-### F. After V1 (marked "Keyin" in the specification)
-
-- [ ] Several baskets at once, estimates, SMS receipt. The server part is ready (`/api/baskets`).
-- [ ] Bluetooth receipt printer.
-- [ ] Prices in dollars with a rate. The server keeps `usd_rate` and `price_usd`.
-- [ ] Customer groups, daily collection list, customer location. The server part is ready.
-- [ ] Adding customers from phone contacts and from an Excel file. The server reads the file (`/api/customers/read-file`).
-- [ ] Dark mode, large text, guide for the first opening.
+- [ ] Texts in 8 languages: run `node scripts/texts.mjs`. New texts were translated by free AIs, so a native speaker of
+      each language should read them before real use.
+- [ ] Try on a real Android phone: receipt printer over Bluetooth, barcode scanner, contacts, sending an SMS. A computer cannot check them.
+- [ ] A page with the detailed list of what each seller did. Now there are only their totals in the report.
 
 ### G. Telegram service: `notifier/` (agreed with the user)
 
@@ -114,10 +65,6 @@ A separate Python service, so that a Telegram problem never stops sales.
 
 ### H. Next stages of the specification
 
-- [ ] Administrator's page: shops, "I got the money", invite codes, new PIN for an owner. The server part is ready (`/api/admin/...`).
-- [ ] Customer's own page opened with a QR code. The server part is ready (`/api/public/debt/{code}`).
-- [ ] Page with the work of each seller (`/api/reports/sellers`). A detailed list of actions is not built.
-- [ ] Barcode scanner with the phone camera. Items already have a `barcode` field.
 - [ ] Connection with suppliers: the supplier writes the delivery, the shop confirms it. Not started at all.
 - [ ] Automatic SMS. Needs a contract with an SMS company.
 - [ ] Reading a delivery note from a photo. Needs a paid AI service.
@@ -139,7 +86,7 @@ Full list of addresses: start the API and open `http://127.0.0.1:8000/docs`.
 **Login.** `POST /api/auth/login` gives an access token for 15 minutes and a refresh token for 90 days.
 On 401 `login_again` call `/api/auth/refresh` once, then show the login screen.
 
-**Errors** look like `{"error": "code", ...}`. The website translates the code.
+**Errors** look like `{"error": "code", ...}`. The website translates the code (`frontend/src/core/texts/errors.js`).
 
 **Sending.** `POST /api/sync/push` with up to 200 actions, oldest first:
 `{"actions": [{"op": "uuid", "action": "sale.add", "data": {...}}]}`

@@ -1,7 +1,10 @@
 # Dokonim
 
-Credit notebook and sales app for small shops. This repository has the backend (Python, FastAPI).
-The frontend and the notification service will be added later.
+Credit notebook and sales app for small shops. It works on a phone and on a computer, also without
+internet. This repository has two parts:
+
+- `backend/`: the server (Python, FastAPI, PostgreSQL, Redis).
+- `frontend/`: the website (JavaScript, React, Vite). It can be installed on a phone like an app.
 
 ## Run on your computer
 
@@ -17,11 +20,25 @@ You need Docker and Python 3.12 or newer.
 
 A new shop needs an invite code: `.venv/bin/python -m app.cli invite --note "Shop name"`
 
+### Website
+
+You need Node.js 22 or newer. In `frontend/`: `npm install`, then `npm run dev`, and open
+http://localhost:5173. Requests to `/api` go to the API on this computer.
+
+- The page of the administrator is `/admin`. A customer's own page is `/q/CODE`.
+- `npm run build` makes the files for a real website in `frontend/dist/`.
+- `VITE_API_URL` is the address of the API if it is not on the same address as the website.
+
 ## Tests
 
 Run `.venv/bin/pytest` in `backend/`. Tests use their own database and never touch your data.
 To run two parts at the same time, give each its own database: `TEST_NAME=a .venv/bin/pytest tests/test_sync.py`
 (names: `main`, `a`, `b`, `c`, `d`).
+
+Run `npm test` in `frontend/`. The tests that compare the phone with a real server run only when the
+API is started on this computer: `API_URL=http://127.0.0.1:8000 INVITE=code1 INVITE_2=code2 npm test`.
+
+`node scripts/texts.mjs` in `frontend/` shows which texts have no translation yet.
 
 ## Administrator commands
 
