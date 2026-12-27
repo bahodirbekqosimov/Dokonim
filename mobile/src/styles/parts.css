@@ -57,6 +57,7 @@
 .crow, .irow, .row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px;
   background-color: var(--bg); border-bottom: 1px solid var(--line); margin-bottom: 0; }
 .crow > view, .irow > view, .row > view { flex: 1; min-width: 0; }
+.irow > .right, .row > .pr { flex: none; }
 .av { width: 44px; height: 44px; border-radius: 22px; background-color: var(--lime); color: var(--lime-ink);
   font-weight: 800; line-height: 44px; text-align: center; }
 .av.lg { width: 58px; height: 58px; border-radius: 29px; font-size: 22px; line-height: 58px; }

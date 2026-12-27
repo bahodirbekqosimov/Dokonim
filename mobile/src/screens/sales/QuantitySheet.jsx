@@ -23,12 +23,14 @@ function QuickButtons({ units, onChoose }) {
     <view className="wq">
       {quickQuantities(base.name).map((amount) => (
         <Tap key={amount} className="btn ghost" onTap={() => onChoose(base, amount)}>
-          <text>{quantity(amount)} {t(base.name)}<text className="small">{number(whole(base.price * amount))}</text></text>
+          <text>{quantity(amount)} {t(base.name)}</text>
+          <text className="small">{number(whole(base.price * amount))}</text>
         </Tap>
       ))}
       {bigger.map((unit) => (
         <Tap key={unit.name} className="btn ghost" onTap={() => onChoose(unit, 1)}>
-          <text>1 {t(unit.name)}<text className="small">{quantity(unit.size)} {t(base.name)} · {number(unit.price)}</text></text>
+          <text>1 {t(unit.name)}</text>
+          <text className="small">{quantity(unit.size)} {t(base.name)} · {number(unit.price)}</text>
         </Tap>
       ))}
     </view>

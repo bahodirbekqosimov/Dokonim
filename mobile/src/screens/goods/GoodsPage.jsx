@@ -29,7 +29,7 @@ function GoodsRow({ item, sizes, onClick }) {
         <view className="b"><text>{item.name}</text> {isLow && <text className="tag lowt">{t('kam qoldi')}</text>}</view>
         <view className="small"><text>{about}</text>{item.is_waiting && <text className="waiting"> · {t('yuborilmagan')}</text>}</view>
       </view>
-      <view className="b right"><text>{price}<text className="small">/ {t(item.unit)}</text></text></view>
+      <view className="b right"><text>{price}</text><text className="small">/ {t(item.unit)}</text></view>
     </Tap>
   );
 }

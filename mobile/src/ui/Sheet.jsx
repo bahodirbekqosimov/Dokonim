@@ -48,13 +48,13 @@ export function ErrorText({ children }) {
   return children ? <Words className="err">{children}</Words> : null;
 }
 
-/** The short message at the bottom: "✓ Saqlandi". */
+/** The short message at the bottom: "✓ Saqlandi". Taps go through it to the buttons below. */
 export function Toast() {
   const { message } = useShop();
   if (!message) return null;
   return (
-    <view className="toast-line">
-      <view className="toast">
+    <view className="toast-line" user-interaction-enabled={false}>
+      <view className="toast" user-interaction-enabled={false}>
         <view className="toast-ok"><Icon name="check" /></view>
         <text>{message.text}</text>
       </view>

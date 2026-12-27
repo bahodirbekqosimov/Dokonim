@@ -7,7 +7,7 @@ import { readPurchase } from 'core/typing.js';
 import { money, number, quantity } from 'core/texts/format.js';
 import { findByName } from 'core/texts/search.js';
 import { useShop } from '../../ui/context.jsx';
-import { Icon } from '../../ui/icons.jsx';
+import { SearchField } from '../../ui/fields.jsx';
 import { BasketPanel, SavedBaskets } from './BasketPanel.jsx';
 import { Tiles } from './Tiles.jsx';
 import { useBasket } from './use_basket.js';
@@ -64,7 +64,7 @@ function Found({ products, search, onChoose }) {
               </text>
             )}
           </view>
-          <view className="pr"><text>{money(product.item.price, t)}<text className="small">/ {t(product.item.unit)}</text></text></view>
+          <view className="pr"><text>{money(product.item.price, t)}</text><text className="small">/ {t(product.item.unit)}</text></view>
         </Tap>
       ))}
       {isOwner && (
