@@ -1,0 +1,29 @@
+# Secrets and settings
+.env*
+!.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+*.session
+
+# Local data and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+backups/
+
+# Python and Node
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+node_modules/
+dist/
+
+# Local only: project map and the original mockup (not our code)
+PROJECT_MAP.md
+Shablon/
