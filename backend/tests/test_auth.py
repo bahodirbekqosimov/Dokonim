@@ -1,5 +1,6 @@
 """Signup, login, PIN lock, roles and soft delete."""
 import logging
+import re
 
 import pytest
 from sqlalchemy import text
@@ -14,9 +15,17 @@ def try_login(client, phone, pin):
 
 def test_health(client):
     assert client.get("/api/health").json() == {"ok": True}
-    docs = client.get("/docs")
-    assert docs.status_code == 200 and "/api/docs-assets/swagger-ui-bundle.js" in docs.text
-    assert client.get("/api/docs-assets/swagger-ui.css").status_code == 200
+
+
+def test_docs_page_needs_no_other_site(client):
+    """All files of the page come from this server, so it opens without internet."""
+    page = client.get("/docs").text
+    files = re.findall(r'(?:src|href)="([^"]+)"', page)
+    assert [file for file in files if file.startswith("http")] == []
+    for name in ("swagger-ui-bundle.js", "swagger-ui.css"):
+        assert f"/api/docs-assets/{name}" in files
+        assert client.get(f"/api/docs-assets/{name}").status_code == 200
+    assert client.get("/redoc").status_code == 404
 
 
 def test_signup_needs_unused_invite(client):
