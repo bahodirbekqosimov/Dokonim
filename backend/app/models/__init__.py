@@ -2,11 +2,14 @@
 from sqlalchemy import CheckConstraint, Index
 
 from app.models.base import Base, ShopRow, SyncRow
+from app.models.customer import Customer, CustomerGroup
+from app.models.sale import Payment, Plan, Sale, SaleLine
 from app.models.shop import Account, Branch, ShopSettings
 from app.models.user import Invite, LoginSession, User
 
 __all__ = ["Base", "ShopRow", "SyncRow", "Account", "Branch", "ShopSettings",
-           "User", "LoginSession", "Invite"]
+           "User", "LoginSession", "Invite", "Customer", "CustomerGroup", "Sale", "SaleLine",
+           "Plan", "Payment"]
 
 
 def add_common_rules() -> None:

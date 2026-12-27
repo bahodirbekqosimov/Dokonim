@@ -1,0 +1,141 @@
+"""Customers: list, card, groups, statement."""
+import uuid
+from datetime import datetime
+
+from app.core.clock import now
+from app.core.errors import AppError
+from app.core.logs import audit
+from app.models import Customer, CustomerGroup, Payment, Sale
+from app.schemas.customer import CustomerIn, CustomerOut, GroupIn
+from app.services.context import Context
+from app.services.ledger import BranchDebt, CustomerDebt, customer_debt, load_debts
+from app.services.records import new_row, save_fields
+
+
+def save_group(ctx: Context, data: GroupIn, group_id: uuid.UUID | None = None) -> CustomerGroup:
+    """Create or rename a group."""
+    if group_id is None:
+        return new_row(ctx, CustomerGroup, data, name=data.name)
+    group = ctx.get(CustomerGroup, group_id)
+    save_fields(ctx, group, data)
+    return group
+
+
+def delete_group(ctx: Context, group_id: uuid.UUID) -> None:
+    """Hide a group. Its customers stay without a group."""
+    ctx.require_owner()
+    ctx.get(CustomerGroup, group_id).mark_deleted(ctx.user.id)
+    for customer in ctx.db.scalars(ctx.query(Customer).where(Customer.group_id == group_id)):
+        customer.group_id = None
+
+
+def save_customer(ctx: Context, data: CustomerIn, customer_id: uuid.UUID | None = None
+                  ) -> Customer:
+    """Create a customer or change an existing one."""
+    if data.group_id:
+        ctx.get(CustomerGroup, data.group_id)
+    if customer_id is None:
+        fields = data.model_dump(exclude={"id", "happened_at"})
+        customer = new_row(ctx, Customer, data, **fields)
+        audit("customer.add", ctx.user, customer.id)
+        return customer
+    customer = ctx.get(Customer, customer_id)
+    save_fields(ctx, customer, data)
+    audit("customer.edit", ctx.user, customer.id)
+    return customer
+
+
+def delete_customer(ctx: Context, customer_id: uuid.UUID) -> None:
+    """Hide a customer. Not allowed while there is debt or extra money."""
+    ctx.require_owner()
+    customer = ctx.get(Customer, customer_id)
+    money = customer_debt(ctx, customer_id)
+    if money.debt or money.overpaid:
+        raise AppError(409, "customer_has_debt", debt=money.debt, overpaid=money.overpaid)
+    customer.mark_deleted(ctx.user.id)
+    audit("customer.delete", ctx.user, customer_id)
+
+
+def mark_reminded(ctx: Context, customer_id: uuid.UUID, when: datetime | None = None) -> Customer:
+    """Remember that the customer was reminded, so the list does not repeat today."""
+    customer = ctx.get(Customer, customer_id)
+    customer.reminded_at = when or now()
+    return customer
+
+
+def _row(customer: Customer, money: CustomerDebt, branch_id: uuid.UUID | None,
+         reminder_days: int) -> dict:
+    """Customer fields plus calculated debt (of one branch, if it is given)."""
+    branches = [money.in_branch(branch_id)] if branch_id else list(money.branches.values())
+    days = [part.day for branch in branches for part in branch.ordinary.open]
+    days += [month.due for branch in branches for plan in branch.plans
+             for month in plan.state.rows if month.status == "late"]
+    return {**CustomerOut.model_validate(customer).model_dump(),
+            "debt": sum(b.debt for b in branches), "overpaid": sum(b.overpaid for b in branches),
+            "oldest_debt": min(days, default=None), "rating": money.rating(reminder_days)}
+
+
+def list_customers(ctx: Context, search: str = "", sort: str = "debt",
+                   branch_id: uuid.UUID | None = None, group_id: uuid.UUID | None = None,
+                   archived: bool = False, only_debtors: bool = False) -> list[dict]:
+    """Customers with debts. Search finds archived customers too.
+
+    A deleted customer appears again if an offline phone added a debt to them.
+    """
+    debts, days = load_debts(ctx), ctx.settings().reminder_days
+    text, digits = search.casefold().strip(), "".join(filter(str.isdigit, search))
+    rows = []
+    for customer in ctx.db.scalars(ctx.query(Customer, with_deleted=True)):
+        row = _row(customer, debts.get(customer.id) or CustomerDebt(), branch_id, days)
+        found = (text in f"{customer.name} {customer.note}".casefold()
+                 or (len(digits) >= 2 and digits in customer.phone))
+        if (not found or (customer.is_deleted and not (row["debt"] or row["overpaid"]))
+                or (not text and customer.is_archived != archived)
+                or (group_id and customer.group_id != group_id)
+                or (only_debtors and not row["debt"])):
+            continue
+        rows.append(row)
+    orders = {
+        "debt": lambda r: (-r["debt"], r["name"].casefold()),
+        "name": lambda r: r["name"].casefold(),
+        "oldest": lambda r: (r["oldest_debt"] is None, r["oldest_debt"] or 0, -r["debt"]),
+    }
+    return sorted(rows, key=orders[sort])
+
+
+def _branch_card(branch_id: uuid.UUID, money: BranchDebt) -> dict:
+    """Debt of one branch for the customer card."""
+    plans = [{"id": p.plan.id, "number": p.plan.number, "title": p.plan.title,
+              "left": p.state.left, "late": p.state.late, "today": p.state.today,
+              "rows": p.state.rows} for p in money.plans]
+    return {"branch_id": branch_id, "debt": money.debt, "ordinary_debt": money.ordinary.debt,
+            "overpaid": money.overpaid, "plans": plans}
+
+
+def customer_card(ctx: Context, customer_id: uuid.UUID) -> dict:
+    """One customer with debts by branch and instalment plans."""
+    customer = ctx.get(Customer, customer_id, with_deleted=True)
+    money = customer_debt(ctx, customer_id)
+    row = _row(customer, money, None, ctx.settings().reminder_days)
+    return {**row, "branches": [_branch_card(b, d) for b, d in money.branches.items()]}
+
+
+def statement(ctx: Context, customer_id: uuid.UUID) -> dict:
+    """All credit records of a customer with the balance after each one."""
+    customer = ctx.get(Customer, customer_id, with_deleted=True)
+    rows = [{"id": s.id, "happened_at": s.happened_at, "kind": "sale", "branch_id": s.branch_id,
+             "details": ", ".join(line.name for line in s.lines), "amount": s.credit}
+            for s in ctx.db.scalars(ctx.query(Sale).where(
+                Sale.customer_id == customer_id, Sale.credit > 0))]
+    rows += [{"id": p.id, "happened_at": p.happened_at, "kind": "payment",
+              "branch_id": p.branch_id, "details": p.note, "amount": -p.amount}
+             for p in ctx.db.scalars(ctx.query(Payment).where(
+                 Payment.customer_id == customer_id))]
+    rows.sort(key=lambda r: (r["happened_at"], r["amount"] < 0))
+    balance = 0
+    for row in rows:
+        balance += row["amount"]
+        row["balance"] = balance
+    money = customer_debt(ctx, customer_id)
+    return {"customer_name": customer.name, "customer_phone": customer.phone, "rows": rows,
+            "debt": money.debt, "overpaid": money.overpaid}

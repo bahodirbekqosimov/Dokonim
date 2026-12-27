@@ -7,10 +7,10 @@ from app.core.cache import cache
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.core.logs import register_request_log, setup_logging
-from app.routers import auth, shop
+from app.routers import auth, customers, sales, shop
 from app.routers.deps import Db
 
-ROUTERS = [auth.router, shop.router]
+ROUTERS = [auth.router, shop.router, customers.router, sales.router]
 
 
 def create_app() -> FastAPI:

@@ -1,0 +1,35 @@
+"""Customers and their groups."""
+import uuid
+from datetime import datetime
+
+from sqlalchemy import BigInteger, Float, ForeignKey, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base, SyncRow
+
+
+class CustomerGroup(SyncRow, Base):
+    """For example "neighbours" or "builders"."""
+
+    __tablename__ = "customer_groups"
+
+    name: Mapped[str] = mapped_column(String(60))
+
+
+class Customer(SyncRow, Base):
+    """A person who buys on credit. Belongs to one shop only."""
+
+    __tablename__ = "customers"
+
+    name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str] = mapped_column(String(15), default="")
+    note: Mapped[str] = mapped_column(String(300), default="")
+    group_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("customer_groups.id"))
+    # 0 means "no limit".
+    debt_limit: Mapped[int] = mapped_column(BigInteger, default=0)
+    guarantor_name: Mapped[str] = mapped_column(String(80), default="")
+    guarantor_phone: Mapped[str] = mapped_column(String(15), default="")
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    is_archived: Mapped[bool] = mapped_column(default=False)
+    reminded_at: Mapped[datetime | None]

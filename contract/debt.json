@@ -1,0 +1,41 @@
+{
+  "today": "2026-12-27",
+  "reminder_days": 14,
+  "cases": [
+    {"name": "payment closes the oldest debt first",
+     "events": [
+       {"day": "2026-12-01", "amount": 50000},
+       {"day": "2026-12-05", "amount": 30000},
+       {"day": "2026-12-10", "amount": -60000}],
+     "debt": 20000, "overpaid": 0, "open": [{"day": "2026-12-05", "left": 20000}], "rating": "red"},
+    {"name": "no records means no rating",
+     "events": [], "debt": 0, "overpaid": 0, "open": [], "rating": "none"},
+    {"name": "paid in time is green",
+     "events": [
+       {"day": "2026-11-01", "amount": 10000, "due": "2026-11-10"},
+       {"day": "2026-11-17", "amount": -10000}],
+     "debt": 0, "overpaid": 0, "open": [], "rating": "green"},
+    {"name": "eight days after the due date is late",
+     "events": [
+       {"day": "2026-11-01", "amount": 10000, "due": "2026-11-10"},
+       {"day": "2026-11-18", "amount": -10000}],
+     "debt": 0, "overpaid": 0, "open": [], "rating": "red"},
+    {"name": "one late of three is yellow",
+     "events": [
+       {"day": "2026-09-01", "amount": 1000}, {"day": "2026-09-02", "amount": -1000},
+       {"day": "2026-09-03", "amount": 1000}, {"day": "2026-09-04", "amount": -1000},
+       {"day": "2026-09-05", "amount": 1000}, {"day": "2026-11-04", "amount": -1000}],
+     "debt": 0, "overpaid": 0, "open": [], "rating": "yellow"},
+    {"name": "extra money is visible and covers the next debt",
+     "events": [
+       {"day": "2026-12-20", "amount": 10000},
+       {"day": "2026-12-21", "amount": -15000},
+       {"day": "2026-12-22", "amount": 7000}],
+     "debt": 2000, "overpaid": 0, "open": [{"day": "2026-12-22", "left": 2000}], "rating": "green"},
+    {"name": "overpaid",
+     "events": [
+       {"day": "2026-12-20", "amount": 10000},
+       {"day": "2026-12-21", "amount": -15000}],
+     "debt": 0, "overpaid": 5000, "open": [], "rating": "green"}
+  ]
+}

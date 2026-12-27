@@ -1,0 +1,17 @@
+{
+  "lines": [
+    {"qty": "2", "price": 14000, "total": 28000},
+    {"qty": "0.5", "price": 14001, "total": 7001},
+    {"qty": "0.333", "price": 1000, "total": 333}
+  ],
+  "average_cost": [
+    {"stock": "10", "cost": 1000, "qty": "10", "price": 2000, "result": 1500},
+    {"stock": "0", "cost": 1000, "qty": "5", "price": 2000, "result": 2000},
+    {"stock": "-3", "cost": 1000, "qty": "5", "price": 2000, "result": 2000},
+    {"stock": "10", "cost": 0, "qty": "10", "price": 2000, "result": 2000}
+  ],
+  "suggested_price": [
+    {"price": 14000, "old_cost": 12000, "new_cost": 13000, "result": 15200},
+    {"price": 500, "old_cost": 400, "new_cost": 441, "result": 551}
+  ]
+}
