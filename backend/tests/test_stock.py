@@ -79,6 +79,27 @@ def test_average_cost_and_price_idea(shop, sugar):
     assert (item["stock"], item["cost"]) == (10, 10000)
 
 
+def price_line(phone, stock_in, price, expect=None):
+    """Write the price of the only line of a delivery."""
+    return phone.put(f"/stock-ins/{stock_in['id']}/prices", expect,
+                     prices=[{"line_id": stock_in["lines"][0]["id"], "price": price}])
+
+
+def test_lower_price_lowers_the_cost(shop):
+    """The price of a delivery is corrected after some of its goods were sold."""
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy", price=2000,
+                    opening_stock=5, opening_cost=500)["id"]
+    got = receive(shop, tea, 5, 1000)["stock_in"]
+    sell(shop, tea, 4, 2000)
+    assert item_of(shop, tea)["cost"] == 750
+    price_line(shop, got, 800)
+    # 6 x 750 - 5 x 200 = 3500 for the 6 that are left.
+    assert item_of(shop, tea)["cost"] == 583.3333
+    # Such a big change would make the stock worth nothing, so the new price is used.
+    price_line(shop, got, 10)
+    assert item_of(shop, tea)["cost"] == 10
+
+
 def test_seller_receives_and_owner_adds_price(shop, sugar):
     seller = add_seller(shop)
     got = receive(seller, sugar, 10)["stock_in"]

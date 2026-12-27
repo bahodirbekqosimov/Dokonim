@@ -9,12 +9,12 @@ from app.core.clock import safe_time
 from app.core.errors import AppError
 from app.core.logs import audit
 from app.models import Branch, Item, Sale, SaleLine, StockIn, StockInLine, Supplier
-from app.rules.money import average_cost, cost_without, suggested_price, whole
+from app.rules.money import suggested_price, whole
 from app.schemas.stock import StockInIn, StockInLineIn, StockInPricesIn
 from app.services.context import Context
 from app.services.records import check_newer, new_row, require_undo_right, send_again
 from app.services.returns import fill_return_costs
-from app.services.stock import (change_cost, check_unit, get_item, move_stock, remove_cost,
+from app.services.stock import (change_cost, check_unit, correct_cost, get_item, move_stock,
                                 undo_moves)
 
 
@@ -38,9 +38,10 @@ def _add_line(ctx: Context, stock_in: StockIn, line: StockInLineIn, position: in
     return item
 
 
-def _price_ideas(ctx: Context, items: list[Item], old_costs: dict) -> list[dict]:
-    """Suggest new sale prices for items whose cost has changed."""
-    if not ctx.user.sees_cost:
+def _price_ideas(ctx: Context, stock_in: StockIn, items: list[Item],
+                 old_costs: dict[uuid.UUID, Decimal | None]) -> list[dict]:
+    """Suggest new sale prices for items whose cost has changed after goods arrived."""
+    if not ctx.user.sees_cost or stock_in.sign < 0:
         return []
     ideas = []
     for item in {item.id: item for item in items}.values():
@@ -96,8 +97,7 @@ def add_stock_in(ctx: Context, data: StockInIn) -> dict:
     _update_totals(stock_in)
     _set_payment(ctx, stock_in, data)
     audit("stock_in.add", ctx.user, stock_in.id, offline=ctx.offline)
-    ideas = _price_ideas(ctx, items, old_costs) if stock_in.sign > 0 else []
-    return {"stock_in": stock_in, "new_prices": ideas}
+    return {"stock_in": stock_in, "new_prices": _price_ideas(ctx, stock_in, items, old_costs)}
 
 
 def _fill_sales(ctx: Context, item: Item, since: datetime) -> None:
@@ -137,8 +137,8 @@ def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> d
         line.price, line.total = new.price, whole(line.qty * new.price)
         if line.total:
             line.unit_cost = Decimal(line.total) / base_qty
-            item.cost = _corrected_cost(item, base_qty, old_unit_cost, line.unit_cost,
-                                        stock_in.sign > 0)
+            correct_cost(item, base_qty, old_unit_cost, line.unit_cost,
+                         arrived=stock_in.sign > 0)
         elif old_total:
             # Changing a priced delivery to free (0) takes its old cost effect back.
             change_cost(item, base_qty, old_unit_cost, comes_in=stock_in.sign < 0)
@@ -148,22 +148,7 @@ def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> d
     _update_totals(stock_in)
     _set_payment(ctx, stock_in, data)
     audit("stock_in.prices", ctx.user, stock_in.id)
-    return {"stock_in": stock_in, "new_prices": _price_ideas(ctx, items, old_costs)}
-
-
-def _corrected_cost(item: Item, qty: Decimal, old: Decimal | None, new: Decimal,
-                    arrived: bool) -> Decimal | None:
-    """Average cost after the price of an earlier delivery or return is corrected.
-
-    The old effect is taken out first, then the goods are counted again with the new price.
-    """
-    if arrived:
-        remove_cost(item, qty, old)
-        return average_cost(item.stock - qty, item.cost, qty, new)
-    if item.cost is None:
-        return None
-    with_goods = average_cost(item.stock, item.cost, qty, old or item.cost)
-    return cost_without(item.stock + qty, with_goods, qty, new)
+    return {"stock_in": stock_in, "new_prices": _price_ideas(ctx, stock_in, items, old_costs)}
 
 
 def cancel_stock_in(ctx: Context, stock_in_id: uuid.UUID) -> None:

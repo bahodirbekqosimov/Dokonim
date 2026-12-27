@@ -39,6 +39,17 @@ def cost_without(stock: Decimal, cost: Decimal, qty: Decimal, unit_cost: Decimal
     return (value / left).quantize(COST_STEP, ROUND_HALF_UP)
 
 
+def cost_after_change(stock: Decimal, cost: Decimal, change: Decimal) -> Decimal | None:
+    """Average cost when the goods in stock become worth more or less in total.
+
+    Returns None if there is no stock or its value would not be positive.
+    """
+    value = stock * cost + change
+    if stock <= 0 or value <= 0:
+        return None
+    return (value / stock).quantize(COST_STEP, ROUND_HALF_UP)
+
+
 def suggested_price(price: int, old_cost: Decimal, new_cost: Decimal) -> int:
     """Sale price that keeps the old profit share. Prices from 1000 are rounded to 100."""
     new_price = price * new_cost / old_cost

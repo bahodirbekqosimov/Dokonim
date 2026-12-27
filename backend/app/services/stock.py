@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.core.errors import AppError
 from app.models import Item, StockMove
-from app.rules.money import average_cost, cost_without
+from app.rules.money import average_cost, cost_after_change, cost_without
 from app.services.context import Context
 
 
@@ -54,20 +54,27 @@ def undo_moves(ctx: Context, source_id: uuid.UUID) -> None:
         move.mark_deleted(ctx.user.id)
 
 
-def add_cost(item: Item, qty: Decimal, unit_cost: Decimal) -> None:
-    """Mix a delivery into the average cost. Call it BEFORE the stock is moved."""
-    item.cost = average_cost(item.stock, item.cost, qty, unit_cost)
-
-
 def change_cost(item: Item, qty: Decimal, unit_cost: Decimal, comes_in: bool) -> None:
     """Goods come in or go out at this cost. Call it BEFORE the stock is moved."""
     if comes_in:
-        add_cost(item, qty, unit_cost)
-    else:
-        remove_cost(item, qty, unit_cost)
-
-
-def remove_cost(item: Item, qty: Decimal, unit_cost: Decimal | None) -> None:
-    """Take a delivery out of the average cost. Call it BEFORE its stock is taken back."""
-    if item.cost is not None and unit_cost is not None and item.tracks_stock:
+        item.cost = average_cost(item.stock, item.cost, qty, unit_cost)
+    elif item.cost is not None and item.tracks_stock:
         item.cost = cost_without(item.stock, item.cost, qty, unit_cost)
+
+
+def correct_cost(item: Item, qty: Decimal, old_cost: Decimal | None, new_cost: Decimal,
+                 arrived: bool) -> None:
+    """The price of an earlier delivery (or of goods sent back) was corrected.
+
+    Old sales keep their cost, so the whole difference goes to the goods still in stock.
+    """
+    corrected = None
+    if item.cost is not None:
+        difference = qty * (new_cost - (old_cost or item.cost))
+        corrected = cost_after_change(item.stock, item.cost,
+                                      difference if arrived else -difference)
+    if arrived and (corrected is None or item.stock <= qty):
+        # Only goods of this delivery are left, so their price is the average cost.
+        corrected = average_cost(Decimal(0), None, qty, new_cost)
+    if corrected is not None:
+        item.cost = corrected
