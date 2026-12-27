@@ -55,6 +55,7 @@ class StaffIn(Input):
 
 class StaffEditIn(Input):
     name: PersonName | None = None
+    phone: Phone | None = None
     can_see_cost: bool | None = None
     is_active: bool | None = None
     pin: Pin | None = None

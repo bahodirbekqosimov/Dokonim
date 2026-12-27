@@ -32,7 +32,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 ### A. Small gaps in the backend
 
 - [x] The owner cannot change the shop name, their own name or their own phone number. (`PATCH /api/shop`, `PATCH /api/me`.)
-- [ ] A seller's phone number cannot be changed. Now the seller must be deleted and added again.
+- [x] A seller's phone number cannot be changed. Now the seller must be deleted and added again. (`PATCH /api/staff/{id}` accepts `phone`.)
 - [ ] Backups do not start by themselves. The command exists (`python -m app.cli nightly` or `schedule`), but nothing runs it yet.
 - [ ] Open the monthly Excel report in real Excel and compare it with the customer's sample. Only its numbers were tested.
 - [ ] Measure the speed with a big shop, for example 50,000 sales. This was never tried.

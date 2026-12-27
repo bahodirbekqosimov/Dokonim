@@ -100,20 +100,35 @@ def _get_seller(ctx: Context, user_id: uuid.UUID) -> User:
 
 
 def edit_seller(ctx: Context, user_id: uuid.UUID, data: StaffEditIn) -> User:
-    """Change a seller's name, rights or PIN. A new PIN or a block logs them out."""
-    # Safety first: an unpaid shop can still block a seller.
-    with ctx.write(even_if_unpaid=True):
-        seller = _get_seller(ctx, user_id)
-        for field in ("name", "can_see_cost", "is_active"):
-            value = getattr(data, field)
-            if value is not None:
-                setattr(seller, field, value)
-        if data.pin:
-            seller.pin_hash = security.hash_pin(data.pin)
-            lockout.clear_phone(seller.phone)
-        if data.pin or data.is_active is False:
-            close_sessions(ctx.db, seller.id)
-        seller.changed_at = now()
+    """Change a seller's name, phone, rights or PIN. A new phone, PIN or block logs them out."""
+    old_phone = None
+    clear_new_phone = None
+    try:
+        # Safety first: an unpaid shop can still block a seller.
+        with ctx.write(even_if_unpaid=True):
+            seller = _get_seller(ctx, user_id)
+            for field in ("name", "can_see_cost", "is_active"):
+                value = getattr(data, field)
+                if value is not None:
+                    setattr(seller, field, value)
+            phone_changed = data.phone is not None and data.phone != seller.phone
+            if phone_changed:
+                if find_user_by_phone(ctx.db, data.phone):
+                    raise AppError(409, "phone_taken")
+                old_phone = seller.phone
+                seller.phone = data.phone
+            if data.pin:
+                seller.pin_hash = security.hash_pin(data.pin)
+                clear_new_phone = seller.phone
+            if phone_changed or data.pin or data.is_active is False:
+                close_sessions(ctx.db, seller.id)
+            seller.changed_at = now()
+    except IntegrityError as error:
+        raise AppError(409, "phone_taken") from error
+    if old_phone:
+        lockout.clear_phone(old_phone)
+    if clear_new_phone:
+        lockout.clear_phone(clear_new_phone)
     audit("staff.edit", ctx.user, seller.id)
     return seller
 

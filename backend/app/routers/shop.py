@@ -44,7 +44,7 @@ def add_seller(data: StaffIn, ctx: Ctx):
 
 @router.patch("/staff/{user_id}", response_model=StaffOut)
 def edit_seller(user_id: uuid.UUID, data: StaffEditIn, ctx: Ctx):
-    """Change a seller's name, rights, status or PIN (owner only)."""
+    """Change a seller's name, phone, rights, status or PIN (owner only)."""
     return shop.edit_seller(ctx, user_id, data)
 
 

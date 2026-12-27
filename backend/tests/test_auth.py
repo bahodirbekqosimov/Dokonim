@@ -157,3 +157,19 @@ def test_owner_edits_shop_and_profile(client, shop):
     second.get("/me", expect=401)
     assert try_login(client, "901112233", "4321").status_code == 401
     log_in(client, "902223344", "4321").get("/me")
+
+
+def test_edit_seller_phone(client, shop):
+    seller = add_seller(shop)
+    seller_id = seller.user["id"]
+    # Same phone keeps the seller logged in.
+    assert shop.patch(f"/staff/{seller_id}", phone="+998 95 777 88 99")["id"] == seller_id
+    seller.get("/me")
+    # Owner's phone cannot be taken.
+    assert shop.patch(f"/staff/{seller_id}", expect=409, phone="901112233")["error"] == "phone_taken"
+    # New phone keeps the same id and logs out the old session.
+    edited = shop.patch(f"/staff/{seller_id}", phone="958889900")
+    assert (edited["id"], edited["phone"]) == (seller_id, "998958889900")
+    seller.get("/me", expect=401)
+    assert try_login(client, "957778899", "2222").status_code == 401
+    assert log_in(client, "958889900", "2222").get("/me")["user"]["id"] == seller_id
