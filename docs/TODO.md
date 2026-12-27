@@ -140,7 +140,7 @@ On 401 `login_again` call `/api/auth/refresh` once, then show the login screen.
 
 - `data` is the same body as in the normal address, plus `id` (a uuid made on the phone) and `happened_at`.
   Give ids to the lines and to the sale inside a plan too, so later returns can point to them.
-- Delete, cancel and "reminded" actions need only `{"id": ...}`.
+- Delete and cancel actions need only `{"id": ...}`. `customer.reminded` needs `id` and `happened_at`.
 - Answers: `ok`, `duplicate`, `stale`, `rejected`. After any of them remove the action from the queue.
   With no internet, 401, 402 or 5xx keep the queue and try later.
 - All action names are in `backend/app/services/sync_actions.py`.

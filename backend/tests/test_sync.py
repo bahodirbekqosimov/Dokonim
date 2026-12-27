@@ -1,6 +1,6 @@
 """Offline records: repeated sends, conflicts, refused records and downloads."""
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from app.core.clock import now
 from tests.helpers import add_seller, open_shop
@@ -110,6 +110,16 @@ def test_offline_rules_mark_but_do_not_refuse(shop):
     assert rows["sales"][0]["over_limit"] is True
     assert [p["over_debt"] for p in rows["payments"]] == [False, True]
     assert shop.get(f"/customers/{ali}")["overpaid"] == 5000
+
+
+def test_offline_reminder_keeps_its_own_time(shop):
+    """A reminder sent yesterday must not hide the customer from today's list."""
+    ali = shop.post("/customers", name="Ali")["id"]
+    yesterday, earlier = ago(24 * 60), ago(48 * 60)
+    for sent in (yesterday, earlier):
+        assert push(shop, action("customer.reminded", id=ali, happened_at=sent)) == ["ok"]
+    saved = shop.get(f"/customers/{ali}")["reminded_at"]
+    assert datetime.fromisoformat(saved) == datetime.fromisoformat(yesterday)
 
 
 def test_payment_for_a_cancelled_plan_is_not_lost(shop):

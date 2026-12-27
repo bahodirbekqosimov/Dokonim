@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from app.core.clock import now
+from app.core.clock import safe_time
 from app.core.errors import AppError
 from app.core.logs import audit
 from app.models import Customer, CustomerGroup, Payment, Return, Sale
@@ -60,9 +60,12 @@ def delete_customer(ctx: Context, customer_id: uuid.UUID) -> None:
 
 
 def mark_reminded(ctx: Context, customer_id: uuid.UUID, when: datetime | None = None) -> Customer:
-    """Remember that the customer was reminded, so the list does not repeat today."""
+    """Remember when the customer was reminded, so the list does not repeat them that day."""
     customer = ctx.get(Customer, customer_id)
-    customer.reminded_at = when or now()
+    reminded_at = safe_time(when)
+    # A later reminder from another phone stays.
+    if customer.reminded_at is None or customer.reminded_at < reminded_at:
+        customer.reminded_at = reminded_at
     return customer
 
 

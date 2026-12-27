@@ -9,6 +9,7 @@ from app.core.errors import AppError
 from app.models import (Basket, CashCategory, CashRecord, Customer, CustomerGroup, Item, Payment, Plan,
                         Return, Sale, ShopRow, StockIn, StockMove, Supplier, SupplierPayment)
 from app.schemas.basket import BasketIn
+from app.schemas.common import NewRecord
 from app.schemas.customer import CustomerIn, DeleteIn, GroupIn
 from app.schemas.money import CashIn, CategoryIn, SupplierIn, SupplierPaymentIn
 from app.schemas.sale import PaymentIn, PlanIn, SaleEditIn, SaleIn
@@ -23,7 +24,7 @@ class Action:
     """How to run one kind of offline action.
 
     add: create once. save: create or change. edit: change an existing row.
-    delete: mark as deleted. mark: small change without data.
+    delete: mark as deleted. mark: remember only when something happened.
     """
 
     kind: str
@@ -37,7 +38,7 @@ ACTIONS = {
     "group.delete": Action("delete", CustomerGroup, DeleteIn, customers.delete_group),
     "customer.save": Action("save", Customer, CustomerIn, customers.save_customer),
     "customer.delete": Action("delete", Customer, DeleteIn, customers.delete_customer),
-    "customer.reminded": Action("mark", Customer, DeleteIn, customers.mark_reminded),
+    "customer.reminded": Action("mark", Customer, NewRecord, customers.mark_reminded),
     "sale.add": Action("add", Sale, SaleIn, sales.add_sale),
     "sale.edit": Action("edit", Sale, SaleEditIn, sales.edit_sale),
     "sale.cancel": Action("delete", Sale, DeleteIn, sales.cancel_sale),
@@ -94,8 +95,10 @@ def run_action(ctx: Context, name: str, data: dict) -> str:
         # "save" of an unknown id creates a row, "edit" of an unknown id is an error.
         is_new = row is None and action.kind == "save"
         action.run(ctx, body, None if is_new else body.id)
+    elif action.kind == "mark":
+        action.run(ctx, body.id, body.happened_at)
     else:
-        if action.kind == "delete" and row is not None and row.is_deleted:
+        if row is not None and row.is_deleted:
             return "duplicate"
         action.run(ctx, body.id)
     ctx.db.flush()
