@@ -2,14 +2,21 @@
 // The Kotlin part is in android/.../PhoneModule.kt and MainActivity.kt.
 import { createStorage } from './storage.js';
 
+// The status that Lynx makes itself when the server cannot be reached.
+const NO_INTERNET = 499;
+
 /** Calls back on an event of the phone: "back", "wake" (opened or internet is back) or "sleep". */
 export function onPhone(event, callback) {
   lynx.getJSModule('GlobalEventEmitter').addListener(event, callback);
 }
 
-/** A request to the server. A file comes as plain bytes, because Lynx has no Blob. */
+/**
+ * A request to the server. Without internet Lynx gives an answer with its own status, but the core
+ * expects an error, as in a browser. A file comes as plain bytes, because Lynx has no Blob.
+ */
 async function request(address, options) {
   const answer = await fetch(address, options);
+  if (answer.status === NO_INTERNET) throw new Error('no internet');
   answer.blob = () => answer.arrayBuffer();
   return answer;
 }

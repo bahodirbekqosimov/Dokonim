@@ -95,7 +95,10 @@ class MainActivity : ComponentActivity() {
             override fun createUI(context: LynxContext) = LynxUITextArea(context)
             override fun createShadowNode() = LynxUITextAreaShadowNode()
         })
-        return builder.build(this)
+        val page = builder.build(this)
+        // With a real keyboard Android makes the chosen view darker. Here that is the whole page.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) page.defaultFocusHighlightEnabled = false
+        return page
     }
 
     /** Tells the page how high the phone's own bars are, and lifts the page above the keyboard. */
