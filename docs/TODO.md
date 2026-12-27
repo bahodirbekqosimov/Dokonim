@@ -5,12 +5,13 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ## 1. Where the project stands
 
-- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 63 addresses, 105 tests pass.
+- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 64 addresses, 119 tests pass.
   It covers login and roles, customers, credit, payments, instalments, goods, sales, returns, deliveries,
   suppliers, cash desk, reports, Excel, offline sync, backups, subscriptions and the administrator.
   Do not write it again.
-- **Not started:** the website (`frontend/`) and the Telegram service (`notifier/`). There are no screens at all.
-- Everything runs only on the user's computer. Nothing is published and nothing is pushed.
+- **Not started:** the website (`frontend/`), the Android app and the Telegram service (`notifier/`).
+- The backend also runs on the user's server: https://api.dokonim.bahodirbek.uz (an older version, see `git log`).
+- Order given by the user: website on this computer first, then Vercel, then the Android app.
 
 ## 2. Rules set by the user
 
@@ -22,7 +23,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
   Choose the simple solution: the user reads the code and must understand it.
 - Commit after every finished change, only when the tests pass. The message says in plain words what changed.
   No AI names in commits. Never push without being asked.
-- Do not put anything on a server and do not prepare for it until the user asks.
+- Do not put anything on a server until the user asks. The website may go to Vercel after it works well locally.
 - Secrets live only in `.env`. Never print or commit them.
 - Shop data is never deleted: `is_deleted`, `deleted_at`, `deleted_by`. A new item with an old name gets a new id.
 - Keep `PROJECT_MAP.md` up to date. It is never committed.
@@ -39,8 +40,9 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ### B. Website: base (V1)
 
-- [ ] Agree on the framework with the user. Suggestion: Vue 3 + Vite with plain JavaScript, because its templates look
-      like Jinja and a Python developer can read them.
+- [ ] React + Vite with plain JavaScript in `frontend/`. The user chose JavaScript because the Android app will be made
+      with Lynx, and Lynx uses React. Keep everything without screens (sync, rules, languages) in `frontend/src/core/`,
+      without browser code, so that the Android app can use the same files.
 - [ ] Installable web app (PWA) for Android Chrome and computers. It opens and works without internet.
 - [ ] Copy of the shop's data on the phone (IndexedDB) and a queue of records that are not sent yet.
       Show the data as "server rows + queue on top", so a refused record disappears by itself.
@@ -120,7 +122,11 @@ A separate Python service, so that a Telegram problem never stops sales.
 - [ ] Automatic SMS. Needs a contract with an SMS company.
 - [ ] Reading a delivery note from a photo. Needs a paid AI service.
 
-### I. Last check
+### I. Android app
+
+- [ ] Lynx (ReactLynx) with the shared `frontend/src/core/`. Test it in the Android emulator on this computer.
+
+### J. Last check
 
 - [ ] Try the whole day of a shop in a phone-size window: open, sell, lend, take a payment, receive goods, close the day.
 - [ ] Two phones in one shop, one of them without internet for a while. Nothing may be lost or doubled.
