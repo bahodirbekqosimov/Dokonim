@@ -29,9 +29,18 @@ To run two parts at the same time, give each its own database: `TEST_NAME=a .ven
 |---|---|
 | `python -m app.cli invite` | Create an invite code for a new shop |
 | `python -m app.cli reset-pin PHONE` | Set a new PIN for someone who forgot it |
+| `python -m app.cli admin LOGIN` | Create an administrator or change the password |
+| `python -m app.cli schedule` | Wait and do the night work every night at 02:00 |
 | `python -m app.cli shops` | List shops and their last backup |
-| `python -m app.cli nightly` | Back up every shop. Run it every night with cron |
+| `python -m app.cli nightly` | Do the night work now: back up every shop |
 | `python -m app.cli restore FILE` | Return one shop to a backup |
+
+## Administrator page
+
+The administrator gives invite codes, writes down subscription payments and resets the PIN of an
+owner who forgot it (`/api/admin/...`). The administrator does not see customers or sales.
+A shop without a paid-until date is free. After the paid period there are 5 extra days, then the
+shop can only read its data. Nothing is deleted.
 
 ## Backups
 
@@ -53,4 +62,4 @@ over.
 - Shop data is never deleted from the database. It is marked with `is_deleted` and `deleted_at`.
 - Every request sees only the shop of the logged-in user.
 - Secrets live only in `.env`, which is never committed.
-- More rules: `docs/MOCKUP_RULES.md`.
+- More rules: `docs/MOCKUP_RULES.md`. What is left to do: `docs/TODO.md`.

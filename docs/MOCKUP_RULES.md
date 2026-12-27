@@ -88,7 +88,7 @@ This file tells the backend what to calculate. Money is in whole so'm. Quantity 
 
 ## 10. What the backend does while questions are open
 
-- Goods returned to a supplier: not built yet.
+- Goods sent back to a supplier lower the debt by their price. Money given back at once can be written too.
 - The loss warning is shown to sellers too, but without the cost number.
 - Money taken home is a separate line. It lowers expected cash, not profit.
 - One branch can have several trade types.
