@@ -71,7 +71,16 @@ A separate Python service, so that a Telegram problem never stops sales.
 
 ### I. Android app
 
-- [ ] Lynx (ReactLynx) with the shared `frontend/src/core/`. Test it in the Android emulator on this computer.
+Lynx (ReactLynx) with the shared `frontend/src/core/`. The website must keep working after every change in `core/`.
+
+- [ ] Give the core a platform for Lynx, as `frontend/src/platform/web.js` does for the browser: `apiUrl`, `fetch`,
+      `storage` (load, saveRows, putActions, removeActions, setValue), `randomBytes`, `deviceName`, `onWake`.
+      Lynx has no IndexedDB, so the storage needs a small native module (for example SQLite in Kotlin).
+- [ ] An Android project (Kotlin, Gradle) that opens the Lynx bundle, with the icon and colours of the website.
+- [ ] Screens in this order: login and PIN lock, home, customers, writing a debt, payment, sale, goods, more.
+      Lynx has its own elements (`view`, `text`, `image`, `scroll-view`, `input`), so screens are written again, but the
+      texts, rules, basket and messages come from `core/`.
+- [ ] Try everything in the emulator, also in airplane mode, against the API on this computer (`http://10.0.2.2:8000`).
 
 ### J. Last check
 
