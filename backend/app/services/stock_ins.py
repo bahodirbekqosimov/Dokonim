@@ -61,13 +61,15 @@ def _update_totals(stock_in: StockIn) -> None:
 def _set_payment(ctx: Context, stock_in: StockIn, data: StockInIn | StockInPricesIn) -> None:
     """Write supplier and payment. Only the owner may write what was paid."""
     if data.supplier_id:
+        if stock_in.supplier_id and data.supplier_id != stock_in.supplier_id:
+            ctx.require_owner()
         ctx.get(Supplier, data.supplier_id, with_deleted=ctx.offline)
         stock_in.supplier_id = data.supplier_id
     if data.paid is not None and data.paid != (stock_in.paid or 0):
         ctx.require_owner()
-        if data.paid > stock_in.total:
-            raise AppError(400, "paid_more_than_total")
         stock_in.paid = data.paid
+    if (stock_in.paid or 0) > stock_in.total:
+        raise AppError(400, "paid_more_than_total")
     if data.method:
         stock_in.method = data.method
 
@@ -110,9 +112,11 @@ def _fill_sales(ctx: Context, item: Item, since) -> None:
 
 
 def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> dict:
-    """The owner fills in or corrects the prices of a delivery."""
+    """The owner (or a seller allowed to see cost) fills in or corrects delivery prices."""
     ctx.require_cost_access()
     stock_in = ctx.get(StockIn, stock_in_id)
+    if not ctx.user.is_owner and (stock_in.paid or 0) > 0:
+        raise AppError(403, "owner_only")
     check_newer(stock_in, data)
     lines = {line.id: line for line in stock_in.lines}
     old_costs, items = {}, []
@@ -125,12 +129,16 @@ def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> d
         items.append(item)
         base_qty = line.qty * line.unit_size
         was_unknown = item.cost is None
-        old_unit_cost = line.unit_cost
+        old_unit_cost, old_total = line.unit_cost, line.total
         line.price, line.total = new.price, whole(line.qty * new.price)
         if line.total:
             line.unit_cost = Decimal(line.total) / base_qty
             item.cost = _corrected_cost(item, base_qty, old_unit_cost, line.unit_cost,
                                         stock_in.sign > 0)
+        elif old_total:
+            # Changing a priced delivery to free (0) takes its old cost effect back.
+            change_cost(item, base_qty, old_unit_cost, comes_in=stock_in.sign < 0)
+            line.unit_cost = item.cost
         if was_unknown and item.cost is not None and stock_in.sign > 0:
             _fill_sales(ctx, item, stock_in.happened_at)
     _update_totals(stock_in)
@@ -158,6 +166,9 @@ def cancel_stock_in(ctx: Context, stock_in_id: uuid.UUID) -> None:
     """Cancel a delivery made by mistake: stock and average cost go back."""
     stock_in = ctx.get(StockIn, stock_in_id)
     require_undo_right(ctx, stock_in)
+    # Once the owner priced or paid a delivery, a seller may no longer cancel it.
+    if not ctx.user.is_owner and ((stock_in.paid or 0) > 0 or stock_in.updated_by != ctx.user.id):
+        raise AppError(403, "owner_only")
     for line in stock_in.lines:
         item = ctx.get(Item, line.item_id, with_deleted=True)
         if line.total:

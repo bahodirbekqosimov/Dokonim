@@ -226,3 +226,24 @@ def test_stock_equals_its_moves(shop, sugar):
     with engine.connect() as conn:
         total = conn.scalar(text("SELECT sum(qty) FROM stock_moves WHERE NOT is_deleted"))
     assert float(total) == item_of(shop, sugar)["stock"] == 12
+
+
+def test_partial_return_cost_adds_up_exactly(shop):
+    bread = shop.post("/items", branch_id=shop.branch, name="Non", price=1000,
+                      opening_stock=10, opening_cost=333.3333)["id"]
+    sale = sell(shop, bread, 3, 1000)
+    sold_cost = sale["lines"][0]["cost_total"]
+    costs = [shop.post("/returns", sale_id=sale["id"], cash_back=1000,
+                       lines=[{"sale_line_id": sale["lines"][0]["id"], "qty": 1}]
+                       )["lines"][0]["cost_total"] for _ in range(3)]
+    assert sold_cost == 1000 and sum(costs) == sold_cost
+
+
+def test_delivery_price_changed_to_zero_reverts_cost(shop):
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy", price=1500,
+                    opening_stock=5, opening_cost=500)["id"]
+    got = receive(shop, tea, 5, 1000)["stock_in"]
+    assert item_of(shop, tea)["cost"] == 750
+    shop.put(f"/stock-ins/{got['id']}/prices",
+             prices=[{"line_id": got["lines"][0]["id"], "price": 0}])
+    assert item_of(shop, tea)["cost"] == 500

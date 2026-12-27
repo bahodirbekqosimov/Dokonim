@@ -176,3 +176,25 @@ def test_backup_keeps_everything(busy):
         restore_shop(db, folder / f"{today()}.json.gz.enc")
     assert report(busy) == before
     assert busy.get("/suppliers")[0]["debt"] == 150000
+
+
+def test_delivery_price_and_cancel_protection(shop, base):
+    seller = add_seller(shop)
+    trusted = add_seller(shop, "951112233", can_see_cost=True)
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]
+    got = seller.post("/stock-ins", branch_id=shop.branch,
+                      lines=[{"item_id": tea, "qty": 10}])["stock_in"]
+    shop.put(f"/stock-ins/{got['id']}/prices", supplier_id=base, paid=10000,
+             prices=[{"line_id": got["lines"][0]["id"], "price": 1000}])
+    # Lowering the price below what was already paid is refused.
+    assert shop.put(f"/stock-ins/{got['id']}/prices", expect=400,
+                    prices=[{"line_id": got["lines"][0]["id"], "price": 500}]
+                    )["error"] == "paid_more_than_total"
+    # Reducing paid at the same time works.
+    shop.put(f"/stock-ins/{got['id']}/prices", paid=5000,
+             prices=[{"line_id": got["lines"][0]["id"], "price": 500}])
+    assert shop.get("/suppliers")[0]["debt"] == 0
+    # Once the owner priced or paid it, a seller cannot cancel or re-price it.
+    seller.delete(f"/stock-ins/{got['id']}", expect=403)
+    trusted.put(f"/stock-ins/{got['id']}/prices", expect=403,
+                prices=[{"line_id": got["lines"][0]["id"], "price": 100}])

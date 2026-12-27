@@ -2,7 +2,7 @@
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from app.core.clock import safe_time
 from app.core.errors import AppError
@@ -16,25 +16,33 @@ from app.services.records import new_row, require_undo_right
 from app.services.stock import move_stock, undo_moves
 
 
-def _returned_before(ctx: Context, line_id: uuid.UUID) -> tuple[Decimal, int]:
-    """Quantity and sum of a sale line that already came back."""
-    qty, total = ctx.db.execute(
+def _returned_before(ctx: Context, line_id: uuid.UUID) -> tuple[Decimal, int, Decimal, int]:
+    """Already returned qty and sum, plus the qty and cost that went back to stock."""
+    qty, total, stock_qty, stock_cost = ctx.db.execute(
         select(func.coalesce(func.sum(ReturnLine.qty), 0),
-               func.coalesce(func.sum(ReturnLine.total), 0))
+               func.coalesce(func.sum(ReturnLine.total), 0),
+               func.coalesce(func.sum(case((ReturnLine.to_stock.is_(True), ReturnLine.qty),
+                                           else_=0)), 0),
+               func.coalesce(func.sum(case((ReturnLine.to_stock.is_(True),
+                                            func.coalesce(ReturnLine.cost_total, 0)),
+                                           else_=0)), 0))
         .join(Return, Return.id == ReturnLine.return_id)
         .where(ReturnLine.sale_line_id == line_id, ReturnLine.account_id == ctx.account_id,
                Return.is_deleted.is_(False))).one()
-    return Decimal(qty), int(total)
+    return Decimal(qty), int(total), Decimal(stock_qty), int(stock_cost)
 
 
 def _return_values(ctx: Context, line: SaleLine, qty: Decimal, to_stock: bool) -> dict:
     """Sum and cost of the returned part. All parts together give exactly the sold sum."""
-    old_qty, old_total = _returned_before(ctx, line.id)
+    old_qty, old_total, stock_qty, stock_cost = _returned_before(ctx, line.id)
     if old_qty + qty > line.qty:
         raise AppError(409, "more_than_sold", name=line.name, left=float(line.qty - old_qty))
     cost = None
     if line.cost_total is not None:
-        cost = whole(line.cost_total * qty / line.qty) if to_stock else 0
+        if to_stock:
+            cost = whole(line.cost_total * (stock_qty + qty) / line.qty) - stock_cost
+        else:
+            cost = 0
     return {"sale_line_id": line.id, "qty": qty, "to_stock": to_stock, "cost_total": cost,
             "total": whole(line.total * (old_qty + qty) / line.qty) - old_total}
 
