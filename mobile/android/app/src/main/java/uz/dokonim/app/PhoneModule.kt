@@ -87,6 +87,10 @@ class PhoneModule(context: Context, activity: Any) : LynxModule(context, activit
         WindowCompat.getInsetsController(window.window, window.window.decorView).isAppearanceLightStatusBars = isDark
     }
 
+    /** Large text for people who see badly. */
+    @LynxMethod
+    fun useBigText(isBig: Boolean) = window.runOnUiThread { window.useBigText(isBig) }
+
     /** Hides the app, as the phone's Home button does. */
     @LynxMethod
     fun leave() {

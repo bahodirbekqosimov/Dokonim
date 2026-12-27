@@ -5,6 +5,7 @@ import { categoriesOf, listItems, sizesOf } from 'core/data/goods.js';
 import { nowIso } from 'core/dates.js';
 import { quantity, readNumber } from 'core/texts/format.js';
 import { mark } from 'core/texts/translate.js';
+import { uniqueNames } from 'core/texts/search.js';
 import { useShop } from '../../ui/context.jsx';
 import { Field, MoneyField, QuantityField, Select, Toggle } from '../../ui/fields.jsx';
 import { useForm } from '../../ui/form.js';
@@ -44,8 +45,8 @@ export function ItemForm({ id, name = '' }) {
   const oldSizes = id ? sizesOf(items, id) : [];
   const units = unitChoices(branch, item?.unit);
   const { values, set, change, error, isBusy, submit } = useForm(startValues(item, oldSizes, name, units));
-  const categories = [...new Set([...categoriesOf(items), ...tradeTypes
-    .filter((type) => branch.trade_types.includes(type.key)).flatMap((type) => type.categories.map(t))])];
+  const categories = uniqueNames([...categoriesOf(items), ...tradeTypes
+    .filter((type) => branch.trade_types.includes(type.key)).flatMap((type) => type.categories.map(t))]);
   const hasSizes = values.sizes.length > 0;
 
   const check = () => {

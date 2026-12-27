@@ -58,6 +58,7 @@ function Menu({ current }) {
 
 /**
  * Puts a page between the top bar and the menu. `bar` stands above the menu and does not scroll.
+ * Both are hidden while somebody types, so more of the page is seen above the keyboard.
  * Every page has its own `pageKey`, so a new page always starts from its top.
  */
 export function Frame({ current, pageKey, bar, children }) {
@@ -69,8 +70,7 @@ export function Frame({ current, pageKey, bar, children }) {
         {children}
         <view className="page-end" />
       </scroll-view>
-      {bar}
-      <Menu current={current} />
+      {!lynx.__globalProps.hasKeyboard && <>{bar}<Menu current={current} /></>}
     </view>
   );
 }

@@ -22,6 +22,8 @@ import com.lynx.xelement.input.LynxUITextArea
 import com.lynx.xelement.input.LynxUITextAreaShadowNode
 import com.lynx.xelement.svg.BehaviorGenerator
 
+private const val BIG_TEXT = "big_text"
+
 /** The only window of the app. It shows the pages written in JavaScript and tells them what happens to the phone. */
 class MainActivity : ComponentActivity() {
     private lateinit var page: LynxView
@@ -42,7 +44,7 @@ class MainActivity : ComponentActivity() {
         setContentView(frame)
         facts += mapOf("apiUrl" to BuildConfig.API_URL, "siteUrl" to BuildConfig.SITE_URL,
             "deviceName" to "${Build.MANUFACTURER} ${Build.MODEL}",
-            "isDark" to isDark(resources.configuration), "top" to 0, "bottom" to 0)
+            "isDark" to isDark(resources.configuration), "top" to 0, "bottom" to 0, "hasKeyboard" to false)
         page.setGlobalProps(facts)
         followBars(frame)
         page.renderTemplateUrl("main.lynx.bundle", "")
@@ -78,6 +80,7 @@ class MainActivity : ComponentActivity() {
     private fun createPage(): LynxView {
         val builder = LynxViewBuilder()
         builder.setTemplateProvider(BundleLoader(this))
+        builder.setDensity(pageDensity())
         builder.registerModule("Phone", PhoneModule::class.java, this)
         builder.addBehaviors(BehaviorGenerator.getBehaviors()) // <svg>
         builder.addBehavior(object : Behavior("input") {
@@ -100,11 +103,23 @@ class MainActivity : ComponentActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(frame) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            val density = resources.displayMetrics.density
+            val density = pageDensity()
             frame.setPadding(bars.left, 0, bars.right, keyboard)
-            update("top" to bars.top / density, "bottom" to if (keyboard > 0) 0f else bars.bottom / density)
+            update("top" to bars.top / density, "bottom" to bars.bottom / density, "hasKeyboard" to (keyboard > 0))
             WindowInsetsCompat.CONSUMED
         }
+    }
+
+    /** Real pixels in one point of the page. With large text everything on the page is 15% bigger. */
+    private fun pageDensity() = resources.displayMetrics.density * if (hasBigText()) 1.15f else 1f
+
+    private fun hasBigText() = getPreferences(MODE_PRIVATE).getBoolean(BIG_TEXT, false)
+
+    /** Turns the large text on or off. The page is opened again if the choice has changed. */
+    fun useBigText(isBig: Boolean) {
+        if (isBig == hasBigText()) return
+        getPreferences(MODE_PRIVATE).edit().putBoolean(BIG_TEXT, isBig).commit()
+        recreate()
     }
 
     /** Changes some facts and draws the page again with them. */

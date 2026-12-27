@@ -121,7 +121,7 @@ export function Empty({ title, children }) {
 export function Kpi({ label, value, tone = '', note }) {
   return (
     <view className={`kpi ${tone}`}>
-      <text>{label}</text><text className="b">{value}</text>{note && <text className="small">{note}</text>}
+      <text>{label}</text><text className="b" text-maxline="1">{value}</text>{note && <text className="small">{note}</text>}
     </view>
   );
 }

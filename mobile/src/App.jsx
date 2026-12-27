@@ -32,11 +32,12 @@ function OpenCards() {
 /** The whole app. Its colours are dark or light; "auto" follows the phone's own setting. */
 export function App() {
   const { state } = useShop();
-  const { theme } = state.look;
+  const { theme, isBig } = state.look;
   const isDark = theme === 'auto' ? lynx.__globalProps.isDark : theme === 'dark';
   // Language and login are white pages; everything else has a green top.
   const isWhite = (!state.language || !state.session) && !isDark;
   useEffect(() => { NativeModules.Phone.useDarkSigns(isWhite); }, [isWhite]);
+  useEffect(() => { NativeModules.Phone.useBigText(isBig); }, [isBig]);
   let screen = <OpenCards />;
   if (!state.language) screen = <LanguageScreen />;
   else if (!state.session) screen = <LoginScreen />;
