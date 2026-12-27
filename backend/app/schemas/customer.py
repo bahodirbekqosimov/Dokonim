@@ -102,7 +102,7 @@ class StatementRow(Output):
 
 
 class StatementOut(Output):
-    """For the customer. The rating must never be added here."""
+    """For the customer. The rating and the shop's own notes must never be added here."""
 
     customer_name: str
     customer_phone: str

@@ -85,11 +85,12 @@ def test_reminders_and_summary(shop, ali):
 
 def test_statement(shop, ali):
     lend(shop, ali, 10000, happened_at=ago(2))
-    pay(shop, ali, 4000, happened_at=ago(1))
+    pay(shop, ali, 4000, happened_at=ago(1), note="Always late")
     answer = shop.get(f"/customers/{ali}/statement")
     assert [(r["kind"], r["amount"], r["balance"]) for r in answer["rows"]] == [
         ("sale", 10000, 10000), ("payment", -4000, 6000)]
-    assert "rating" not in answer
+    # The customer never sees the rating or what the shop wrote for itself.
+    assert "rating" not in answer and "Always late" not in str(answer)
 
 
 def test_plan(shop, ali):

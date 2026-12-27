@@ -126,22 +126,29 @@ def customer_card(ctx: Context, customer_id: uuid.UUID) -> dict:
     return {**row, "branches": [_branch_card(b, d) for b, d in money.branches.items()]}
 
 
+def _credit_records(ctx: Context, customer_id: uuid.UUID) -> list[dict]:
+    """Credit sales, payments and returns of a customer, oldest first."""
+    sales = ctx.db.scalars(ctx.query(Sale).where(Sale.customer_id == customer_id,
+                                                 Sale.credit > 0))
+    payments = ctx.db.scalars(ctx.query(Payment).where(Payment.customer_id == customer_id))
+    returns = ctx.db.scalars(ctx.query(Return).where(Return.customer_id == customer_id,
+                                                     Return.off_debt > 0))
+    found = [(sale, "sale", sale.credit, ", ".join(line.name for line in sale.lines))
+             for sale in sales]
+    # Notes are written for the shop itself, so the customer never gets them.
+    found += [(payment, "payment", -payment.amount, "") for payment in payments]
+    found += [(returned, "return", -returned.off_debt, "") for returned in returns]
+    rows = [{"id": record.id, "happened_at": record.happened_at, "branch_id": record.branch_id,
+             "kind": kind, "amount": amount, "details": details}
+            for record, kind, amount, details in found]
+    # At the same moment the sale comes before the payment.
+    return sorted(rows, key=lambda row: (row["happened_at"], row["amount"] < 0))
+
+
 def statement(ctx: Context, customer_id: uuid.UUID) -> dict:
-    """All credit records of a customer with the balance after each one."""
+    """All credit records of a customer with the balance after each one, to share with them."""
     customer = ctx.get(Customer, customer_id, with_deleted=True)
-    rows = [{"id": s.id, "happened_at": s.happened_at, "kind": "sale", "branch_id": s.branch_id,
-             "details": ", ".join(line.name for line in s.lines), "amount": s.credit}
-            for s in ctx.db.scalars(ctx.query(Sale).where(
-                Sale.customer_id == customer_id, Sale.credit > 0))]
-    rows += [{"id": p.id, "happened_at": p.happened_at, "kind": "payment",
-              "branch_id": p.branch_id, "details": p.note, "amount": -p.amount}
-             for p in ctx.db.scalars(ctx.query(Payment).where(
-                 Payment.customer_id == customer_id))]
-    rows += [{"id": r.id, "happened_at": r.happened_at, "kind": "return",
-              "branch_id": r.branch_id, "details": r.note, "amount": -r.off_debt}
-             for r in ctx.db.scalars(ctx.query(Return).where(
-                 Return.customer_id == customer_id, Return.off_debt > 0))]
-    rows.sort(key=lambda r: (r["happened_at"], r["amount"] < 0))
+    rows = _credit_records(ctx, customer_id)
     balance = 0
     for row in rows:
         balance += row["amount"]
