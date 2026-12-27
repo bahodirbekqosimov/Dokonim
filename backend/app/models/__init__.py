@@ -1,0 +1,22 @@
+"""All tables. Importing this package registers them for Alembic."""
+from sqlalchemy import CheckConstraint, Index
+
+from app.models.base import Base, ShopRow, SyncRow
+from app.models.shop import Account, Branch, ShopSettings
+from app.models.user import Invite, LoginSession, User
+
+__all__ = ["Base", "ShopRow", "SyncRow", "Account", "Branch", "ShopSettings",
+           "User", "LoginSession", "Invite"]
+
+
+def add_common_rules() -> None:
+    """Add the rules shared by all shop tables, so no model can forget them."""
+    for table in Base.metadata.tables.values():
+        if "is_deleted" in table.c:
+            table.append_constraint(CheckConstraint(
+                "is_deleted = (deleted_at IS NOT NULL)", name="deleted_time"))
+        if "rev" in table.c and "account_id" in table.c:
+            Index(f"ix_{table.name}_account_rev", table.c.account_id, table.c.rev)
+
+
+add_common_rules()

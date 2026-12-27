@@ -1,0 +1,140 @@
+"""Signup, login, PIN lock, roles and soft delete."""
+import logging
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+
+from tests.helpers import add_seller, log_in, open_shop
+
+
+def try_login(client, phone, pin):
+    return client.post("/api/auth/login", json={"phone": phone, "pin": pin})
+
+
+def test_health(client):
+    assert client.get("/api/health").json() == {"ok": True}
+
+
+def test_signup_needs_unused_invite(client):
+    from app.cli import create_invite
+    code = create_invite("x")
+    body = {"invite": "WRONG", "shop_name": "Shop", "owner_name": "Ali", "phone": "901112233",
+            "pin": "1111"}
+    assert client.post("/api/auth/signup", json=body).json()["error"] == "bad_invite"
+    assert client.post("/api/auth/signup", json={**body, "invite": code}).status_code == 201
+    again = {**body, "invite": code, "phone": "901112244"}
+    assert client.post("/api/auth/signup", json=again).json()["error"] == "bad_invite"
+
+
+def test_phone_is_unique(client, shop):
+    from app.cli import create_invite
+    answer = client.post("/api/auth/signup", json={
+        "invite": create_invite("x"), "shop_name": "Other", "owner_name": "Vali",
+        "phone": "+998 90 111 22 33", "pin": "1111"})
+    assert answer.json()["error"] == "phone_taken"
+
+
+def test_pin_lock(client, shop):
+    for left in (4, 3, 2, 1):
+        assert try_login(client, "901112233", "0000").json()["tries_left"] == left
+    locked = try_login(client, "901112233", "0000")
+    assert (locked.status_code, locked.json()["wait_minutes"]) == (429, 15)
+    # The right PIN does not work during the lock either.
+    assert try_login(client, "901112233", "4321").status_code == 429
+
+
+def test_second_lock_is_longer(client, shop):
+    from app.core.cache import cache
+    for _ in range(5):
+        try_login(client, "901112233", "0000")
+    cache.delete("lock:phone:998901112233")
+    for _ in range(5):
+        answer = try_login(client, "901112233", "0000")
+    assert answer.json()["wait_minutes"] == 30
+
+
+def test_unknown_phone_gives_same_answer(client, shop):
+    unknown = try_login(client, "909999999", "0000")
+    wrong = try_login(client, "901112233", "0000")
+    assert (unknown.status_code, unknown.json()) == (wrong.status_code, wrong.json())
+
+
+def test_refresh_and_logout(client, shop):
+    token = shop.tokens["refresh_token"]
+    new = client.post("/api/auth/refresh", json={"refresh_token": token})
+    shop.tokens["access_token"] = new.json()["access_token"]
+    shop.post("/auth/logout")
+    shop.get("/me", expect=401)
+    assert client.post("/api/auth/refresh", json={"refresh_token": token}).status_code == 401
+
+
+def test_wrong_tokens(client, shop):
+    assert client.get("/api/me").status_code == 401
+    bad = shop.tokens["refresh_token"][:-3] + "abc"
+    assert client.post("/api/auth/refresh", json={"refresh_token": bad}).status_code == 401
+
+
+def test_seller_rights(client, shop):
+    seller = add_seller(shop)
+    seller.get("/me")
+    seller.get("/staff", expect=403)
+    seller.post("/staff", expect=403, name="Other", phone="951111111", pin="1111")
+    seller.patch("/settings", expect=403, limit_blocks=True)
+    seller.post("/branches", expect=403, name="New branch")
+
+
+def test_deleted_seller_is_logged_out_at_once(client, shop):
+    seller = add_seller(shop)
+    shop.delete(f"/staff/{seller.user['id']}")
+    seller.get("/me", expect=401)
+    assert try_login(client, "957778899", "2222").status_code == 401
+    # The same number can be used for a new seller, who gets a new id.
+    assert add_seller(shop).user["id"] != seller.user["id"]
+
+
+def test_shops_are_separate(client, shop):
+    other = open_shop(client, "934445566")
+    seller = add_seller(shop)
+    other.delete(f"/staff/{seller.user['id']}", expect=404)
+    other.put(f"/branches/{shop.branch}", expect=404, name="Stolen")
+
+
+def test_change_pin_logs_out_other_phones(client, shop):
+    second = log_in(client, "901112233", "4321")
+    shop.post("/auth/pin", expect=403, old_pin="0000", new_pin="5555")
+    shop.post("/auth/pin", old_pin="4321", new_pin="5555")
+    second.get("/me", expect=401)
+    shop.get("/me")
+    log_in(client, "901112233", "5555")
+
+
+def test_admin_pin_reset(client, shop):
+    from app.cli import reset_pin
+    reset_pin("901112233", "7777")
+    shop.get("/me", expect=401)
+    log_in(client, "901112233", "7777")
+
+
+def test_branches_and_settings(client, shop):
+    first = shop.branch
+    shop.delete(f"/branches/{first}", expect=400)
+    shop.post("/branches", name="Second", trade_types=["oziq", "qurilish"])
+    shop.delete(f"/branches/{first}")
+    assert [b["name"] for b in shop.get("/me")["branches"]] == ["Second"]
+    assert shop.patch("/settings", reminder_days=10)["reminder_days"] == 10
+
+
+def test_database_refuses_real_delete(client, shop):
+    from app.core.db import engine
+    with pytest.raises(DBAPIError), engine.begin() as conn:
+        conn.execute(text("DELETE FROM branches"))
+
+
+def test_pin_never_reaches_answers_or_logs(client, shop, caplog):
+    with caplog.at_level(logging.DEBUG):
+        answer = client.post("/api/auth/login", json={"phone": "901112233", "pin": "98765"})
+        try_login(client, "901112233", "9876")
+    assert answer.status_code == 422 and "98765" not in answer.text
+    assert "9876" not in caplog.text and "901112233" not in caplog.text
+    assert "pin_hash" not in str(shop.get("/staff"))

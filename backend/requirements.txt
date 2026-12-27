@@ -1,0 +1,15 @@
+# Web API
+fastapi
+uvicorn[standard]
+pydantic
+# Database
+sqlalchemy
+alembic
+psycopg[binary]
+redis
+# Settings and security
+environs
+pyjwt
+cryptography
+# Excel reports
+openpyxl

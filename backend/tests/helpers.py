@@ -1,0 +1,63 @@
+"""Small helpers that keep the tests short."""
+
+
+class Phone:
+    """A logged-in phone. Sends requests with its own token."""
+
+    def __init__(self, client, tokens: dict):
+        self.client = client
+        self.tokens = tokens
+        self.user = tokens["user"]
+
+    def call(self, method: str, path: str, expect: int | None = None, **kwargs):
+        """Send a request, check the status and return the JSON answer."""
+        headers = {"Authorization": "Bearer " + self.tokens["access_token"]}
+        answer = self.client.request(method, "/api" + path, headers=headers, **kwargs)
+        wanted = expect or (200, 201, 204)
+        ok = answer.status_code in (wanted if isinstance(wanted, tuple) else (wanted,))
+        assert ok, f"{method} {path}: {answer.status_code} {answer.text[:500]}"
+        is_json = "json" in answer.headers.get("content-type", "")
+        return answer.json() if is_json and answer.content else answer
+
+    def get(self, path, expect=None, **params):
+        return self.call("GET", path, expect, params=params)
+
+    def post(self, path, expect=None, **data):
+        return self.call("POST", path, expect, json=data)
+
+    def put(self, path, expect=None, **data):
+        return self.call("PUT", path, expect, json=data)
+
+    def patch(self, path, expect=None, **data):
+        return self.call("PATCH", path, expect, json=data)
+
+    def delete(self, path, expect=None):
+        return self.call("DELETE", path, expect)
+
+    @property
+    def branch(self) -> str:
+        """Id of the first branch."""
+        return self.get("/me")["branches"][0]["id"]
+
+
+def open_shop(client, phone: str, pin: str = "4321") -> Phone:
+    """Create an invite, open a shop and return the owner's phone."""
+    from app.cli import create_invite
+    answer = client.post("/api/auth/signup", json={
+        "invite": create_invite("test"), "shop_name": "Test shop", "owner_name": "Owner",
+        "phone": phone, "pin": pin})
+    assert answer.status_code == 201, answer.text
+    return Phone(client, answer.json())
+
+
+def log_in(client, phone: str, pin: str) -> Phone:
+    """Log in on one more phone."""
+    answer = client.post("/api/auth/login", json={"phone": phone, "pin": pin})
+    assert answer.status_code == 200, answer.text
+    return Phone(client, answer.json())
+
+
+def add_seller(owner: Phone, phone: str = "957778899", **rights) -> Phone:
+    """Add a seller and log in as them."""
+    owner.post("/staff", name="Seller", phone=phone, pin="2222", **rights)
+    return log_in(owner.client, phone, "2222")
