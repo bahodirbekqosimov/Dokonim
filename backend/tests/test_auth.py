@@ -14,6 +14,9 @@ def try_login(client, phone, pin):
 
 def test_health(client):
     assert client.get("/api/health").json() == {"ok": True}
+    docs = client.get("/docs")
+    assert docs.status_code == 200 and "/api/docs-assets/swagger-ui-bundle.js" in docs.text
+    assert client.get("/api/docs-assets/swagger-ui.css").status_code == 200
 
 
 def test_signup_needs_unused_invite(client):
