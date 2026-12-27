@@ -2,6 +2,8 @@
 from sqlalchemy import CheckConstraint, Index
 
 from app.models.base import Base, ShopRow, SyncRow
+from app.models.admin import Admin, ShopPayment
+from app.models.basket import Basket
 from app.models.customer import Customer, CustomerGroup
 from app.models.money import CashCategory, CashRecord, Supplier, SupplierPayment
 from app.models.sale import Payment, Plan, Sale, SaleLine
@@ -15,7 +17,8 @@ __all__ = ["Base", "ShopRow", "SyncRow", "Account", "Branch", "ShopSettings",
            "User", "LoginSession", "Invite", "Customer", "CustomerGroup", "Sale", "SaleLine",
            "Plan", "Payment", "SyncReject", "Item", "StockMove", "StockIn",
            "StockInLine", "Return", "ReturnLine", "SaleHistory", "Supplier",
-           "SupplierPayment", "CashCategory", "CashRecord"]
+           "SupplierPayment", "CashCategory", "CashRecord", "Basket", "Admin",
+           "ShopPayment"]
 
 
 def add_common_rules() -> None:

@@ -5,7 +5,8 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer,
+                      StringConstraints)
 
 
 def clean_phone(value: str) -> str:
@@ -30,7 +31,9 @@ OptionalPhone = Annotated[str, Field(max_length=40), AfterValidator(clean_option
 Pin = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}$")]
 Money = Annotated[int, Field(ge=0, le=MAX_MONEY)]
 PositiveMoney = Annotated[int, Field(gt=0, le=MAX_MONEY)]
-Quantity = Annotated[Decimal, Field(gt=0, le=10_000_000, max_digits=11, decimal_places=3)]
+# Written to JSON as a number: phones calculate with it.
+Quantity = Annotated[Decimal, Field(gt=0, le=10_000_000, max_digits=11, decimal_places=3),
+                     PlainSerializer(float, return_type=float, when_used="json")]
 
 
 class Input(BaseModel):

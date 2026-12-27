@@ -32,12 +32,13 @@ def _ledger(ctx: Context, supplier_id: uuid.UUID | None = None) -> dict[uuid.UUI
             query = query.where(model.supplier_id == supplier_id)
         for row in ctx.db.scalars(query):
             is_delivery = model is StockIn
+            sign = row.sign if is_delivery else 1
             ledger.setdefault(row.supplier_id, []).append({
                 "id": row.id, "happened_at": row.happened_at,
-                "kind": "delivery" if is_delivery else "payment",
+                "kind": "payment" if not is_delivery else "delivery" if sign > 0 else "return",
                 "number": row.number if is_delivery else None,
-                "total": row.total if is_delivery else 0,
-                "paid": row.paid if is_delivery else row.amount,
+                "total": sign * row.total if is_delivery else 0,
+                "paid": sign * row.paid if is_delivery else row.amount,
                 "needs_price": is_delivery and row.needs_price})
     for rows in ledger.values():
         rows.sort(key=lambda row: row["happened_at"])

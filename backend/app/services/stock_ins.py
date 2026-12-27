@@ -1,4 +1,4 @@
-"""Deliveries: goods arrive, the average cost changes, the owner fills in missing prices."""
+"""Goods from and to suppliers: stock, average cost, missing prices."""
 import uuid
 from decimal import Decimal
 
@@ -8,11 +8,11 @@ from app.core.clock import safe_time
 from app.core.errors import AppError
 from app.core.logs import audit
 from app.models import Branch, Item, Sale, SaleLine, StockIn, StockInLine, Supplier
-from app.rules.money import average_cost, suggested_price, whole
+from app.rules.money import average_cost, cost_without, suggested_price, whole
 from app.schemas.stock import StockInIn, StockInLineIn, StockInPricesIn
 from app.services.context import Context
 from app.services.records import check_newer, new_row, require_undo_right
-from app.services.stock import (add_cost, check_unit, get_item, move_stock, remove_cost,
+from app.services.stock import (change_cost, check_unit, get_item, move_stock, remove_cost,
                                 undo_moves)
 
 
@@ -28,9 +28,11 @@ def _add_line(ctx: Context, stock_in: StockIn, line: StockInLineIn, position: in
     new_row(ctx, StockInLine, line, stock_in_id=stock_in.id, item_id=item.id, position=position,
             name=item.name, unit=line.unit or item.unit, qty=line.qty, unit_size=line.unit_size,
             price=line.price, total=total, unit_cost=unit_cost)
+    arrives = stock_in.sign > 0
     if total:
-        add_cost(item, base_qty, unit_cost)
-    move_stock(ctx, item, base_qty, "delivery", stock_in.id, stock_in.happened_at)
+        change_cost(item, base_qty, unit_cost, comes_in=arrives)
+    move_stock(ctx, item, base_qty * stock_in.sign, "delivery" if arrives else "to_supplier",
+               stock_in.id, stock_in.happened_at)
     return item
 
 
@@ -71,13 +73,13 @@ def _set_payment(ctx: Context, stock_in: StockIn, data: StockInIn | StockInPrice
 
 
 def add_stock_in(ctx: Context, data: StockInIn) -> dict:
-    """Receive goods. People who may not see cost cannot send prices."""
+    """Receive goods or send them back. People who may not see cost cannot send prices."""
     if any(line.price is not None for line in data.lines):
         ctx.require_cost_access()
     ctx.get(Branch, data.branch_id, with_deleted=ctx.offline)
     account = ctx.db.info["account"]
     account.last_stock_in_number += 1
-    stock_in = new_row(ctx, StockIn, data, number=account.last_stock_in_number,
+    stock_in = new_row(ctx, StockIn, data, number=account.last_stock_in_number, kind=data.kind,
                        branch_id=data.branch_id, happened_at=safe_time(data.happened_at),
                        note=data.note)
     ctx.db.flush()
@@ -90,7 +92,8 @@ def add_stock_in(ctx: Context, data: StockInIn) -> dict:
     _update_totals(stock_in)
     _set_payment(ctx, stock_in, data)
     audit("stock_in.add", ctx.user, stock_in.id, offline=ctx.offline)
-    return {"stock_in": stock_in, "new_prices": _price_ideas(ctx, items, old_costs)}
+    ideas = _price_ideas(ctx, items, old_costs) if stock_in.sign > 0 else []
+    return {"stock_in": stock_in, "new_prices": ideas}
 
 
 def _fill_sales(ctx: Context, item: Item, since) -> None:
@@ -122,13 +125,13 @@ def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> d
         items.append(item)
         base_qty = line.qty * line.unit_size
         was_unknown = item.cost is None
-        remove_cost(item, base_qty, line.unit_cost)
+        old_unit_cost = line.unit_cost
         line.price, line.total = new.price, whole(line.qty * new.price)
         if line.total:
             line.unit_cost = Decimal(line.total) / base_qty
-            # The goods are already in stock, so count them as arriving again.
-            item.cost = _cost_with(item, base_qty, line.unit_cost)
-        if was_unknown and item.cost is not None:
+            item.cost = _corrected_cost(item, base_qty, old_unit_cost, line.unit_cost,
+                                        stock_in.sign > 0)
+        if was_unknown and item.cost is not None and stock_in.sign > 0:
             _fill_sales(ctx, item, stock_in.happened_at)
     _update_totals(stock_in)
     _set_payment(ctx, stock_in, data)
@@ -136,9 +139,19 @@ def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> d
     return {"stock_in": stock_in, "new_prices": _price_ideas(ctx, items, old_costs)}
 
 
-def _cost_with(item: Item, qty: Decimal, unit_cost: Decimal) -> Decimal:
-    """Average cost when `qty` of the current stock has this cost."""
-    return average_cost(item.stock - qty, item.cost, qty, unit_cost)
+def _corrected_cost(item: Item, qty: Decimal, old: Decimal | None, new: Decimal,
+                    arrived: bool) -> Decimal | None:
+    """Average cost after the price of an earlier delivery or return is corrected.
+
+    The old effect is taken out first, then the goods are counted again with the new price.
+    """
+    if arrived:
+        remove_cost(item, qty, old)
+        return average_cost(item.stock - qty, item.cost, qty, new)
+    if item.cost is None:
+        return None
+    with_goods = average_cost(item.stock, item.cost, qty, old or item.cost)
+    return cost_without(item.stock + qty, with_goods, qty, new)
 
 
 def cancel_stock_in(ctx: Context, stock_in_id: uuid.UUID) -> None:
@@ -148,7 +161,8 @@ def cancel_stock_in(ctx: Context, stock_in_id: uuid.UUID) -> None:
     for line in stock_in.lines:
         item = ctx.get(Item, line.item_id, with_deleted=True)
         if line.total:
-            remove_cost(item, line.qty * line.unit_size, line.unit_cost)
+            change_cost(item, line.qty * line.unit_size, line.unit_cost,
+                        comes_in=stock_in.sign < 0)
     undo_moves(ctx, stock_in.id)
     stock_in.mark_deleted(ctx.user.id)
     audit("stock_in.cancel", ctx.user, stock_in.id)

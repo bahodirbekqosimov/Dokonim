@@ -40,11 +40,18 @@ class Phone:
         return self.get("/me")["branches"][0]["id"]
 
 
+def new_invite() -> str:
+    """Code for one new shop."""
+    from app.core.db import SessionLocal
+    from app.services.admin import create_invite
+    with SessionLocal() as db:
+        return create_invite(db, "test").code
+
+
 def open_shop(client, phone: str, pin: str = "4321") -> Phone:
     """Create an invite, open a shop and return the owner's phone."""
-    from app.cli import create_invite
     answer = client.post("/api/auth/signup", json={
-        "invite": create_invite("test"), "shop_name": "Test shop", "owner_name": "Owner",
+        "invite": new_invite(), "shop_name": "Test shop", "owner_name": "Owner",
         "phone": phone, "pin": pin})
     assert answer.status_code == 201, answer.text
     return Phone(client, answer.json())

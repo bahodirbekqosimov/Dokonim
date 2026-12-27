@@ -2,12 +2,13 @@
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, UploadFile
 
 from app.routers.deps import Ctx
 from app.schemas.customer import (CustomerCard, CustomerIn, CustomerOut, CustomerRow, DebtSummary,
-                                  GroupIn, GroupOut, ReminderOut, StatementOut)
-from app.services import customers, reminders
+                                  GroupIn, GroupOut, PersonOut, ReminderOut, StatementOut)
+from app.services import customers, reminders, share
+from app.services.import_file import MAX_BYTES, read_customers
 
 router = APIRouter(tags=["customers"])
 
@@ -60,6 +61,26 @@ def mark_reminded(customer_id: uuid.UUID, ctx: Ctx):
     """Remember that the customer was reminded now."""
     with ctx.write():
         return customers.mark_reminded(ctx, customer_id)
+
+
+@router.post("/customers/{customer_id}/share", response_model=CustomerOut)
+def turn_page_on(customer_id: uuid.UUID, ctx: Ctx):
+    """Create the customer's own page. The QR code contains its secret address."""
+    with ctx.write():
+        return share.share_customer(ctx, customer_id, turn_on=True)
+
+
+@router.delete("/customers/{customer_id}/share", response_model=CustomerOut)
+def turn_page_off(customer_id: uuid.UUID, ctx: Ctx):
+    """Turn the customer's page off. The old QR code stops working."""
+    with ctx.write():
+        return share.share_customer(ctx, customer_id, turn_on=False)
+
+
+@router.post("/customers/read-file", response_model=list[PersonOut])
+def read_file(file: UploadFile, ctx: Ctx):
+    """Read customers from an Excel or CSV file. Nothing is saved yet."""
+    return read_customers(file.file.read(MAX_BYTES + 1))
 
 
 @router.get("/debts/summary", response_model=DebtSummary)

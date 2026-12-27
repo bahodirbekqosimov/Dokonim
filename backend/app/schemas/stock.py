@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -34,6 +34,7 @@ class ItemIn(NewRecord):
     unit: UnitName = ""
     units: Annotated[list[UnitIn], Field(max_length=10)] = []
     price: Money = 0
+    price_usd: Annotated[Decimal, Field(gt=0, le=10_000_000, decimal_places=2)] | None = None
     barcode: Annotated[str, Field(max_length=40)] = ""
     min_stock: StockAmount = Decimal(0)
     tracks_stock: bool = True
@@ -64,9 +65,12 @@ class StockInLineIn(NewRecord):
 
 
 class StockInIn(NewRecord):
+    """Goods arrive ("in") or go back to the supplier ("return")."""
+
+    kind: Literal["in", "return"] = "in"
     branch_id: uuid.UUID
     supplier_id: uuid.UUID | None = None
-    # Paid at once. Only the owner sends it.
+    # Paid at once, or for a return: given back at once. Only the owner sends it.
     paid: Money = 0
     method: Method = "cash"
     lines: Annotated[list[StockInLineIn], Field(min_length=1, max_length=200)]
@@ -111,6 +115,7 @@ class ItemOut(SyncOutput):
     unit: str
     units: list[dict]
     price: int
+    price_usd: float | None
     barcode: str
     min_stock: float
     tracks_stock: bool
@@ -141,6 +146,7 @@ class StockInLineCostOut(StockInLineOut):
 
 class StockInOut(SyncOutput):
     number: int
+    kind: Literal["in", "return"]
     branch_id: uuid.UUID
     supplier_id: uuid.UUID | None
     happened_at: datetime

@@ -5,11 +5,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.core import security
-from app.core.clock import now
+from app.core.clock import now, today
 from app.core.errors import AppError
 from app.core.logs import audit
 from app.models import Account, Branch, User
 from app.models.user import SELLER
+from app.rules.subscription import subscription
 from app.schemas.auth import BranchIn, SettingsIn, StaffEditIn, StaffIn
 from app.services import lockout
 from app.services.auth import close_sessions, find_user_by_phone
@@ -20,7 +21,9 @@ MAX_STAFF = 30
 
 def me(ctx: Context) -> dict:
     """The user, the shop, its branches and settings."""
-    return {"user": ctx.user, "account": ctx.db.get(Account, ctx.account_id),
+    account = ctx.db.get(Account, ctx.account_id)
+    return {"user": ctx.user, "account": account,
+            "subscription": subscription(account.paid_until, today()),
             "branches": list_branches(ctx), "settings": ctx.settings()}
 
 
@@ -61,7 +64,8 @@ def _get_seller(ctx: Context, user_id: uuid.UUID) -> User:
 
 def edit_seller(ctx: Context, user_id: uuid.UUID, data: StaffEditIn) -> User:
     """Change a seller's name, rights or PIN. A new PIN or a block logs them out."""
-    with ctx.write():
+    # Safety first: an unpaid shop can still block a seller.
+    with ctx.write(even_if_unpaid=True):
         seller = _get_seller(ctx, user_id)
         for field in ("name", "can_see_cost", "is_active"):
             value = getattr(data, field)
@@ -79,7 +83,8 @@ def edit_seller(ctx: Context, user_id: uuid.UUID, data: StaffEditIn) -> User:
 
 def delete_seller(ctx: Context, user_id: uuid.UUID) -> None:
     """Remove a seller and close all their sessions at once."""
-    with ctx.write():
+    # Safety first: an unpaid shop can still block a seller.
+    with ctx.write(even_if_unpaid=True):
         seller = _get_seller(ctx, user_id)
         seller.mark_deleted(ctx.user.id)
         close_sessions(ctx.db, seller.id)
@@ -135,6 +140,8 @@ def edit_settings(ctx: Context, data: SettingsIn):
         row = ctx.settings()
         for field, value in data.model_dump(exclude_none=True).items():
             setattr(row, field, value)
+        if data.usd_rate is not None:
+            row.usd_rate_at = now()
         row.changed_at = now()
     audit("settings.edit", ctx.user, row.id)
     return row

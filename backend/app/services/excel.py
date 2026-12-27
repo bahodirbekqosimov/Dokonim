@@ -39,16 +39,17 @@ def _deliveries(sheet: Worksheet, data: PeriodData, names: dict, month: str) -> 
     for stock_in in data.stock_ins:
         for line in stock_in.lines:
             row += 1
-            qty = float(line.qty)
+            # Goods sent back are written with a minus.
+            qty = float(line.qty) * stock_in.sign
             put(sheet, f"A{row}", local_day(stock_in.happened_at), style=DAY)
             put(sheet, f"B{row}", f"N-{stock_in.number}")
             put(sheet, f"C{row}", names.get(stock_in.supplier_id, ""))
-            put(sheet, f"D{row}", line.name)
+            put(sheet, f"D{row}", line.name if qty > 0 else f"Qaytarildi: {line.name}")
             put(sheet, f"E{row}", line.unit)
             put(sheet, f"F{row}", qty, style=quantity_style(qty))
             put(sheet, f"G{row}", line.price, style=MONEY)
             _product(sheet, f"H{row}", f"F{row}", f"G{row}", qty, line.price or 0,
-                     line.total or 0)
+                     (line.total or 0) * stock_in.sign)
     return total_row(sheet, "G", "H", row)
 
 

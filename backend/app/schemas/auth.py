@@ -1,6 +1,6 @@
 """Request and answer data for login, staff and shop settings."""
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -72,6 +72,8 @@ class SettingsIn(Input):
     reminder_days: Annotated[int, Field(ge=1, le=365)] | None = None
     sellers_can_edit_sales: bool | None = None
     sms_template: Annotated[str, Field(max_length=500)] | None = None
+    pin_lock: bool | None = None
+    usd_rate: Annotated[int, Field(ge=0, le=1_000_000)] | None = None
     tax_enabled: bool | None = None
     tax_id: Annotated[str, StringConstraints(pattern=r"^[0-9]{0,14}$")] | None = None
     tax_percent: Annotated[Decimal, Field(ge=0, le=100, decimal_places=2)] | None = None
@@ -100,6 +102,9 @@ class SettingsOut(SyncOutput):
     reminder_days: int
     sellers_can_edit_sales: bool
     sms_template: str
+    pin_lock: bool
+    usd_rate: int
+    usd_rate_at: datetime | None
     tax_enabled: bool
     tax_id: str
     tax_percent: float
@@ -124,7 +129,14 @@ class AccessOut(Output):
     access_token: str
 
 
+class SubscriptionOut(Output):
+    state: Literal["free", "active", "ending", "grace", "read_only"]
+    paid_until: date | None
+    days: int
+
+
 class MeOut(Output):
+    subscription: SubscriptionOut
     user: StaffOut
     account: AccountOut
     branches: list[BranchOut]

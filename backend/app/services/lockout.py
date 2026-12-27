@@ -1,7 +1,7 @@
 """Protection against guessing PINs. Counters live in Redis.
 
 A phone number is locked after 5 wrong PINs: 15 minutes, then twice as long each
-time, at most 24 hours. An IP address is locked after 30 wrong attempts.
+time, at most 24 hours. An IP address is locked after 30 wrong attempts in an hour.
 """
 import math
 
@@ -13,6 +13,7 @@ from app.core.logs import audit
 
 PHONE_LIMIT = 5
 IP_LIMIT = 30
+IP_WINDOW = 3600
 FIRST_LOCK = 15 * 60
 LONGEST_LOCK = 24 * 3600
 MEMORY = 7 * 24 * 3600
@@ -42,10 +43,10 @@ def _lock(key: str) -> None:
     audit("login.locked", kind=key.split(":")[0])
 
 
-def _count(key: str) -> int:
-    """Add one attempt and return the total."""
+def _count(key: str, seconds: int) -> int:
+    """Add one attempt and return the total since the first one, for at most `seconds`."""
     total = cache.incr(f"fails:{key}")
-    cache.expire(f"fails:{key}", LONGEST_LOCK)
+    cache.expire(f"fails:{key}", seconds, nx=True)
     return total
 
 
@@ -59,7 +60,7 @@ def start_attempt(phone: str | None, ip: str) -> int:
         if phone is None:
             return 0
         _refuse_if_locked(_phone_key(phone))
-        attempt = _count(_phone_key(phone))
+        attempt = _count(_phone_key(phone), LONGEST_LOCK)
         if attempt > PHONE_LIMIT:
             _lock(_phone_key(phone))
             _refuse_if_locked(_phone_key(phone))
@@ -71,7 +72,8 @@ def start_attempt(phone: str | None, ip: str) -> int:
 
 def attempt_failed(phone: str | None, ip: str, attempt: int) -> int:
     """Handle a wrong PIN or code. Returns how many tries are left for the phone."""
-    if _count(_ip_key(ip)) >= IP_LIMIT:
+    # Many phones share one address of a mobile operator, so old mistakes must not add up.
+    if _count(_ip_key(ip), IP_WINDOW) >= IP_LIMIT:
         _lock(_ip_key(ip))
     if phone is None:
         return 0

@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from tests.helpers import add_seller, log_in, open_shop
+from tests.helpers import add_seller, log_in, new_invite, open_shop
 
 
 def try_login(client, phone, pin):
@@ -17,8 +17,7 @@ def test_health(client):
 
 
 def test_signup_needs_unused_invite(client):
-    from app.cli import create_invite
-    code = create_invite("x")
+    code = new_invite()
     body = {"invite": "WRONG", "shop_name": "Shop", "owner_name": "Ali", "phone": "901112233",
             "pin": "1111"}
     assert client.post("/api/auth/signup", json=body).json()["error"] == "bad_invite"
@@ -28,9 +27,8 @@ def test_signup_needs_unused_invite(client):
 
 
 def test_phone_is_unique(client, shop):
-    from app.cli import create_invite
     answer = client.post("/api/auth/signup", json={
-        "invite": create_invite("x"), "shop_name": "Other", "owner_name": "Vali",
+        "invite": new_invite(), "shop_name": "Other", "owner_name": "Vali",
         "phone": "+998 90 111 22 33", "pin": "1111"})
     assert answer.json()["error"] == "phone_taken"
 

@@ -1,0 +1,201 @@
+"""Settings, goods sent back, baskets, customer page, files, subscription and the administrator."""
+from datetime import datetime, timedelta
+from io import BytesIO
+
+import pytest
+from openpyxl import Workbook, load_workbook
+from sqlalchemy import text
+
+from app.core.clock import now, today
+from tests.helpers import Phone, add_seller, log_in, open_shop
+
+
+def run_sql(query: str, **values) -> None:
+    from app.core.db import engine
+    with engine.begin() as conn:
+        conn.execute(text(query), values)
+
+
+def day_params(**more) -> dict:
+    return {"first": str(today()), "last": str(today()), **more}
+
+
+@pytest.fixture
+def admin(client) -> Phone:
+    """A logged-in administrator."""
+    from app.cli import create_admin
+    create_admin("boss", "long-test-password")
+    answer = client.post("/api/admin/login", json={"login": "boss",
+                                                   "password": "long-test-password"})
+    return Phone(client, {**answer.json(), "user": None})
+
+
+def test_settings(shop):
+    result = shop.patch("/settings", pin_lock=True, usd_rate=12500)
+    assert result["pin_lock"] is True and result["usd_rate_at"] is not None
+
+
+def test_goods_sent_back_to_supplier(shop):
+    base = shop.post("/suppliers", name="Baza")["id"]
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy", opening_stock=10,
+                    opening_cost=1000)["id"]
+    body = {"branch_id": shop.branch, "supplier_id": base}
+    shop.post("/stock-ins", **body, lines=[{"item_id": tea, "qty": 10, "price": 2000}])
+    seller = add_seller(shop)
+    back = seller.post("/stock-ins", **body, kind="return",
+                       lines=[{"item_id": tea, "qty": 5}])["stock_in"]
+
+    def state():
+        item = shop.get("/sync/pull")["rows"]["items"][0]
+        return item["stock"], item["cost"], shop.get("/suppliers")[0]["debt"]
+
+    assert state() == (15, 1500, 20000)
+    shop.put(f"/stock-ins/{back['id']}/prices", paid=4000,
+             prices=[{"line_id": back["lines"][0]["id"], "price": 2000}])
+    # 20 x 1500 - 5 x 2000 = 20000 for 15. The supplier gave 4000 back at once.
+    assert state() == (15, 1333.3333, 14000)
+    report = shop.get("/reports", **day_params())
+    assert (report["deliveries"], report["cash"]["suppliers"]) == (10000, -4000)
+    kinds = [row["kind"] for row in shop.get(f"/suppliers/{base}")["rows"]]
+    assert kinds == ["delivery", "return"]
+    shop.delete(f"/stock-ins/{back['id']}")
+    assert state() == (20, 1500, 20000)
+
+
+def test_baskets(shop):
+    line = {"name": "Mix", "qty": 1.5, "price": 1000}
+    basket = shop.post("/baskets", branch_id=shop.branch, kind="quote", title="Ali", lines=[line])
+    assert (basket["total"], basket["lines"][0]["qty"]) == (1500, 1.5)
+    seller = add_seller(shop)
+    seller.put(f"/baskets/{basket['id']}", branch_id=shop.branch, kind="cart", lines=[line, line])
+    assert seller.get("/sync/pull")["rows"]["baskets"][0]["total"] == 3000
+    seller.delete(f"/baskets/{basket['id']}")
+
+
+def test_customer_page(client, shop, caplog):
+    ali = shop.post("/customers", name="Ali", phone="901234567")["id"]
+    shop.post("/customers", name="Vali")
+    shop.post("/sales", branch_id=shop.branch, customer_id=ali,
+              lines=[{"name": "Un", "price": 7000}])
+    code = shop.post(f"/customers/{ali}/share")["share_code"]
+    assert shop.post(f"/customers/{ali}/share")["share_code"] == code
+    with caplog.at_level("INFO", logger="app"):
+        page = client.get(f"/api/public/debt/{code}")
+    assert not [r for r in caplog.records if r.name.startswith("app") and code in r.getMessage()]
+    assert (page.json()["debt"], page.json()["customer_name"]) == (7000, "Ali")
+    for secret in ("901234567", "Vali", "rating", ali):
+        assert secret not in page.text
+    shop.delete(f"/customers/{ali}/share")
+    assert client.get(f"/api/public/debt/{code}").status_code == 404
+
+
+def test_guessing_customer_pages_is_limited(client):
+    codes = [client.get(f"/api/public/debt/wrong{n}").status_code for n in range(31)]
+    assert codes[:30] == [404] * 30 and codes[30] == 429
+
+
+def test_read_customers_from_file(shop):
+    book = Workbook()
+    for row in (["Ism", "Telefon", "Qarz"], ["Ali", 901234567, 50000],
+                ["Vali", "+998 91 000 11 22", "120 000"], ["", "", ""], ["Hasan", "yo'q", None]):
+        book.active.append(row)
+    file = BytesIO()
+    book.save(file)
+
+    def send(content: bytes, expect: int = 200):
+        return shop.call("POST", "/customers/read-file", expect, files={"file": ("a", content)})
+
+    people = send(file.getvalue())
+    assert [(p["name"], p["phone"], p["debt"]) for p in people] == [
+        ("Ali", "998901234567", 50000), ("Vali", "998910001122", 120000), ("Hasan", "", 0)]
+    assert send("Ism;Telefon;Qarz\nOlim;901234567;5 000".encode())[0]["debt"] == 5000
+    assert send(b"PK broken", 400)["error"] == "file_not_readable"
+    assert shop.get("/customers") == []
+
+
+def test_notebook_file(shop):
+    ali = shop.post("/customers", name="=Ali")["id"]
+    shop.post("/sales", branch_id=shop.branch, customer_id=ali, lines=[{"name": "Un", "price": 9}])
+    book = load_workbook(BytesIO(shop.get("/reports/notebook").content))
+    assert book.sheetnames == ["Mijozlar", "Yozuvlar", "Mollar", "Ta'minotçilar"]
+    assert (book["Mijozlar"]["A4"].data_type, book["Mijozlar"]["D4"].value) == ("s", 9)
+    add_seller(shop).get("/reports/notebook", expect=403)
+
+
+def test_old_cash_sales_stay_on_the_server(shop):
+    ali = shop.post("/customers", name="Ali")["id"]
+    line = [{"name": "Un", "price": 100}]
+    old = (now() - timedelta(days=100)).isoformat()
+    cash = shop.post("/sales", branch_id=shop.branch, lines=line, paid_cash=100, happened_at=old)
+    credit = shop.post("/sales", branch_id=shop.branch, lines=line, customer_id=ali,
+                       happened_at=old)
+    run_sql("UPDATE sales SET updated_at = happened_at")
+    assert [s["id"] for s in shop.get("/sync/pull")["rows"]["sales"]] == [credit["id"]]
+    day = str(today() - timedelta(days=100))
+    assert {s["id"] for s in shop.get("/sales", first=day, last=day)} == {cash["id"], credit["id"]}
+    shop.get("/sales", expect=400, first="2026-01-01", last="2026-12-01")
+
+
+def test_seller_report(shop):
+    seller = add_seller(shop)
+    line = [{"name": "Un", "price": 100}]
+    for _ in range(2):
+        sale = seller.post("/sales", branch_id=shop.branch, lines=line, paid_cash=100)
+    seller.delete(f"/sales/{sale['id']}")
+    rows = {row["name"]: row for row in shop.get("/reports/sellers", **day_params())}
+    assert (rows["Seller"]["sale_count"], rows["Seller"]["cancelled"]) == (1, 1)
+    assert rows["Owner"]["sales"] == 0
+    seller.get("/reports/sellers", expect=403, **day_params())
+
+
+def test_unpaid_shop_is_read_only(client, shop, admin):
+    seller = add_seller(shop)
+    shop_id = shop.tokens["account"]["id"]
+
+    def end_was(days: int) -> str:
+        run_sql("UPDATE accounts SET paid_until = :day", day=today() - timedelta(days=days))
+        return shop.get("/me")["subscription"]["state"]
+
+    assert [end_was(d) for d in (-4, -3, 0, 5)] == ["active", "ending", "ending", "grace"]
+    shop.post("/customers", name="Ali")
+    assert end_was(6) == "read_only"
+    assert shop.post("/customers", 402, name="Vali")["error"] == "subscription_ended"
+    assert len(shop.get("/customers")) == 1
+    # An unpaid owner can still remove a seller.
+    shop.delete(f"/staff/{seller.user['id']}")
+    admin.post(f"/admin/shops/{shop_id}/paid", months=1, amount=25000)
+    shop.post("/customers", name="Vali")
+    assert shop.get("/me")["subscription"]["state"] == "active"
+
+
+def test_admin(client, shop, admin):
+    code = admin.post("/admin/invites", note="Yangi")["code"]
+    assert admin.get("/admin/invites")[0]["code"] == code
+    row = admin.get("/admin/shops")[0]
+    assert (row["owner_name"], row["subscription"]["state"]) == ("Owner", "free")
+    admin.post(f"/admin/shops/{row['id']}/owner-pin", pin="9999")
+    shop.get("/me", expect=401)
+    log_in(client, "901112233", "9999")
+
+
+def test_admin_and_shop_tokens_do_not_mix(client, shop, admin):
+    shop.get("/admin/shops", expect=401)
+    admin.get("/me", expect=401)
+    body = {"login": "boss", "password": "wrong-password"}
+    codes = [client.post("/api/admin/login", json=body).status_code for _ in range(6)]
+    assert codes == [401, 401, 401, 401, 429, 429]
+
+
+def test_night_work_time():
+    from app.core.config import settings
+    from app.jobs.scheduler import seconds_until_start
+    assert seconds_until_start(datetime(2026, 12, 27, 1, 0, tzinfo=settings.timezone)) == 3600
+    assert seconds_until_start(datetime(2026, 12, 27, 2, 0, tzinfo=settings.timezone)) == 86400
+
+
+def test_other_shop_cannot_use_new_records(client, shop):
+    other = open_shop(client, "934445566")
+    ali = shop.post("/customers", name="Ali")["id"]
+    basket = shop.post("/baskets", branch_id=shop.branch, kind="cart", lines=[])["id"]
+    other.post(f"/customers/{ali}/share", expect=404)
+    other.delete(f"/baskets/{basket}", expect=404)

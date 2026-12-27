@@ -27,6 +27,8 @@ class Item(SyncRow, Base):
     # Other units: [{"name": "tonna", "size": 20, "price": 1300000}], size in base units.
     units: Mapped[list] = mapped_column(JSONB, default=list)
     price: Mapped[int] = mapped_column(BigInteger, default=0)
+    # For goods priced in dollars. The app shows so'm by the shop's rate.
+    price_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     barcode: Mapped[str] = mapped_column(String(40), default="")
     min_stock: Mapped[Decimal] = mapped_column(Qty, default=Decimal(0))
     tracks_stock: Mapped[bool] = mapped_column(default=True)
@@ -41,7 +43,7 @@ class StockMove(ShopRow, Base):
     __tablename__ = "stock_moves"
 
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("items.id"), index=True)
-    # opening, sale, return, delivery or correction
+    # opening, sale, return, delivery, to_supplier or correction
     kind: Mapped[str] = mapped_column(String(12))
     qty: Mapped[Decimal] = mapped_column(Qty)
     # The sale, return or delivery that made this move.
@@ -51,16 +53,21 @@ class StockMove(ShopRow, Base):
 
 
 class StockIn(SyncRow, Base):
-    """Goods that arrived ("mol keldi")."""
+    """Goods that arrived ("mol keldi") or were sent back to the supplier.
+
+    For goods sent back all numbers are positive too; `sign` turns them around.
+    """
 
     __tablename__ = "stock_ins"
 
     number: Mapped[int]
+    # "in" or "return"
+    kind: Mapped[str] = mapped_column(String(6), default="in", server_default="in")
     branch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("branches.id"))
     happened_at: Mapped[datetime] = mapped_column(index=True)
     supplier_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("suppliers.id"), index=True)
     total: Mapped[int] = mapped_column(BigInteger, default=0)
-    # Paid at delivery. The rest is the debt to the supplier.
+    # Paid at delivery (or given back by the supplier). The rest changes the debt.
     paid: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     method: Mapped[str] = mapped_column(String(10), default="cash", server_default="cash")
     note: Mapped[str] = mapped_column(String(300), default="")
@@ -69,6 +76,11 @@ class StockIn(SyncRow, Base):
 
     lines: Mapped[list["StockInLine"]] = relationship(
         order_by="StockInLine.position", lazy="selectin")
+
+    @property
+    def sign(self) -> int:
+        """1 for goods that arrived, -1 for goods sent back."""
+        return -1 if self.kind == "return" else 1
 
 
 class StockInLine(ShopRow, Base):

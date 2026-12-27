@@ -1,5 +1,6 @@
 """Addresses for sales, payments and instalment plans."""
 import uuid
+from datetime import date
 
 from fastapi import APIRouter
 
@@ -19,6 +20,12 @@ def add_sale(data: SaleIn, ctx: Ctx):
     with ctx.write():
         sale = sales.add_sale(ctx, data)
     return show(ctx, sale)
+
+
+@router.get("/sales", response_model=list[SaleCostOut | SaleOut])
+def list_sales(ctx: Ctx, first: date, last: date, branch_id: uuid.UUID | None = None):
+    """Sales of up to a month."""
+    return [show(ctx, sale) for sale in sales.list_sales(ctx, first, last, branch_id)]
 
 
 @router.get("/sales/{sale_id}", response_model=SaleCostOut | SaleOut)

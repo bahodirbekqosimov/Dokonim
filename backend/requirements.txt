@@ -13,3 +13,5 @@ pyjwt==2.15.1
 cryptography==51.0.1
 # Excel reports
 openpyxl==3.1.5
+# Reading uploaded files
+python-multipart==0.0.37

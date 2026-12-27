@@ -12,11 +12,10 @@ from app.services.auth import load_session
 from app.services.context import Context
 
 Db = Annotated[Session, Depends(get_db)]
-bearer = HTTPBearer(auto_error=False)
+Bearer = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
 
 
-def get_context(db: Db, header: Annotated[HTTPAuthorizationCredentials | None,
-                                          Depends(bearer)]) -> Context:
+def get_context(db: Db, header: Bearer) -> Context:
     """Check the access token and that its session is still open."""
     session_id = read_access_token(header.credentials) if header else None
     if session_id is None:

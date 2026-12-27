@@ -2,18 +2,20 @@
 import json
 import logging
 import uuid
+from datetime import timedelta
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import Select, select
+from sqlalchemy import Select, false, or_, select
 from sqlalchemy.exc import OperationalError
 
 from app.core.clock import now
 from app.core.errors import AppError
 from app.core.logs import audit
-from app.models import (Account, Branch, CashCategory, CashRecord, Customer, CustomerGroup,
-                        Payment, Plan, ShopSettings, Supplier, SupplierPayment, SyncReject,
-                        SyncRow, User)
+from app.models import (Account, Basket, Branch, CashCategory, CashRecord, Customer,
+                        CustomerGroup, Payment, Plan, Return, Sale, ShopSettings, Supplier,
+                        SupplierPayment, SyncReject, SyncRow, User)
 from app.schemas.auth import BranchOut, SettingsOut, StaffOut, UserOut
+from app.schemas.basket import BasketOut
 from app.schemas.customer import CustomerOut, GroupOut
 from app.schemas.money import CashOut, CategoryOut, SupplierOut, SupplierPaymentOut
 from app.schemas.sale import PaymentOut, PlanOut
@@ -23,6 +25,9 @@ from app.services.sync_actions import run_action
 from app.services.visible import WITH_COST, visible_schema
 
 PAGE = 500
+# Phones keep cash records of the last 3 months. This is which older ones they still need.
+PHONE_DAYS = 92
+SMALL_MONEY = {Sale: Sale.credit > 0, Return: Return.off_debt > 0, CashRecord: false()}
 log = logging.getLogger("app.sync")
 
 
@@ -32,6 +37,7 @@ def _tables(ctx: Context) -> dict[str, tuple[type[SyncRow], type[BaseModel]]]:
     return {
         **(owner_only if ctx.user.is_owner else {}),
         "suppliers": (Supplier, SupplierOut),
+        "baskets": (Basket, BasketOut),
         "cash_categories": (CashCategory, CategoryOut),
         "cash_records": (CashRecord, CashOut),
         "settings": (ShopSettings, SettingsOut),
@@ -51,6 +57,12 @@ def _changed(ctx: Context, model: type[SyncRow], since: int, newest: int) -> Sel
     if model is CashRecord and not ctx.user.is_owner:
         # A seller sees only the cash records they made.
         query = query.where(CashRecord.created_by == ctx.user.id)
+    if model in SMALL_MONEY:
+        # Old cash sales stay on the server, so a phone does not get full after some years.
+        # Debts need all credit records, and a row changed lately is always sent.
+        limit = now() - timedelta(days=PHONE_DAYS)
+        query = query.where(or_(SMALL_MONEY[model], model.happened_at >= limit,
+                                model.updated_at >= limit))
     return query.order_by(model.rev).limit(PAGE + 1)
 
 

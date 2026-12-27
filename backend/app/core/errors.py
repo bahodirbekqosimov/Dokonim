@@ -5,6 +5,8 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.core.logs import safe_path
+
 log = logging.getLogger("app.errors")
 
 
@@ -33,5 +35,5 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     def handle_unexpected(request: Request, error: Exception):
-        log.error("unexpected error path=%s", request.url.path, exc_info=error)
+        log.error("unexpected error path=%s", safe_path(request), exc_info=error)
         return JSONResponse({"error": "server"}, status_code=500)

@@ -48,6 +48,7 @@ class CustomerOut(SyncOutput):
     guarantor_phone: str
     latitude: float | None
     longitude: float | None
+    share_code: str | None
     is_archived: bool
     reminded_at: datetime | None
 
@@ -128,3 +129,12 @@ class DebtSummary(Output):
     late: int
     today: int
     overpaid: int
+
+
+class PersonOut(Output):
+    """One row of an imported file."""
+
+    name: str
+    phone: str
+    debt: int
+    note: str

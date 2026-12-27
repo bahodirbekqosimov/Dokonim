@@ -31,5 +31,7 @@ class Customer(SyncRow, Base):
     guarantor_phone: Mapped[str] = mapped_column(String(15), default="")
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
+    # Secret part of the address of the customer's own page. Empty = the page is off.
+    share_code: Mapped[str | None] = mapped_column(String(40), unique=True)
     is_archived: Mapped[bool] = mapped_column(default=False)
     reminded_at: Mapped[datetime | None]

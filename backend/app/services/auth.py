@@ -154,7 +154,7 @@ def confirm_pin(ctx: Context, pin: str, ip: str) -> None:
 def change_pin(ctx: Context, old_pin: str, new_pin: str, ip: str) -> None:
     """Change the user's own PIN and log out the other phones."""
     confirm_pin(ctx, old_pin, ip)
-    with ctx.write():
+    with ctx.write(even_if_unpaid=True):
         ctx.user.pin_hash = security.hash_pin(new_pin)
         close_sessions(ctx.db, ctx.user.id, keep=ctx.session_id)
     audit("pin.change", ctx.user, ctx.user.id)

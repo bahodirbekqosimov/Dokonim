@@ -59,6 +59,14 @@ def add_cost(item: Item, qty: Decimal, unit_cost: Decimal) -> None:
     item.cost = average_cost(item.stock, item.cost, qty, unit_cost)
 
 
+def change_cost(item: Item, qty: Decimal, unit_cost: Decimal, comes_in: bool) -> None:
+    """Goods come in or go out at this cost. Call it BEFORE the stock is moved."""
+    if comes_in:
+        add_cost(item, qty, unit_cost)
+    else:
+        remove_cost(item, qty, unit_cost)
+
+
 def remove_cost(item: Item, qty: Decimal, unit_cost: Decimal | None) -> None:
     """Take a delivery out of the average cost. Call it BEFORE its stock is taken back."""
     if item.cost is not None and unit_cost is not None and item.tracks_stock:

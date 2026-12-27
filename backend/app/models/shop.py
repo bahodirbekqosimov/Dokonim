@@ -1,9 +1,9 @@
 """Shop account, its branches and settings."""
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, Numeric, String
+from sqlalchemy import BigInteger, Numeric, String, false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,6 +29,8 @@ class Account(Base):
     last_plan_number: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(default=now)
     last_backup_at: Mapped[datetime | None]
+    # Paid up to and including this day. Empty = free of charge.
+    paid_until: Mapped[date | None]
 
 
 class Branch(SyncRow, Base):
@@ -51,6 +53,11 @@ class ShopSettings(SyncRow, Base):
     reminder_days: Mapped[int] = mapped_column(default=14)
     sellers_can_edit_sales: Mapped[bool] = mapped_column(default=False)
     sms_template: Mapped[str] = mapped_column(String(500), default="")
+    # Ask for the PIN every time the app is opened.
+    pin_lock: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # So'm for one dollar. 0 = dollars are not used.
+    usd_rate: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    usd_rate_at: Mapped[datetime | None]
     tax_enabled: Mapped[bool] = mapped_column(default=False)
     tax_id: Mapped[str] = mapped_column(String(20), default="")
     tax_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("4"))

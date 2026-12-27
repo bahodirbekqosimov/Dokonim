@@ -27,6 +27,12 @@ def setup_logging() -> None:
     logging.getLogger("uvicorn.access").disabled = True
 
 
+def safe_path(request: Request) -> str:
+    """Address without secrets: the customer's page has its secret code in the path."""
+    path = request.url.path
+    return "/api/public/..." if path.startswith("/api/public/") else path
+
+
 def audit(action: str, user=None, target=None, **details) -> None:
     """Record who did what. Pass only ids, codes and counts in details."""
     extra = " ".join(f"{key}={value}" for key, value in details.items())
@@ -49,4 +55,4 @@ def register_request_log(app: FastAPI) -> None:
             return response
         finally:
             access_log.info("id=%s %s %s status=%s ms=%d", request_id, request.method,
-                            request.url.path, status, (time.perf_counter() - started) * 1000)
+                            safe_path(request), status, (time.perf_counter() - started) * 1000)

@@ -2,7 +2,6 @@
 import argparse
 import getpass
 import re
-import secrets
 from pathlib import Path
 
 from sqlalchemy import select
@@ -10,27 +9,14 @@ from sqlalchemy import select
 from app.core.db import SessionLocal
 from app.core.logs import audit, setup_logging
 from app.core.security import hash_pin
-from app.jobs import nightly
-from app.models import Account, Invite
+from app.jobs import nightly, scheduler
+from app.models import Account, Admin
 from app.schemas.common import clean_phone
 from app.services import lockout
+from app.services.admin import create_invite
 from app.services.auth import close_sessions, find_user_by_phone
 from app.services.backup import read_backup, restore_shop
 from app.services.context import writing
-
-# Letters and digits that are hard to confuse on paper.
-CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
-
-
-def create_invite(note: str) -> str:
-    """Create a one-time code that opens a new shop."""
-    code = "DK-" + "".join(secrets.choice(CODE_LETTERS) for _ in range(8))
-    with SessionLocal() as db:
-        db.add(Invite(code=code, note=note))
-        db.commit()
-    audit("invite.create")
-    return code
-
 
 def reset_pin(phone: str, pin: str) -> None:
     """Set a new PIN for someone who forgot it and log them out everywhere."""
@@ -45,6 +31,18 @@ def reset_pin(phone: str, pin: str) -> None:
             close_sessions(db, user.id)
         lockout.clear_phone(user.phone)
         audit("pin.reset_by_admin", user, user.id)
+
+
+def create_admin(login: str, password: str) -> None:
+    """Create an administrator, or give an existing one a new password."""
+    if len(password) < 10:
+        raise SystemExit("The password must have at least 10 characters")
+    with SessionLocal() as db:
+        admin = db.scalar(select(Admin).where(Admin.login == login)) or Admin(login=login)
+        admin.password_hash = hash_pin(password)
+        db.add(admin)
+        db.commit()
+        audit("admin.create", target=admin.id)
 
 
 def list_shops() -> None:
@@ -74,6 +72,9 @@ def main() -> None:
     invite.add_argument("--note", default="", help="for example the shop name")
     pin = commands.add_parser("reset-pin", help="set a new PIN for a user")
     pin.add_argument("phone")
+    admin = commands.add_parser("admin", help="create an administrator or change the password")
+    admin.add_argument("login")
+    commands.add_parser("schedule", help="wait and do the night work every night at 02:00")
     commands.add_parser("shops", help="list shops")
     commands.add_parser("nightly", help="back up all shops and clean technical data")
     back = commands.add_parser("restore", help="return one shop to a backup")
@@ -82,7 +83,13 @@ def main() -> None:
 
     setup_logging()
     if args.command == "invite":
-        print(create_invite(args.note))
+        with SessionLocal() as db:
+            print(create_invite(db, args.note).code)
+    elif args.command == "admin":
+        create_admin(args.login, getpass.getpass("New password: "))
+        print("Saved")
+    elif args.command == "schedule":
+        scheduler.run_forever()
     elif args.command == "reset-pin":
         reset_pin(args.phone, getpass.getpass("New 4-digit PIN: "))
         print("PIN changed")

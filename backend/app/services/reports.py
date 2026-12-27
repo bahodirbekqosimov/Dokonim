@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.core.clock import period
 from app.core.errors import AppError
 from app.models import (CashCategory, CashRecord, Payment, Return, Sale, SaleLine, StockIn,
-                        SupplierPayment, SyncRow)
+                        SupplierPayment, SyncRow, User)
 from app.services.context import Context
 
 
@@ -95,14 +95,15 @@ def _profit(data: PeriodData) -> dict:
 def _cash_desk(data: PeriodData) -> dict:
     """Cash that should be in the desk after this period (cards are not counted)."""
 
-    def in_cash(rows, amount: str = "amount") -> int:
-        return sum(getattr(row, amount) for row in rows if row.method == "cash")
+    def in_cash(rows) -> int:
+        return sum(row.amount for row in rows if row.method == "cash")
 
     desk = {
         "sales": sum(sale.paid_cash for sale in data.sales),
         "debt_payments": in_cash(data.payments),
         "income": in_cash(r for r in data.cash if r.kind == "in"),
-        "suppliers": in_cash(data.stock_ins, "paid") + in_cash(data.supplier_payments),
+        "suppliers": sum(s.sign * s.paid for s in data.stock_ins if s.method == "cash")
+        + in_cash(data.supplier_payments),
         "expenses": in_cash(data.expenses()),
         "taken_home": in_cash(r for r in data.cash if data.is_personal(r)),
         "returns": sum(row.cash_back for row in data.returns),
@@ -132,6 +133,37 @@ def make_report(ctx: Context, first: date, last: date, branch_id: uuid.UUID | No
         "net_profit": profit["gross_profit"] - expenses,
         "taken_home": sum(r.amount for r in data.cash if data.is_personal(r)),
         "debt_payments": sum(p.amount for p in data.payments),
-        "deliveries": sum(s.total for s in data.stock_ins),
+        "deliveries": sum(s.sign * s.total for s in data.stock_ins),
         "cash": _cash_desk(data),
     }
+
+
+def seller_report(ctx: Context, first: date, last: date, branch_id: uuid.UUID | None
+                  ) -> list[dict]:
+    """Who sold how much, who took payments and who cancelled records."""
+    data = load_period(ctx, first, last, branch_id)
+    start, end = period(first, last)
+    cancelled: Counter = Counter()
+    for model in (Sale, Payment, Return):
+        query = select(model.deleted_by).where(
+            model.account_id == ctx.account_id, model.deleted_at >= start,
+            model.deleted_at < end)
+        if branch_id:
+            query = query.where(model.branch_id == branch_id)
+        cancelled.update(ctx.db.scalars(query))
+
+    def mine(rows, user: User) -> list:
+        return [row for row in rows if row.created_by == user.id]
+
+    result = []
+    for user in ctx.db.scalars(ctx.query(User, with_deleted=True).order_by(User.created_at)):
+        sales = mine(data.sales, user)
+        row = {"user_id": user.id, "name": user.name, "sale_count": len(sales),
+               "sales": sum(s.total for s in sales), "credit": sum(s.credit for s in sales),
+               "payments": sum(p.amount for p in mine(data.payments, user)),
+               "returns": sum(r.total for r in mine(data.returns, user)),
+               "cancelled": cancelled[user.id]}
+        # Someone who left long ago is shown only if they did something in this period.
+        if not user.is_deleted or any(row[key] for key in ("sales", "payments", "cancelled")):
+            result.append(row)
+    return result

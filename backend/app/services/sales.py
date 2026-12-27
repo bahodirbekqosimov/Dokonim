@@ -1,8 +1,9 @@
 """Closing, editing and cancelling a sale."""
 import uuid
+from datetime import date, timedelta
 from decimal import Decimal
 
-from app.core.clock import safe_time
+from app.core.clock import period, safe_time
 from app.core.errors import AppError
 from app.core.logs import audit
 from app.models import (Branch, Customer, Item, Payment, Plan, Return, Sale, SaleHistory,
@@ -145,6 +146,17 @@ def edit_sale(ctx: Context, data: SaleEditIn, sale_id: uuid.UUID) -> Sale:
     _fill_sale(ctx, sale, data, old_costs)
     audit("sale.edit", ctx.user, sale.id, offline=ctx.offline)
     return sale
+
+
+def list_sales(ctx: Context, first: date, last: date, branch_id: uuid.UUID | None) -> list[Sale]:
+    """Sales of some days, newest first. Phones use it for days they no longer keep."""
+    if not timedelta(0) <= last - first <= timedelta(days=31):
+        raise AppError(400, "wrong_period")
+    start, end = period(first, last)
+    query = ctx.query(Sale).where(Sale.happened_at >= start, Sale.happened_at < end)
+    if branch_id:
+        query = query.where(Sale.branch_id == branch_id)
+    return list(ctx.db.scalars(query.order_by(Sale.happened_at.desc())))
 
 
 def sale_history(ctx: Context, sale_id: uuid.UUID) -> list[SaleHistory]:

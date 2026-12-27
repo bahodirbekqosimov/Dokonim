@@ -6,14 +6,15 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from app.core.errors import AppError
-from app.models import (CashCategory, CashRecord, Customer, CustomerGroup, Item, Payment, Plan,
+from app.models import (Basket, CashCategory, CashRecord, Customer, CustomerGroup, Item, Payment, Plan,
                         Return, Sale, ShopRow, StockIn, StockMove, Supplier, SupplierPayment)
+from app.schemas.basket import BasketIn
 from app.schemas.customer import CustomerIn, DeleteIn, GroupIn
 from app.schemas.money import CashIn, CategoryIn, SupplierIn, SupplierPaymentIn
 from app.schemas.sale import PaymentIn, PlanIn, SaleEditIn, SaleIn
 from app.schemas.stock import (CorrectionIn, CostIn, ItemIn, ReturnIn, StockInIn,
                                StockInPricesIn)
-from app.services import cash, customers, items, payments, returns, sales, stock_ins, suppliers
+from app.services import baskets, cash, customers, items, payments, returns, sales, stock_ins, suppliers
 from app.services.context import Context
 
 
@@ -61,6 +62,8 @@ ACTIONS = {
     "cash_category.save": Action("save", CashCategory, CategoryIn, cash.save_category),
     "cash_category.delete": Action("delete", CashCategory, DeleteIn, cash.delete_category),
     "cash.add": Action("add", CashRecord, CashIn, cash.add_cash),
+    "basket.save": Action("save", Basket, BasketIn, baskets.save_basket),
+    "basket.delete": Action("delete", Basket, DeleteIn, baskets.delete_basket),
     "cash.cancel": Action("delete", CashRecord, DeleteIn, cash.cancel_cash),
 }
 

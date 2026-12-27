@@ -8,8 +8,10 @@ from typing import TypeVar
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
+from app.core.clock import today
 from app.core.errors import AppError
 from app.models import Account, ShopRow, ShopSettings, User
+from app.rules.subscription import subscription
 
 Row = TypeVar("Row", bound=ShopRow)
 
@@ -33,13 +35,17 @@ class Context:
         return self.user.account_id
 
     @contextmanager
-    def write(self) -> Iterator[Account]:
+    def write(self, even_if_unpaid: bool = False) -> Iterator[Account]:
         """Lock the shop, save everything at the end, or save nothing after an error.
 
         The lock makes changes of one shop go one by one, so stock, debt and
         revision numbers stay correct when several phones write together.
+        A shop that has not paid can still read everything.
         """
         with writing(self.db, self.account_id, self.user.id) as account:
+            state = subscription(account.paid_until, today()).state
+            if state == "read_only" and not even_if_unpaid:
+                raise AppError(402, "subscription_ended")
             yield account
 
     def query(self, model: type[Row], with_deleted: bool = False) -> Select[tuple[Row]]:

@@ -57,7 +57,7 @@ class SupplierRow(SupplierOut):
 class SupplierLedgerRow(Output):
     id: uuid.UUID
     happened_at: datetime
-    kind: Literal["delivery", "payment"]
+    kind: Literal["delivery", "return", "payment"]
     number: int | None
     total: int
     paid: int
@@ -132,5 +132,19 @@ class ReportOut(Output):
     no_cost_total: int
     no_cost_items: list[CategorySum]
     debt_payments: int
+    # Goods that arrived minus goods sent back.
     deliveries: int
     cash: CashDesk
+
+
+class SellerOut(Output):
+    """What one person did in a period. `cancelled` counts records they cancelled."""
+
+    user_id: uuid.UUID
+    name: str
+    sale_count: int
+    sales: int
+    credit: int
+    payments: int
+    returns: int
+    cancelled: int

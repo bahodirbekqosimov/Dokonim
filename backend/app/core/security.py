@@ -52,6 +52,22 @@ def make_access_token(user_id: uuid.UUID, session_id: uuid.UUID) -> str:
     return jwt.encode(claims, settings.jwt_secret, algorithm="HS256")
 
 
+def make_admin_token(admin_id: uuid.UUID) -> str:
+    """Token of the service administrator, valid for 12 hours."""
+    claims = {"admin": str(admin_id), "exp": now() + timedelta(hours=12)}
+    return jwt.encode(claims, settings.jwt_secret, algorithm="HS256")
+
+
+def read_admin_token(token: str) -> uuid.UUID | None:
+    """Return the administrator's id. A shop user's token has no "admin" part."""
+    try:
+        claims = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"],
+                            options={"require": ["exp", "admin"]})
+        return uuid.UUID(claims["admin"])
+    except (jwt.InvalidTokenError, ValueError):
+        return None
+
+
 def read_access_token(token: str) -> uuid.UUID | None:
     """Return the session id from a valid JWT, otherwise None."""
     try:
