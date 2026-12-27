@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
 import com.lynx.jsbridge.LynxMethod
 import com.lynx.jsbridge.LynxModule
 import com.lynx.react.bridge.Callback
@@ -41,7 +42,8 @@ class PhoneModule(context: Context, activity: Any) : LynxModule(context, activit
     fun openLink(link: String): Boolean = try {
         val uri = Uri.parse(link)
         val action = if (uri.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW
-        window.startActivity(Intent(action, uri))
+        // A new task: the shop's icon must open the shop again, and not the messages.
+        window.startActivity(Intent(action, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (_: ActivityNotFoundException) {
         false
@@ -77,6 +79,12 @@ class PhoneModule(context: Context, activity: Any) : LynxModule(context, activit
             calendar.datePicker.minDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(earliest)!!.time
         }
         calendar.show()
+    }
+
+    /** Makes the clock and the battery signs dark for a white page, or white for a green one. */
+    @LynxMethod
+    fun useDarkSigns(isDark: Boolean) = window.runOnUiThread {
+        WindowCompat.getInsetsController(window.window, window.window.decorView).isAppearanceLightStatusBars = isDark
     }
 
     /** Hides the app, as the phone's Home button does. */

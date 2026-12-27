@@ -1,6 +1,6 @@
 /* The frame of the app: top bar, menu, windows, language, login and lock. */
 .frame { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.top { background: linear-gradient(120deg, #0a5a47 0%, #0e7a5f 100%); color: #ffffff; padding: 10px 16px; }
+.top { flex-shrink: 0; background: linear-gradient(120deg, #0a5a47 0%, #0e7a5f 100%); color: #ffffff; padding: 10px 16px; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-name { font-size: 20px; line-height: 25px; font-weight: 800; }
 .brand-user { font-size: 12px; line-height: 16px; opacity: 0.8; }
@@ -20,7 +20,7 @@
 
 .page { flex: 1; min-height: 0; padding: 16px 16px 0; }
 .page-end { height: 28px; }
-.menu { display: flex; background-color: var(--bg); border-top: 1px solid var(--line); }
+.menu { flex-shrink: 0; display: flex; background-color: var(--bg); border-top: 1px solid var(--line); }
 .menu-item { flex: 1; height: 66px; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 2px; font-size: 12px; line-height: 16px; color: var(--mut); }
 .menu-item.on { color: var(--menu-on); font-weight: 700; }
@@ -34,8 +34,8 @@
 .box { background-color: var(--bg); border-radius: 24px 24px 0 0; max-height: 92%;
   display: flex; flex-direction: column; animation: rise 0.24s ease-out; }
 .grip { width: 40px; height: 4px; border-radius: 4px; background-color: var(--line); align-self: center;
-  margin-top: 8px; }
-.sheet-top { display: flex; justify-content: space-between; padding: 6px 12px 8px; }
+  margin-top: 8px; flex-shrink: 0; }
+.sheet-top { flex-shrink: 0; display: flex; justify-content: space-between; padding: 6px 12px 8px; }
 .sheet-in { flex-shrink: 1; min-height: 0; padding: 4px 18px 0; }
 .sheet-end { height: 28px; }
 .round { height: 44px; min-width: 44px; border-radius: 22px; background-color: var(--card); font-weight: 600;

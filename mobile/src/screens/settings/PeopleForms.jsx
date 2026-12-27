@@ -39,7 +39,7 @@ export function StaffForm({ id }) {
   return (
     <Sheet title={id ? t('Sotuvchini tahrirlash') : t("Sotuvchi qo'shish")}>
       <text className="p mut sm">{t("Sotuvchi o'z telefonidan shu raqam va PIN bilan kiradi.")}</text>
-      <Field label={t('Ismi')} value={values.name} onChange={set.name} maxLength={80} data-focus />
+      <Field label={t('Ismi')} value={values.name} onChange={set.name} maxLength={80} isFocused />
       <PhoneField label={t('Telefon')} value={values.phone} onChange={set.phone} />
       <Field label={id ? t("Yangi PIN (o'zgartirmasangiz, bo'sh qoldiring)") : t('PIN kod')}
         value={values.pin} onChange={onlyPin(set.pin)} />
@@ -102,7 +102,7 @@ export function PinForm() {
   const field = { type: 'password', inputMode: 'numeric' };
   return (
     <Sheet title={t('PIN kodni almashtirish')}>
-      <Field label={t('Hozirgi PIN')} value={values.old} onChange={onlyPin(set.old)} {...field} data-focus />
+      <Field label={t('Hozirgi PIN')} value={values.old} onChange={onlyPin(set.old)} {...field} isFocused />
       <Field label={t('Yangi PIN')} value={values.next} onChange={onlyPin(set.next)} {...field} />
       <Field label={t('Yangi PIN yana bir marta')} value={values.again} onChange={onlyPin(set.again)} {...field} />
       <text className="p mut sm">{t('Boshqa telefonlaringizda qaytadan kirish kerak bo\'ladi.')}</text>
@@ -124,7 +124,7 @@ export function ShopForm() {
   };
   return (
     <Sheet title={t("Do'kon nomi")}>
-      <Field label={t('Nomi')} value={values.name} onChange={set.name} maxLength={80} data-focus />
+      <Field label={t('Nomi')} value={values.name} onChange={set.name} maxLength={80} isFocused />
       <ErrorText>{error}</ErrorText>
       <Tap className="btn" isOff={isBusy} onTap={() => submit(save,
         () => (values.name.trim().length < 2 ? t("Do'kon nomini yozing.") : ''))}><text>{t('Saqlash')}</text></Tap>
@@ -149,7 +149,7 @@ export function BranchForm({ id }) {
   };
   return (
     <Sheet title={id ? t("Do'konni tahrirlash") : t("Yana do'kon qo'shish")}>
-      <Field label={t('Nomi')} value={values.name} onChange={set.name} maxLength={80} data-focus />
+      <Field label={t('Nomi')} value={values.name} onChange={set.name} maxLength={80} isFocused />
       <text className="p lbl">{t('Nima sotiladi?')}</text>
       <view className="tplist">
         {tradeTypes.map((type) => (

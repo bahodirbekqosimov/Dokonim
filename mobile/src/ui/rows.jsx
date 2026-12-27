@@ -7,7 +7,7 @@ import { nowIso } from 'core/dates.js';
 import { callLink, openLink, smsLink, telegramChat, telegramShare } from '../platform/links.js';
 import { useShop } from './context.jsx';
 import { Icon } from './icons.jsx';
-import { Tap } from './Tap.jsx';
+import { Tap, Words } from './Tap.jsx';
 
 const RATINGS = { green: 'r1', yellow: 'r2', red: 'r3' };
 export const RATING_NAMES = {
@@ -65,6 +65,10 @@ export function ReminderRow({ reminder }) {
     shop: shopTitle(state.session.account, branch, branches) }, t);
   const markDone = () =>
     act('customer.reminded', { id: customer.id, happened_at: nowIso() });
+  const send = (link) => {
+    openLink(link);
+    markDone();
+  };
   return (
     <view className="rem">
       <Tap className="remn" onTap={() => nav.open('customer', { id: customer.id })}>
@@ -74,12 +78,13 @@ export function ReminderRow({ reminder }) {
       <text className="b ra">{number(amount)}</text>
       <view className="remb">
         {customer.phone && (
-          <Tap className="btn sm" onTap={() => openLink(smsLink(customer.phone, text))} onTap={markDone}>
+          <Tap className="btn sm" onTap={() => send(smsLink(customer.phone, text))}>
             <Icon name="sms" /><text>SMS</text>
           </Tap>
         )}
-        <Tap className="btn sm ghost" onTap={() => openLink(telegramShare(text))}
-          onTap={markDone}><Icon name="telegram" /><text>Telegram</text></Tap>
+        <Tap className="btn sm ghost" onTap={() => send(telegramShare(text))}>
+          <Icon name="telegram" /><text>Telegram</text>
+        </Tap>
         <Tap className="btn sm ghost" onTap={markDone}><text>{t('Eslatildi')}</text></Tap>
       </view>
     </view>
@@ -109,7 +114,7 @@ export function ContactButtons({ phone, text }) {
 
 /** A dashed box shown when a list is empty. */
 export function Empty({ title, children }) {
-  return <view className="empty">{title && <text className="b">{title}</text>}{children}</view>;
+  return <view className="empty">{title && <text className="b">{title}</text>}<Words>{children}</Words></view>;
 }
 
 /** A number with its name, for example "Jami qarz". */

@@ -88,7 +88,7 @@ export function PaymentForm({ id, planId = null }) {
         {t('Bu qarz')}: {money(chosen.left, t)}
         {chosen.now > 0 && ` · ${t("hozir to'lashi kerak")}: ${money(chosen.now, t)}`}
       </text>
-      <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum} data-focus />
+      <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum} isFocused />
       <view className="chips">
         {chosen.now > 0 && chosen.now < chosen.left && (
           <Tap className="chip" onTap={() => set.sum(chosen.now)}>

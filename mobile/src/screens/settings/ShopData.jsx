@@ -51,7 +51,7 @@ export function WipeSheet() {
     <Sheet title={t("Hamma yozuv o'chirilsinmi?")}>
       <text className="p">{t("Mijozlar, qarzlar, savdolar va mollar ro'yxatdan yo'qoladi. Do'kon, sotuvchilar va sozlamalar qoladi. O'chirishdan oldin serverda zaxira nusxa olinadi.")}</text>
       <Field label={t('PIN kod')} type="pin" value={values.pin}
-        onChange={(pin) => set.pin(pin.replace(/\D/g, '').slice(0, 4))} data-focus />
+        onChange={(pin) => set.pin(pin.replace(/\D/g, '').slice(0, 4))} isFocused />
       <ErrorText>{error}</ErrorText>
       <view className="twobtn">
         <Tap className="btn ghost" onTap={() => nav.back()}><text>{t("Yo'q")}</text></Tap>

@@ -106,7 +106,7 @@ export function SplitCheckout() {
     <Sheet title={t("Aralash to'lov")}>
       <text className="p mut sm">{t('Naqd va karta yozing, qolgani nasiyaga tushadi.')}</text>
       <text className="bigsum">{money(total, t)}</text>
-      <MoneyField label={`${t('Naqd')}, ${t("so'm")}`} value={values.cash} onChange={set.cash} placeholder="0" data-focus />
+      <MoneyField label={`${t('Naqd')}, ${t("so'm")}`} value={values.cash} onChange={set.cash} placeholder="0" isFocused />
       <MoneyField label={`${t('Karta')}, ${t("so'm")}`} value={values.card} onChange={set.card} placeholder="0" />
       <view className="chips">
         <Tap className="chip" onTap={() => set.cash(Math.max(0, total - card))}><text>{t('Qolgani naqd')}</text></Tap>
@@ -132,7 +132,7 @@ export function ChangeSheet() {
   return (
     <Sheet title={t('Naqd sotuv')}>
       <text className="bigsum">{money(total, t)}</text>
-      <MoneyField label={t('Mijoz berdi')} value={values.given} onChange={set.given} data-focus />
+      <MoneyField label={t('Mijoz berdi')} value={values.given} onChange={set.given} isFocused />
       <view className="chips">
         {notes.map((note) => (
           <Tap key={note} className="chip" onTap={() => set.given(note)}><text>{number(note)}</text></Tap>

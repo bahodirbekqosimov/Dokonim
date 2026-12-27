@@ -98,7 +98,7 @@ export function CashForm({ kind }) {
   };
   return (
     <Sheet title={isOut ? t('Xarajat yozish') : t('Kirim yozish')}>
-      <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum} data-focus />
+      <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum} isFocused />
       <text className="p lbl">{t("Bo'lim")}</text>
       <view className="chips">
         {saved.map((row) => (

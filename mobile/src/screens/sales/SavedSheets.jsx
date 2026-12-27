@@ -41,7 +41,7 @@ export function SaveBasket({ kind }) {
           : t("Bu savat saqlanib turadi, boshqa mijozga sotishingiz mumkin.")}
       </text>
       <Field label={isQuote ? t('Kim uchun') : t('Kimniki (ixtiyoriy)')} value={values.title} onChange={set.title}
-        maxLength={80} placeholder={t('Masalan: Akmal usta')} data-focus />
+        maxLength={80} placeholder={t('Masalan: Akmal usta')} isFocused />
       <Tap className="btn" onTap={() => submit(save)}><text>{t('Saqlash')} · {money(basket.total, t)}</text></Tap>
     </Sheet>
   );

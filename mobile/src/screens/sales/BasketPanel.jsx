@@ -42,8 +42,8 @@ function BasketLine({ line, isLoss }) {
         </view>
       </Tap>
       <view className="stp">
-        <Tap onTap={() => basket.save(stepLine(basket.lines, line.id, -1))}><text>−</text></Tap>
-        <Tap onTap={() => basket.save(stepLine(basket.lines, line.id, 1))}><text>+</text></Tap>
+        <Tap className="step" onTap={() => basket.save(stepLine(basket.lines, line.id, -1))}><text>−</text></Tap>
+        <Tap className="step" onTap={() => basket.save(stepLine(basket.lines, line.id, 1))}><text>+</text></Tap>
       </view>
       <text className="b lt">{number(sumOf(line))}</text>
     </view>
@@ -82,7 +82,7 @@ export function SavedBaskets() {
     <view className="parks">
       {saved.map((row) => (
         <Tap className="chip pk" key={row.id} onTap={() => take(row)} isOff={basket.lines.length > 0}>
-          <text>{row.title || t('Savat')}<text>{money(row.total, t)}</text></text>
+          <text>{row.title || t('Savat')} · {money(row.total, t)}</text>
         </Tap>
       ))}
     </view>
@@ -119,19 +119,18 @@ export function BasketPanel() {
         </Tap>
         <Tap className="btn sm ghost" onTap={() => nav.open('change')}><text>{t('Qaytim')}</text></Tap>
       </view>
-      <view className="pay"><PayButtons /></view>
     </view>
   );
 }
 
-/** The same buttons fixed at the bottom of a phone. */
+/** The sum and the pay buttons between the page and the menu. They do not move when the page is scrolled. */
 export function PayBar() {
   const { t } = useShop();
   const { lines, total } = useBasket();
   if (lines.length === 0) return null;
   return (
-    <view className="paybar on">
-      <view className="s"><text className="small">{t('Jami')} · {lines.length} {t('xil')}</text><text className="b">{money(total, t)}</text></view>
+    <view className="paybar">
+      <view className="paybar-sum"><text className="mut">{t('Jami')} · {lines.length} {t('xil')}</text><text className="b">{money(total, t)}</text></view>
       <PayButtons />
     </view>
   );

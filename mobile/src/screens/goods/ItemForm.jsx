@@ -70,7 +70,7 @@ export function ItemForm({ id, name = '' }) {
 
   return (
     <Sheet title={id ? t('Molni tahrirlash') : t('Yangi mol')}>
-      <Field label={t('Nomi')} value={values.name} onChange={set.name} maxLength={120} data-focus />
+      <Field label={t('Nomi')} value={values.name} onChange={set.name} maxLength={120} isFocused />
       <view className="g2">
         <MoneyField label={`${t('Narxi')}, ${t("so'm")}`} value={values.price} onChange={set.price} />
         <Select label={t("O'lchov")} value={values.unit} onChange={set.unit}
@@ -81,8 +81,12 @@ export function ItemForm({ id, name = '' }) {
       )}
       <MoneyField label={`${t('Olish narxi (ixtiyoriy)')}, ${t("so'm")}`} value={values.cost} onChange={set.cost} />
       <Field label={t("Bo'lim")} value={values.category} onChange={set.category} maxLength={60}
-        placeholder={t(NO_CATEGORY)} list="categories" />
-      <view className="datalist">{categories.map((one) => <option key={one} value={one} />)}</view>
+        placeholder={t(NO_CATEGORY)} />
+      <view className="chips">
+        {categories.map((one) => (
+          <Tap key={one} className="chip" isOn={one === values.category} onTap={() => set.category(one)}><text>{one}</text></Tap>
+        ))}
+      </view>
       <Toggle label={t('Qoldig\'i hisoblansin')} value={values.isCounted} onChange={set.isCounted} />
       {values.isCounted && (
         <view className="g2">

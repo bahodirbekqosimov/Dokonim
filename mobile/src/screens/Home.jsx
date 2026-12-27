@@ -13,6 +13,11 @@ import { Tap } from '../ui/Tap.jsx';
 
 const SHOWN_REMINDERS = 4;
 
+/** One number inside the green card. */
+function Count({ label, value, tone = '' }) {
+  return <view className={`count ${tone}`}><text>{label}</text><text className="b">{value}</text></view>;
+}
+
 /** The big green card with the total debt. */
 function DebtCard() {
   const { t, nav, tables, debts, day, settings, branch, branches } = useShop();
@@ -29,10 +34,10 @@ function DebtCard() {
       <text className="bl">{t('Jami qarz')}</text>
       <text className="ba">{money(here.debt, t)}</text>
       {isMany && <text className="bs">{t("Hamma do'konlar")}: {number(all.debt)}</text>}
-      <view className="hst">
-        <text><text className="b">{here.debtors}</text>{t('Qarzdorlar')}</text>
-        <view className={late > 0 ? 'lt' : ''}><text><text className="b">{late}</text>{t("Muddati o'tgan")}</text></view>
-        <text><text className="b">{countPeople(reminders, 'today')}</text>{t("Bugun to'lashi kerak")}</text>
+      <view className="counts">
+        <Count label={t('Qarzdorlar')} value={here.debtors} />
+        <Count label={t("Muddati o'tgan")} value={late} tone={late > 0 ? 'bad' : ''} />
+        <Count label={t("Bugun to'lashi kerak")} value={countPeople(reminders, 'today')} />
       </view>
     </Tap>
   );

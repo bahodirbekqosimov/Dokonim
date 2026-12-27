@@ -27,6 +27,7 @@ import { PlanCheckout } from './sales/PlanCheckout.jsx';
 import { QuantitySheet, SizesSheet } from './sales/QuantitySheet.jsx';
 import { ReturnForm } from './sales/ReturnForm.jsx';
 import { SaleEdit } from './sales/SaleEdit.jsx';
+import { PayBar } from './sales/BasketPanel.jsx';
 import { SalePage } from './sales/SalePage.jsx';
 import { SalesPage } from './sales/SalesPage.jsx';
 import { SaleView } from './sales/SaleView.jsx';
@@ -39,6 +40,7 @@ import { RejectsPage, SyncPage } from './settings/SyncPages.jsx';
 
 const PAGES = {
   home: Home, customers: CustomersPage, customer: CustomerPage, reminders: RemindersPage, collect: CollectPage,
+  sale: SalePage, sales: SalesPage, quotes: QuotesPage, goods: GoodsPage,
   suppliers: SuppliersPage, supplier: SupplierPage, cash: CashPage, report: ReportPage, more: MorePage,
   settings: SettingsPage, sync: SyncPage, rejects: RejectsPage,
 };
@@ -50,11 +52,15 @@ const WINDOWS = {
   quantity: QuantitySheet, sizes: SizesSheet, creditCheckout: CreditCheckout, splitCheckout: SplitCheckout,
   planCheckout: PlanCheckout, change: ChangeSheet, lossWarning: LossWarning, saveBasket: SaveBasket,
   quote: QuoteSheet, tilePicker: TilePicker, saleView: SaleView, saleEdit: SaleEdit, returnGoods: ReturnForm,
+  itemForm: ItemForm, lowGoods: LowGoodsSheet, stockIn: StockInForm,
   stockInPrices: StockInPrices, priceIdeas: PriceIdeas, supplierForm: SupplierForm,
   supplierPayment: SupplierPaymentForm, cashForm: CashForm, staffForm: StaffForm, profileForm: ProfileForm,
   pinForm: PinForm, shopForm: ShopForm, branchForm: BranchForm, groups: GroupsSheet, language: LanguageSheet,
   wipe: WipeSheet, guide: Guide,
 };
+
+/** What stays between a page and the menu when the page is scrolled. */
+export const BARS = { sale: PayBar };
 
 /** Adds the kind of a screen to every name. */
 const withKind = (screens, isWindow) => Object.fromEntries(

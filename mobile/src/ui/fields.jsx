@@ -12,9 +12,10 @@ const isSame = (one, two) => one.replace(/\s/g, ' ') === two.replace(/\s/g, ' ')
  * The field itself. The phone keeps the typed text, so a text that the app changed
  * (for example 1200 -> 1 200) is written back into the field.
  * `type` chooses the keyboard: text, tel (numbers), pin (hidden numbers).
+ * `isFocused` opens the keyboard at once.
  */
 export function Input({ value, onChange, className = 'fld', type = 'text', placeholder, maxLength = 200,
-  isLong = false, onDone }) {
+  isLong = false, isFocused = false, onDone }) {
   const field = useRef(null);
   const shown = useRef('');
   const [, checkAgain] = useState(0);
@@ -23,6 +24,12 @@ export function Input({ value, onChange, className = 'fld', type = 'text', place
     shown.current = value;
     field.current?.invoke({ method: 'setValue', params: { value } }).exec();
   });
+  useEffect(() => {
+    if (!isFocused) return undefined;
+    // The window comes up first, then the keyboard.
+    const timer = setTimeout(() => field.current?.invoke({ method: 'focus' }).exec(), 250);
+    return () => clearTimeout(timer);
+  }, []);
   const typed = (event) => {
     shown.current = event.detail.value;
     onChange(event.detail.value);

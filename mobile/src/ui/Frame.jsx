@@ -56,16 +56,20 @@ function Menu({ current }) {
   );
 }
 
-/** Puts a page between the top bar and the menu. `children` is the page. */
-export function Frame({ current, children }) {
+/**
+ * Puts a page between the top bar and the menu. `bar` stands above the menu and does not scroll.
+ * Every page has its own `pageKey`, so a new page always starts from its top.
+ */
+export function Frame({ current, pageKey, bar, children }) {
   return (
     <view className="frame">
       <TopBar />
       <Notices />
-      <scroll-view className="page" scroll-y>
+      <scroll-view key={pageKey} className="page" scroll-y>
         {children}
         <view className="page-end" />
       </scroll-view>
+      {bar}
       <Menu current={current} />
     </view>
   );

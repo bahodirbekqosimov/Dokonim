@@ -8,7 +8,7 @@ import { money, number, quantity } from 'core/texts/format.js';
 import { findByName } from 'core/texts/search.js';
 import { useShop } from '../../ui/context.jsx';
 import { Icon } from '../../ui/icons.jsx';
-import { BasketPanel, PayBar, SavedBaskets } from './BasketPanel.jsx';
+import { BasketPanel, SavedBaskets } from './BasketPanel.jsx';
 import { Tiles } from './Tiles.jsx';
 import { useBasket } from './use_basket.js';
 import { Tap } from '../../ui/Tap.jsx';
@@ -81,7 +81,7 @@ function Found({ products, search, onChoose }) {
 
 /** The page. */
 export function SalePage() {
-  const { t, nav, app, tables, branch, newId, show } = useShop();
+  const { t, nav, tables, branch, newId, show } = useShop();
   const basket = useBasket();
   const [search, setSearch] = useState('');
   const products = sellableItems(tables, branch.id);
@@ -131,8 +131,6 @@ export function SalePage() {
           <BasketPanel />
         </view>
       </view>
-      <PayBar />
-      <text>{app.store.get().queue.length > 0 && null}</text>
     </>
   );
 }

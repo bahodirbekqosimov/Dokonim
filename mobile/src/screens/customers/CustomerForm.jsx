@@ -50,7 +50,7 @@ export function CustomerForm({ id, name = '' }) {
 
   return (
     <Sheet title={id ? t('Mijozni tahrirlash') : t('Yangi mijoz')}>
-      <Field label={t('Ismi')} value={values.name} onChange={set.name} maxLength={80} data-focus />
+      <Field label={t('Ismi')} value={values.name} onChange={set.name} maxLength={80} isFocused />
       <PhoneField label={t('Telefon')} value={values.phone} onChange={set.phone} />
       <Field label={t("Izoh (masalan: usta, qo'shni)")} value={values.note} onChange={set.note}
         maxLength={300} />

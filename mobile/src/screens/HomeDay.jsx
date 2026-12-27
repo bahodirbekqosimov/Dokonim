@@ -9,7 +9,7 @@ import { Tap } from '../ui/Tap.jsx';
 function DayButton({ title, value, more, onClick, tone = '' }) {
   return (
     <Tap className={`today ${tone}`} onTap={onClick}>
-      <view><text className="mut sm">{title}</text>{'\n'}<text className="b">{value}</text></view>
+      <view><text className="mut sm">{title}</text><text className="b">{value}</text></view>
       <text className="lnk">{more} →</text>
     </Tap>
   );

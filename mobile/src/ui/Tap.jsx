@@ -12,7 +12,7 @@ export function Tap({ className = '', isOn = false, isOff = false, onTap, childr
 }
 
 /** Plain words must be inside a text element. Everything else stays as it is. */
-export function Words({ className, children }) {
+export function Words({ className = '', children }) {
   const isPlain = [children].flat().every((child) => ['string', 'number'].includes(typeof child));
   return isPlain ? <text className={className}>{children}</text> : <view className={className}>{children}</view>;
 }

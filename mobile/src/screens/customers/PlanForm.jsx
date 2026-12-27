@@ -62,7 +62,7 @@ export function PlanForm({ customerId = null, lines = null, total = 0, onSaved }
       {!lines && (
         <>
           <Field label={t('Nima sotildi')} value={values.title} onChange={set.title} maxLength={200}
-            placeholder={t('Masalan: muzlatgich')} data-focus />
+            placeholder={t('Masalan: muzlatgich')} isFocused />
           <MoneyField label={`${t('Narxi')}, ${t("so'm")}`} value={values.price} onChange={set.price} />
         </>
       )}

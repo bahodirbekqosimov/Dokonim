@@ -140,7 +140,7 @@ export function SupplierForm({ id }) {
   };
   return (
     <Sheet title={id ? t("Ta'minotchini tahrirlash") : t("Yangi ta'minotchi")}>
-      <Field label={t('Ismi yoki firma nomi')} value={values.name} onChange={set.name} maxLength={80} data-focus />
+      <Field label={t('Ismi yoki firma nomi')} value={values.name} onChange={set.name} maxLength={80} isFocused />
       <PhoneField label={t('Telefon')} value={values.phone} onChange={set.phone} />
       <Field label={t('Nima olib keladi')} value={values.note} onChange={set.note} maxLength={300}
         placeholder={t('Masalan: un, shakar, guruch')} />
@@ -173,7 +173,7 @@ export function SupplierPaymentForm({ supplierId = '' }) {
       <Select label={t("Ta'minotchi")} value={values.supplierId} onChange={set.supplierId}
         options={rows.map(({ supplier, debt: own }) => ({ value: supplier.id, label: `${supplier.name} (${number(own)})` }))} />
       <text className="p mut mt">{t('Qarzim')}: {money(debt, t)}</text>
-      <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum} data-focus />
+      <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum} isFocused />
       {debt > 0 && (
         <view className="chips"><Tap className="chip" onTap={() => set.sum(debt)}><text>{t("Hammasini to'ladim")}</text></Tap></view>
       )}
