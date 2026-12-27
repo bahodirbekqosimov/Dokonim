@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo as the icon of old phones (Android 7): a yellow square with the letter "Ö". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFC23A" android:pathData="M13,0h22a13,13 0 0,1 13,13v22a13,13 0 0,1 -13,13h-22a13,13 0 0,1 -13,-13v-22a13,13 0 0,1 13,-13z" />
+    <group>
+        <path android:fillColor="#0A5A47" android:fillType="evenOdd"
+            android:pathData="M14,16h9.5a11.5,11.5 0 0,1 0,23H14zM19.5,21.5h4a6,6 0 0,1 0,12h-4z" />
+        <path android:fillColor="#0A5A47"
+            android:pathData="M17.9,10.5a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0z" />
+        <path android:fillColor="#0A5A47"
+            android:pathData="M25.9,10.5a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0z" />
+    </group>
+</vector>

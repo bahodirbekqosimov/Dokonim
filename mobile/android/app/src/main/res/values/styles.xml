@@ -2,6 +2,7 @@
 <!-- The window of the app before its first page is drawn. -->
 <resources>
     <color name="green">#0A5A47</color>
+    <color name="yellow">#FFC23A</color>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/green</item>
         <item name="android:colorPrimary">@color/green</item>

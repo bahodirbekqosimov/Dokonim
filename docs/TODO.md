@@ -77,7 +77,6 @@ Ready and tried in the emulator: the Android project, the phone's memory (SQLite
 payments with a receipt, quick sale with a basket, goods, suppliers, cash desk, report, reminders, collecting list, settings,
 guide, dark colours, large text, the Back button. Records written in airplane mode reach the server once.
 
-- [ ] An icon of the app. Now it has the standard Android one.
 - [ ] Write the website's address into `SITE_URL` in `mobile/android/app/build.gradle.kts`. Without it the customer's QR link is wrong.
 - [ ] A signed release version. The signing key must never be in git, and must not be lost.
 - [ ] Not in the app yet, only on the website: barcode scanner, receipt printer, import of customers, the point on a map from the phone.
