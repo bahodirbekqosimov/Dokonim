@@ -13,9 +13,14 @@ Method = Literal["cash", "card"]
 
 
 class LineIn(NewRecord):
+    # Empty for a "quick" line that has only a name and a sum.
+    item_id: uuid.UUID | None = None
     name: Annotated[str, Field(min_length=1, max_length=120)]
     unit: Annotated[str, Field(max_length=20)] = ""
+    # How many base units are in `unit`: 1 tonna = 20 qop.
+    unit_size: Quantity = Decimal(1)
     qty: Quantity = Decimal(1)
+    # Price of one `unit`.
     price: Money
     # Send it when goods are sold by sum. Otherwise the server multiplies.
     total: Money | None = None
@@ -31,6 +36,11 @@ class SaleIn(NewRecord):
     note: Note = ""
     # Set after the user saw the warning and chose to continue.
     allow_over_limit: bool = False
+    allow_loss: bool = False
+
+
+class SaleEditIn(SaleIn):
+    """New content of a sale. New lines need new ids; `happened_at` is the time of the edit."""
 
 
 class PlanIn(NewRecord):
@@ -53,11 +63,17 @@ class PaymentIn(NewRecord):
 
 class LineOut(Output):
     id: uuid.UUID
+    item_id: uuid.UUID | None
     name: str
     unit: str
+    unit_size: float
     qty: float
     price: int
     total: int
+
+
+class LineCostOut(LineOut):
+    cost_total: int | None
 
 
 class SaleOut(SyncOutput):
@@ -73,6 +89,19 @@ class SaleOut(SyncOutput):
     note: str
     over_limit: bool
     lines: list[LineOut]
+
+
+class SaleCostOut(SaleOut):
+    """For people who may see cost."""
+
+    at_loss: bool
+    lines: list[LineCostOut]
+
+
+class SaleHistoryOut(Output):
+    created_at: datetime
+    created_by: uuid.UUID | None
+    before: dict
 
 
 class PlanOut(SyncOutput):

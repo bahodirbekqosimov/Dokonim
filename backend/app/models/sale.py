@@ -3,7 +3,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, ForeignKey, Numeric, String
+from sqlalchemy import BigInteger, ForeignKey, Numeric, String, false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,6 +31,8 @@ class Sale(SyncRow, Base):
     note: Mapped[str] = mapped_column(String(300), default="")
     # Made without internet and went over the customer's limit: the owner should look at it.
     over_limit: Mapped[bool] = mapped_column(default=False)
+    # Some line was sold below its cost. Only people who may see cost get this flag.
+    at_loss: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     lines: Mapped[list["SaleLine"]] = relationship(
         primaryjoin="and_(Sale.id == SaleLine.sale_id, SaleLine.is_deleted.is_(False))",
@@ -43,12 +45,19 @@ class SaleLine(ShopRow, Base):
     __tablename__ = "sale_lines"
 
     sale_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sales.id"), index=True)
+    # Empty for a "quick" line that has only a name and a sum.
+    item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("items.id"), index=True)
     position: Mapped[int]
     name: Mapped[str] = mapped_column(String(120))
     unit: Mapped[str] = mapped_column(String(20), default="")
     qty: Mapped[Decimal] = mapped_column(Numeric(14, 3))
     price: Mapped[int] = mapped_column(BigInteger)
+    # How many base units are in `unit`.
+    unit_size: Mapped[Decimal] = mapped_column(Numeric(14, 3), default=Decimal(1),
+                                               server_default="1")
     total: Mapped[int] = mapped_column(BigInteger)
+    # Cost at the time of sale. Empty if it was unknown: we never guess it.
+    cost_total: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class Plan(SyncRow, Base):

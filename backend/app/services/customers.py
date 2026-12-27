@@ -5,7 +5,7 @@ from datetime import datetime
 from app.core.clock import now
 from app.core.errors import AppError
 from app.core.logs import audit
-from app.models import Customer, CustomerGroup, Payment, Sale
+from app.models import Customer, CustomerGroup, Payment, Return, Sale
 from app.schemas.customer import CustomerIn, CustomerOut, GroupIn
 from app.services.context import Context
 from app.services.ledger import BranchDebt, CustomerDebt, customer_debt, load_debts
@@ -131,6 +131,10 @@ def statement(ctx: Context, customer_id: uuid.UUID) -> dict:
               "branch_id": p.branch_id, "details": p.note, "amount": -p.amount}
              for p in ctx.db.scalars(ctx.query(Payment).where(
                  Payment.customer_id == customer_id))]
+    rows += [{"id": r.id, "happened_at": r.happened_at, "kind": "return",
+              "branch_id": r.branch_id, "details": r.note, "amount": -r.off_debt}
+             for r in ctx.db.scalars(ctx.query(Return).where(
+                 Return.customer_id == customer_id, Return.off_debt > 0))]
     rows.sort(key=lambda r: (r["happened_at"], r["amount"] < 0))
     balance = 0
     for row in rows:

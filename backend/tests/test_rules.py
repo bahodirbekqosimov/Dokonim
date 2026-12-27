@@ -54,3 +54,16 @@ def test_line_total(case):
 def test_sold_by_sum():
     assert money.line_total(Decimal("0.227"), 22000, 5000) == 5000
     assert money.line_total(Decimal("0.227"), 22000, 9000) is None
+
+
+@pytest.mark.parametrize("case", MONEY["average_cost"])
+def test_average_cost(case):
+    result = money.average_cost(Decimal(case["stock"]), Decimal(case["cost"]),
+                                Decimal(case["qty"]), Decimal(case["price"]))
+    assert result == case["result"]
+
+
+@pytest.mark.parametrize("case", MONEY["suggested_price"])
+def test_suggested_price(case):
+    assert money.suggested_price(case["price"], Decimal(case["old_cost"]),
+                                 Decimal(case["new_cost"])) == case["result"]

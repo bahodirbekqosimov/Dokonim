@@ -6,10 +6,13 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from app.core.errors import AppError
-from app.models import Customer, CustomerGroup, Payment, Plan, Sale, ShopRow
+from app.models import (Customer, CustomerGroup, Item, Payment, Plan, Return, Sale, ShopRow,
+                        StockIn, StockMove)
 from app.schemas.customer import CustomerIn, DeleteIn, GroupIn
-from app.schemas.sale import PaymentIn, PlanIn, SaleIn
-from app.services import customers, payments, sales
+from app.schemas.sale import PaymentIn, PlanIn, SaleEditIn, SaleIn
+from app.schemas.stock import (CorrectionIn, CostIn, ItemIn, ReturnIn, StockInIn,
+                               StockInPricesIn)
+from app.services import customers, items, payments, returns, sales, stock_ins
 from app.services.context import Context
 
 
@@ -17,7 +20,8 @@ from app.services.context import Context
 class Action:
     """How to run one kind of offline action.
 
-    add: create once. save: create or change. delete: mark as deleted.
+    add: create once. save: create or change. edit: change an existing row.
+    delete: mark as deleted. mark: small change without data.
     """
 
     kind: str
@@ -33,10 +37,20 @@ ACTIONS = {
     "customer.delete": Action("delete", Customer, DeleteIn, customers.delete_customer),
     "customer.reminded": Action("mark", Customer, DeleteIn, customers.mark_reminded),
     "sale.add": Action("add", Sale, SaleIn, sales.add_sale),
+    "sale.edit": Action("edit", Sale, SaleEditIn, sales.edit_sale),
     "sale.cancel": Action("delete", Sale, DeleteIn, sales.cancel_sale),
     "plan.add": Action("add", Plan, PlanIn, payments.add_plan),
     "payment.add": Action("add", Payment, PaymentIn, payments.add_payment),
     "payment.cancel": Action("delete", Payment, DeleteIn, payments.cancel_payment),
+    "return.add": Action("add", Return, ReturnIn, returns.add_return),
+    "return.cancel": Action("delete", Return, DeleteIn, returns.cancel_return),
+    "item.save": Action("save", Item, ItemIn, items.save_item),
+    "item.cost": Action("edit", Item, CostIn, items.set_cost),
+    "item.delete": Action("delete", Item, DeleteIn, items.delete_item),
+    "stock.correct": Action("add", StockMove, CorrectionIn, items.correct_stock),
+    "stock_in.add": Action("add", StockIn, StockInIn, stock_ins.add_stock_in),
+    "stock_in.prices": Action("edit", StockIn, StockInPricesIn, stock_ins.set_prices),
+    "stock_in.cancel": Action("delete", StockIn, DeleteIn, stock_ins.cancel_stock_in),
 }
 
 
@@ -59,11 +73,13 @@ def run_action(ctx: Context, name: str, data: dict) -> str:
         if row is not None:
             return "duplicate"
         action.run(ctx, body)
-    elif action.kind == "save":
+    elif action.kind in ("save", "edit"):
         if row is not None and row.is_deleted:
             # An old edit must never bring a deleted record back.
             raise AppError(409, "record_deleted")
-        action.run(ctx, body, row.id if row else None)
+        # "save" of an unknown id creates a row, "edit" of an unknown id is an error.
+        is_new = row is None and action.kind == "save"
+        action.run(ctx, body, None if is_new else body.id)
     else:
         if action.kind == "delete" and row is not None and row.is_deleted:
             return "duplicate"

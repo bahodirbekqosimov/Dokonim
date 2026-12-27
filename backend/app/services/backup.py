@@ -174,6 +174,7 @@ def restore_shop(db: Session, path: Path) -> uuid.UUID:
 def _fix_counters(db: Session, account: Account) -> None:
     """Numbers must stay above every number already used (needed on an empty server)."""
     for table, column, counter in (("sales", "number", "last_sale_number"),
+                                   ("stock_ins", "number", "last_stock_in_number"),
                                    ("plans", "substr(number, 3)::int", "last_plan_number")):
         used = db.scalar(text(f"SELECT coalesce(max({column}), 0) FROM {table} "
                               "WHERE account_id = :id"), {"id": account.id})

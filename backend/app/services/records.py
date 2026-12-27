@@ -22,14 +22,19 @@ def new_row(ctx: Context, model: type[ShopRow], data: NewRecord, **values) -> Sh
     return row
 
 
-def save_fields(ctx: Context, row: SyncRow, data: NewRecord) -> None:
-    """Copy the sent fields to an existing row. An older offline edit is refused."""
+def check_newer(row: SyncRow, data: NewRecord) -> None:
+    """Remember the time of this edit. An older offline edit is refused."""
     changed_at = safe_time(data.happened_at)
     if changed_at < row.changed_at:
         raise AppError(409, "newer_edit_exists")
-    for field, value in data.model_dump(exclude={"id", "happened_at"}).items():
-        setattr(row, field, value)
     row.changed_at = changed_at
+
+
+def save_fields(ctx: Context, row: SyncRow, data: NewRecord, fields: dict | None = None) -> None:
+    """Copy the sent fields to an existing row."""
+    check_newer(row, data)
+    for field, value in (fields or data.model_dump(exclude={"id", "happened_at"})).items():
+        setattr(row, field, value)
 
 
 def require_undo_right(ctx: Context, row: ShopRow, extra_right: bool = False) -> None:

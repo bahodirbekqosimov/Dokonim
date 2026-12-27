@@ -10,14 +10,15 @@ from sqlalchemy.exc import OperationalError
 from app.core.clock import now
 from app.core.errors import AppError
 from app.core.logs import audit
-from app.models import (Account, Branch, Customer, CustomerGroup, Payment, Plan, Sale,
+from app.models import (Account, Branch, Customer, CustomerGroup, Payment, Plan,
                         ShopSettings, SyncReject, SyncRow, User)
 from app.schemas.auth import BranchOut, SettingsOut, StaffOut, UserOut
 from app.schemas.customer import CustomerOut, GroupOut
-from app.schemas.sale import PaymentOut, PlanOut, SaleOut
+from app.schemas.sale import PaymentOut, PlanOut
 from app.schemas.sync import ActionIn
 from app.services.context import Context
 from app.services.sync_actions import run_action
+from app.services.visible import WITH_COST, visible_schema
 
 PAGE = 500
 log = logging.getLogger("app.sync")
@@ -31,9 +32,9 @@ def _tables(ctx: Context) -> dict[str, tuple[type[SyncRow], type[BaseModel]]]:
         "branches": (Branch, BranchOut),
         "customer_groups": (CustomerGroup, GroupOut),
         "customers": (Customer, CustomerOut),
-        "sales": (Sale, SaleOut),
         "plans": (Plan, PlanOut),
         "payments": (Payment, PaymentOut),
+        **{model.__tablename__: (model, visible_schema(ctx, model)) for model in WITH_COST},
     }
 
 

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 
 from app.core.clock import local_day, today
-from app.models import Payment, Plan, Sale
+from app.models import Payment, Plan, Return, Sale
 from app.rules.debt import DebtState, Event, rate_customer, split_debt
 from app.rules.plan import PlanState, plan_state
 from app.services.context import Context
@@ -73,6 +73,8 @@ def _credit_events(ctx: Context, customer_id: uuid.UUID | None):
     yield from ctx.db.execute(rows(Sale, Sale.credit, Sale.due_date, plan_of_sale)
                               .where(Sale.credit > 0))
     yield from ctx.db.execute(rows(Payment, -Payment.amount, None, Payment.plan_id))
+    yield from ctx.db.execute(rows(Return, -Return.off_debt, None, None)
+                              .where(Return.off_debt > 0))
 
 
 def load_debts(ctx: Context, customer_id: uuid.UUID | None = None

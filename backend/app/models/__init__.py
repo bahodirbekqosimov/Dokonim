@@ -5,12 +5,15 @@ from app.models.base import Base, ShopRow, SyncRow
 from app.models.customer import Customer, CustomerGroup
 from app.models.sale import Payment, Plan, Sale, SaleLine
 from app.models.shop import Account, Branch, ShopSettings
+from app.models.stock import (Item, Return, ReturnLine, SaleHistory, StockIn, StockInLine,
+                              StockMove)
 from app.models.sync import SyncReject
 from app.models.user import Invite, LoginSession, User
 
 __all__ = ["Base", "ShopRow", "SyncRow", "Account", "Branch", "ShopSettings",
            "User", "LoginSession", "Invite", "Customer", "CustomerGroup", "Sale", "SaleLine",
-           "Plan", "Payment", "SyncReject"]
+           "Plan", "Payment", "SyncReject", "Item", "StockMove", "StockIn",
+           "StockInLine", "Return", "ReturnLine", "SaleHistory"]
 
 
 def add_common_rules() -> None:

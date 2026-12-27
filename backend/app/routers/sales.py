@@ -5,23 +5,40 @@ from fastapi import APIRouter
 
 from app.models import Sale
 from app.routers.deps import Ctx
-from app.schemas.sale import PaymentIn, PaymentOut, PlanIn, PlanOut, SaleIn, SaleOut
+from app.schemas.sale import (PaymentIn, PaymentOut, PlanIn, PlanOut, SaleCostOut, SaleEditIn,
+                              SaleHistoryOut, SaleIn, SaleOut)
 from app.services import payments, sales
+from app.services.visible import show
 
 router = APIRouter(tags=["sales"])
 
 
-@router.post("/sales", response_model=SaleOut, status_code=201)
+@router.post("/sales", response_model=SaleCostOut | SaleOut, status_code=201)
 def add_sale(data: SaleIn, ctx: Ctx):
     """Close a sale with cash, card, credit or a mix."""
     with ctx.write():
-        return sales.add_sale(ctx, data)
+        sale = sales.add_sale(ctx, data)
+    return show(ctx, sale)
 
 
-@router.get("/sales/{sale_id}", response_model=SaleOut)
+@router.get("/sales/{sale_id}", response_model=SaleCostOut | SaleOut)
 def get_sale(sale_id: uuid.UUID, ctx: Ctx):
     """One sale, also a cancelled one."""
-    return ctx.get(Sale, sale_id, with_deleted=True)
+    return show(ctx, ctx.get(Sale, sale_id, with_deleted=True))
+
+
+@router.put("/sales/{sale_id}", response_model=SaleCostOut | SaleOut)
+def edit_sale(sale_id: uuid.UUID, data: SaleEditIn, ctx: Ctx):
+    """Correct a sale. Sellers can do it only if the owner allows."""
+    with ctx.write():
+        sale = sales.edit_sale(ctx, data, sale_id)
+    return show(ctx, sale)
+
+
+@router.get("/sales/{sale_id}/history", response_model=list[SaleHistoryOut])
+def sale_history(sale_id: uuid.UUID, ctx: Ctx):
+    """How the sale looked before each edit (owner only)."""
+    return sales.sale_history(ctx, sale_id)
 
 
 @router.delete("/sales/{sale_id}", status_code=204)

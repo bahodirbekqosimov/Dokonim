@@ -17,3 +17,29 @@ def line_total(qty: Decimal, price: int, given: int | None = None) -> int | None
     if given is None:
         return whole(exact)
     return given if abs(exact - given) <= Decimal(price) / 1000 + 1 else None
+
+
+COST_STEP = Decimal("0.0001")
+
+
+def average_cost(stock: Decimal, cost: Decimal | None, qty: Decimal, unit_cost: Decimal
+                 ) -> Decimal:
+    """Average cost after a delivery. Unknown old cost or no old stock: the new cost."""
+    if cost is None or cost <= 0 or stock <= 0:
+        return unit_cost.quantize(COST_STEP, ROUND_HALF_UP)
+    value = stock * cost + qty * unit_cost
+    return (value / (stock + qty)).quantize(COST_STEP, ROUND_HALF_UP)
+
+
+def cost_without(stock: Decimal, cost: Decimal, qty: Decimal, unit_cost: Decimal) -> Decimal:
+    """Average cost after a delivery is taken back. If nothing is left, it stays the same."""
+    left, value = stock - qty, stock * cost - qty * unit_cost
+    if left <= 0 or value <= 0:
+        return cost
+    return (value / left).quantize(COST_STEP, ROUND_HALF_UP)
+
+
+def suggested_price(price: int, old_cost: Decimal, new_cost: Decimal) -> int:
+    """Sale price that keeps the old profit share. Prices from 1000 are rounded to 100."""
+    new_price = price * new_cost / old_cost
+    return whole(new_price / 100) * 100 if new_price >= 1000 else whole(new_price)

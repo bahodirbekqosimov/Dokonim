@@ -1,30 +1,48 @@
-"""Closing and cancelling a sale."""
+"""Closing, editing and cancelling a sale."""
 import uuid
+from decimal import Decimal
 
 from app.core.clock import safe_time
 from app.core.errors import AppError
 from app.core.logs import audit
-from app.models import Branch, Customer, Payment, Plan, Sale, SaleLine
-from app.rules.money import line_total
-from app.schemas.sale import LineIn, SaleIn
+from app.models import (Branch, Customer, Item, Payment, Plan, Return, Sale, SaleHistory,
+                        SaleLine)
+from app.rules.money import line_total, whole
+from app.schemas.sale import LineIn, SaleCostOut, SaleEditIn, SaleIn
 from app.services.context import Context
 from app.services.ledger import customer_debt
-from app.services.records import new_row, require_undo_right
+from app.services.records import check_newer, new_row, require_undo_right
+from app.services.stock import check_unit, get_item, move_stock, undo_moves
 
 
-def _line_values(line: LineIn) -> dict:
-    """Check one line and calculate its sum."""
+def _line_values(ctx: Context, line: LineIn, branch_id: uuid.UUID,
+                 old_costs: dict[uuid.UUID, Decimal]) -> tuple[dict, Item | None]:
+    """Check one line and calculate its sum and cost. Returns the fields and the item."""
     total = line_total(line.qty, line.price, line.total)
     if total is None:
         raise AppError(400, "wrong_line_total", name=line.name)
-    return {"name": line.name, "unit": line.unit, "qty": line.qty, "price": line.price,
-            "total": total}
+    fields = {"item_id": line.item_id, "name": line.name, "unit": line.unit, "qty": line.qty,
+              "unit_size": line.unit_size, "price": line.price, "total": total,
+              "cost_total": None}
+    if line.item_id is None:
+        return fields, None
+    item = get_item(ctx, line.item_id, branch_id)
+    check_unit(ctx, item, line.unit_size)
+    # An edited sale keeps the cost it had, so old profit does not change.
+    cost = old_costs.get(item.id, item.cost)
+    if cost is not None:
+        fields["cost_total"] = whole(line.qty * line.unit_size * cost)
+    return fields, item
 
 
-def _add_lines(ctx: Context, sale_id: uuid.UUID, lines: list[LineIn], values: list[dict]) -> None:
-    """Save the lines of a sale in their order."""
-    for position, (line, fields) in enumerate(zip(lines, values)):
-        new_row(ctx, SaleLine, line, sale_id=sale_id, position=position, **fields)
+def _check_loss(ctx: Context, lines: list[dict], allowed: bool) -> bool:
+    """Warn when a line is sold below its cost. Returns True if there is such a line."""
+    loss = [line for line in lines
+            if line["cost_total"] is not None and line["total"] < line["cost_total"]]
+    if loss and not (allowed or ctx.offline):
+        shown = ("name", "total", "cost_total") if ctx.user.sees_cost else ("name", "total")
+        raise AppError(409, "loss_warning", lines=[{k: line[k] for k in shown} for line in loss])
+    return bool(loss)
 
 
 def _credit_part(data: SaleIn, total: int) -> int:
@@ -53,12 +71,10 @@ def check_limit(ctx: Context, customer: Customer, credit: int, allowed: bool) ->
     return False
 
 
-def add_sale(ctx: Context, data: SaleIn) -> Sale:
-    """Close a basket: cash, card, credit or a mix."""
-    # Offline records may point to a branch or customer that was deleted meanwhile.
-    ctx.get(Branch, data.branch_id, with_deleted=ctx.offline)
-    values = [_line_values(line) for line in data.lines]
-    total = sum(line["total"] for line in values)
+def _fill_sale(ctx: Context, sale: Sale, data: SaleIn, old_costs: dict) -> None:
+    """Write customer, money, lines and stock of a new or edited sale."""
+    values = [_line_values(ctx, line, data.branch_id, old_costs) for line in data.lines]
+    total = sum(fields["total"] for fields, _ in values)
     credit = _credit_part(data, total)
     over_limit = False
     if data.customer_id:
@@ -66,30 +82,88 @@ def add_sale(ctx: Context, data: SaleIn) -> Sale:
         customer.is_archived = False
         if credit:
             over_limit = check_limit(ctx, customer, credit, data.allow_over_limit)
-
-    account = ctx.db.info["account"]
-    account.last_sale_number += 1
-    sale = new_row(ctx, Sale, data, number=account.last_sale_number, branch_id=data.branch_id,
-                   customer_id=data.customer_id, happened_at=safe_time(data.happened_at),
-                   total=total, paid_cash=data.paid_cash, paid_card=data.paid_card, credit=credit,
-                   due_date=data.due_date if credit else None, note=data.note,
-                   over_limit=over_limit)
+    sale.at_loss = _check_loss(ctx, [fields for fields, _ in values], data.allow_loss)
+    sale.over_limit = over_limit
+    sale.customer_id, sale.note = data.customer_id, data.note
+    sale.total, sale.credit = total, credit
+    sale.paid_cash, sale.paid_card = data.paid_cash, data.paid_card
+    sale.due_date = data.due_date if credit else None
     ctx.db.flush()
-    _add_lines(ctx, sale.id, data.lines, values)
+    for position, (line, (fields, item)) in enumerate(zip(data.lines, values)):
+        new_row(ctx, SaleLine, line, sale_id=sale.id, position=position, **fields)
+        if item:
+            move_stock(ctx, item, -line.qty * line.unit_size, "sale", sale.id, sale.happened_at)
     ctx.db.flush()
     ctx.db.refresh(sale, ["lines"])
+
+
+def add_sale(ctx: Context, data: SaleIn) -> Sale:
+    """Close a basket: cash, card, credit or a mix."""
+    # Offline records may point to a branch or customer that was deleted meanwhile.
+    ctx.get(Branch, data.branch_id, with_deleted=ctx.offline)
+    account = ctx.db.info["account"]
+    account.last_sale_number += 1
+    # _fill_sale writes the real sums. An error there undoes this row too.
+    sale = new_row(ctx, Sale, data, number=account.last_sale_number, total=0, credit=0,
+                   branch_id=data.branch_id, happened_at=safe_time(data.happened_at))
+    _fill_sale(ctx, sale, data, {})
     audit("sale.add", ctx.user, sale.id, offline=ctx.offline)
     return sale
+
+
+def _refuse_if_linked(ctx: Context, sale: Sale) -> None:
+    """A sale with returns cannot be changed: cancel the returns first."""
+    if ctx.db.scalar(ctx.query(Return).where(Return.sale_id == sale.id).limit(1)):
+        raise AppError(409, "sale_has_returns")
+
+
+def _plan_of(ctx: Context, sale: Sale) -> Plan | None:
+    """The instalment plan of a sale, if there is one."""
+    return ctx.db.scalar(ctx.query(Plan).where(Plan.sale_id == sale.id))
+
+
+def edit_sale(ctx: Context, data: SaleEditIn, sale_id: uuid.UUID) -> Sale:
+    """Replace the content of a sale. The old content is kept in its history."""
+    sale = ctx.get(Sale, sale_id)
+    if not (ctx.user.is_owner or ctx.settings().sellers_can_edit_sales):
+        raise AppError(403, "owner_only")
+    check_newer(sale, data)
+    _refuse_if_linked(ctx, sale)
+    if _plan_of(ctx, sale):
+        raise AppError(409, "sale_has_plan")
+    if sale.branch_id != data.branch_id:
+        raise AppError(400, "wrong_branch")
+    ctx.db.add(SaleHistory(account_id=ctx.account_id, created_by=ctx.user.id, sale_id=sale.id,
+                           before=SaleCostOut.model_validate(sale).model_dump(mode="json")))
+    old_costs = {line.item_id: Decimal(line.cost_total) / (line.qty * line.unit_size)
+                 for line in sale.lines if line.item_id and line.cost_total is not None}
+    undo_moves(ctx, sale.id)
+    for line in sale.lines:
+        line.mark_deleted(ctx.user.id)
+    # The old credit must not count against the limit twice.
+    sale.credit = 0
+    _fill_sale(ctx, sale, data, old_costs)
+    audit("sale.edit", ctx.user, sale.id, offline=ctx.offline)
+    return sale
+
+
+def sale_history(ctx: Context, sale_id: uuid.UUID) -> list[SaleHistory]:
+    """Earlier versions of a sale, newest first (owner only: it contains cost)."""
+    ctx.require_owner()
+    return list(ctx.db.scalars(ctx.query(SaleHistory).where(SaleHistory.sale_id == sale_id)
+                               .order_by(SaleHistory.created_at.desc())))
 
 
 def cancel_sale(ctx: Context, sale_id: uuid.UUID) -> None:
     """Cancel a sale made by mistake. It stays in the database, marked as deleted."""
     sale = ctx.get(Sale, sale_id)
     require_undo_right(ctx, sale, ctx.settings().sellers_can_edit_sales)
-    plan = ctx.db.scalar(ctx.query(Plan).where(Plan.sale_id == sale.id))
+    _refuse_if_linked(ctx, sale)
+    plan = _plan_of(ctx, sale)
     if plan:
         if ctx.db.scalar(ctx.query(Payment).where(Payment.plan_id == plan.id).limit(1)):
             raise AppError(409, "plan_has_payments")
         plan.mark_deleted(ctx.user.id)
+    undo_moves(ctx, sale.id)
     sale.mark_deleted(ctx.user.id)
     audit("sale.cancel", ctx.user, sale.id)
