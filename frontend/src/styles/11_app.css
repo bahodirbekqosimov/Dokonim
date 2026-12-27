@@ -36,3 +36,4 @@ a.btn{display:flex;align-items:center;justify-content:center;gap:6px;text-decora
 .btn:disabled,.chip:disabled,.irow:disabled{cursor:default}
 .irow:disabled{opacity:1}
 .chip:disabled{opacity:.6}
+.hst .lt{text-align:start;min-width:0}

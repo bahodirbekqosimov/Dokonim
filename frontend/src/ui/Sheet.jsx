@@ -57,16 +57,19 @@ export function ErrorText({ children }) {
 /** The short message at the bottom: "✓ Saqlandi". */
 export function Toast() {
   const { message } = useShop();
+  const last = useRef(null);
+  // The text stays in the box while it slowly disappears.
+  if (message) last.current = message;
   return (
     <div id="toast" className={message ? 'on' : ''} role="status" aria-live="polite">
-      {message && (
+      {last.current && (
         <>
           <span className="ok">
             <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round">
               <path d="m5 12.500 4.500 4.500L19 7.500" />
             </svg>
           </span>
-          <span>{message.text}</span>
+          <span>{last.current.text}</span>
         </>
       )}
     </div>

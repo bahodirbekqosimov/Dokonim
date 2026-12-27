@@ -1,6 +1,6 @@
 // How much of a product: quick quantities, by sum, or exactly. Also changes a line of the basket.
 import { useState } from 'react';
-import { addLine, lineForSum, productLine, quantityForSum, replaceLine } from '../../core/basket.js';
+import { addLine, lineForSum, productLine, quantityForSum, replaceLine, sumOf } from '../../core/basket.js';
 import { isPartUnit, quickQuantities, stepOf, unitsOf } from '../../core/catalog/units.js';
 import { fullName, listItems, sizesOf } from '../../core/data/goods.js';
 import { roundQuantity, whole } from '../../core/rules/money.js';
@@ -84,15 +84,18 @@ function ExactQuantity({ line, item }) {
   });
   const unit = units.find((one) => one.name === values.unit) ?? units[0];
   const amount = roundQuantity(readNumber(values.amount));
+  // An untouched line keeps its written sum, for example "sugar for 5000".
+  const isSame = line && amount === line.qty && values.price === line.price && unit.name === line.unit;
+  const newLine = { id: line?.id, item_id: item?.id ?? null, name: line?.name ?? fullName(item, tables),
+    unit: unit.name, unit_size: unit.size, price: values.price || 0, qty: amount,
+    ...(isSame && line.total !== undefined ? { total: line.total } : {}) };
   const check = () => {
     if (amount <= 0) return t('Miqdorini yozing.');
     return values.price ? '' : t('Narxini yozing.');
   };
   const save = async () => {
-    const newLine = { id: line?.id ?? newId(), item_id: item?.id ?? null,
-      name: line?.name ?? fullName(item, tables), unit: unit.name, unit_size: unit.size,
-      price: values.price, qty: amount };
-    await basket.save(line ? replaceLine(basket.lines, line.id, newLine) : addLine(basket.lines, newLine));
+    await basket.save(line ? replaceLine(basket.lines, line.id, newLine)
+      : addLine(basket.lines, { ...newLine, id: newId() }));
     nav.back();
   };
   const remove = async () => {
@@ -117,7 +120,7 @@ function ExactQuantity({ line, item }) {
         ))}
       </div>
       <MoneyField label={`${t('Narxi')}, ${t("so'm")}`} value={values.price} onChange={set.price} />
-      <div className="tot"><span>{t('Jami')}</span><b>{money(whole(amount * (values.price || 0)), t)}</b></div>
+      <div className="tot"><span>{t('Jami')}</span><b>{money(sumOf(newLine), t)}</b></div>
       <p className="mut sm">{t('Yangi narx faqat shu savdo uchun yoziladi.')}</p>
       <ErrorText>{error}</ErrorText>
       <button className="btn" onClick={() => submit(save, check)}>

@@ -1,10 +1,12 @@
 // Phones and the real server together: work without internet, then send, and compare all numbers.
 // Runs only when a local server is ready: API_URL=http://127.0.0.1:8000 INVITE=code npm test
 import { expect, test } from 'vitest';
-import { today } from '../src/core/dates.js';
+import { addDays, today } from '../src/core/dates.js';
 import { loadDebts, ratingOf } from '../src/core/data/ledger.js';
 import { listReminders } from '../src/core/data/reminders.js';
+import { dayReport } from '../src/core/data/report.js';
 import { activeRows } from '../src/core/data/tables.js';
+import { saleBody, saveSale } from '../src/core/selling.js';
 import { createPhone } from './phone.js';
 
 const { API_URL, INVITE } = process.env;
@@ -55,10 +57,17 @@ test.runIf(API_URL)('a day without internet gives the same numbers as the server
   await app.act('stock_in.add', { id: delivery, ...place, happened_at: ago(1),
     lines: [{ id: deliveryLine, item_id: sugar, unit: 'qop', unit_size: 50, qty: 2, price: 640000 }] });
   await app.act('stock.correct', { id: app.newId(), item_id: sugar, change: -0.25 });
+  const [home, supplier] = [app.newId(), app.newId()];
+  await app.act('cash_category.save', { id: home, name: 'Uy uchun', kind: 'out', is_personal: true });
+  await app.act('cash.add', { id: app.newId(), ...place, kind: 'out', category_id: home, amount: 7000 });
+  await app.act('cash.add', { id: app.newId(), ...place, kind: 'out', amount: 3000, method: 'card' });
+  await app.act('cash.add', { id: app.newId(), ...place, kind: 'in', amount: 50000 });
+  await app.act('supplier.save', { id: supplier, name: 'Baza' });
+  await app.act('supplier_payment.add', { id: app.newId(), ...place, supplier_id: supplier, amount: 4000 });
   await app.act('plan.add', { id: app.newId(), months: 3, first_due: '2027-01-31', title: '',
     sale: { id: app.newId(), ...place, customer_id: vali, paid_cash: 100000, happened_at: ago(0),
       lines: [{ id: app.newId(), name: 'Televizor', qty: 1, price: 2500000 }] } });
-  expect(owner.state().queue).toHaveLength(11);
+  expect(owner.state().queue).toHaveLength(17);
   const offline = owner.state().tables;
 
   owner.isOnline = true;
@@ -96,6 +105,15 @@ test.runIf(API_URL)('a day without internet gives the same numbers as the server
     .map((row) => [row.customer_id, row.status, row.days, row.amount]);
   expect(reminders).toEqual(expected);
 
+  // The report of a day counted on the phone has the same numbers as the server's report.
+  const month = { first: addDays(today(), -25), last: today() };
+  const { cash, expenses_by_category: kinds, no_cost_items: noCost, ...numbers } = dayReport(tables, month);
+  const fromServer = await app.api.get('/reports', month);
+  expect(fromServer).toMatchObject(numbers);
+  expect(fromServer.cash).toEqual(cash);
+  expect(fromServer.expenses_by_category).toEqual(kinds);
+  expect(fromServer.no_cost_items).toEqual(noCost);
+
   // A second phone gets the same shop, and a seller's phone gets no cost.
   const second = await createPhone(API_URL);
   await second.app.session.login(number, '4321');
@@ -109,6 +127,24 @@ test.runIf(API_URL)('a day without internet gives the same numbers as the server
   await seller.app.session.login(sellerNumber, '1111');
   await seller.app.syncNow();
   expect(JSON.stringify([...seller.state().tables.items.values()])).not.toContain('cost');
+
+  // The seller is warned by the server about a loss, and the cost itself is not shown.
+  const cheap = () => saleBody({ id: app.newId(), time: ago(0), branchId: branch.id, cash: 9000,
+    lines: [{ id: app.newId(), item_id: sugar, name: 'Shakar', unit: 'kg', unit_size: 1, qty: 1, price: 9000 }] });
+  const warning = await saveSale(seller.app, cheap(), { seesCost: false });
+  expect(warning).toEqual({ code: 'loss_warning', lines: [{ name: 'Shakar', total: 9000 }] });
+  expect(await saveSale(seller.app, cheap(), { seesCost: false, allowLoss: true })).toBe(null);
+  expect((await saveSale(app, cheap(), { seesCost: true })).lines[0].cost_total).toBeGreaterThan(9000);
+
+  // Without internet the seller can still sell; the owner sees the mark later.
+  seller.isOnline = false;
+  await seller.app.syncNow();
+  expect(await saveSale(seller.app, cheap(), { seesCost: false })).toBe(null);
+  seller.isOnline = true;
+  await seller.app.syncNow();
+  await app.syncNow();
+  const lossSales = activeRows(owner.state().tables, 'sales').filter((row) => row.at_loss);
+  expect(lossSales.length).toBeGreaterThanOrEqual(2);
 }, 60000);
 
 test.runIf(API_URL)('a renewed login, a restart and the PIN lock', async () => {

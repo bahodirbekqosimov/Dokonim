@@ -28,7 +28,8 @@ export function reminderText({ name, amount, due, shop, template }, t) {
 
 /** Name of the way of payment. */
 export function methodName(method, t) {
-  return t({ cash: 'Naqd', card: 'Karta', credit: 'Nasiya', mixed: "Aralash to'lov" }[method]);
+  if (method === 'cash') return t('Naqd');
+  return method === 'card' ? t('Karta') : t('Nasiya');
 }
 
 /** How a sale was paid: one way, or "naqd 5 000 + nasiya 3 000". */

@@ -25,5 +25,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request).catch(() => caches.match('/index.html')));
     return;
   }
-  event.respondWith(caches.match(request).then((saved) => saved ?? fetch(request)));
+  // The same file may be asked in different ways (script, style), so only the address is compared.
+  event.respondWith(caches.match(request, { ignoreVary: true }).then((saved) => saved ?? fetch(request)));
 });
