@@ -68,10 +68,10 @@ def _set_payment(ctx: Context, stock_in: StockIn, data: StockInIn | StockInPrice
             ctx.require_owner()
         ctx.get(Supplier, data.supplier_id, with_deleted=ctx.offline)
         stock_in.supplier_id = data.supplier_id
-    if data.paid is not None and data.paid != (stock_in.paid or 0):
+    if data.paid is not None and data.paid != stock_in.paid:
         ctx.require_owner()
         stock_in.paid = data.paid
-    if (stock_in.paid or 0) > stock_in.total:
+    if stock_in.paid > stock_in.total:
         raise AppError(400, "paid_more_than_total")
     if data.method:
         stock_in.method = data.method
@@ -115,12 +115,18 @@ def _fill_sales(ctx: Context, item: Item, since: datetime) -> None:
         send_again(sale)
 
 
-def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> dict:
-    """The owner (or a seller allowed to see cost) fills in or corrects delivery prices."""
+def _require_price_right(ctx: Context, stock_in: StockIn) -> None:
+    """A seller who may see cost can fill in missing prices, but not change the owner's."""
     ctx.require_cost_access()
-    stock_in = ctx.get(StockIn, stock_in_id)
-    if not ctx.user.is_owner and (stock_in.paid or 0) > 0:
+    priced_by_other = not stock_in.needs_price and stock_in.updated_by != ctx.user.id
+    if not ctx.user.is_owner and (stock_in.paid or priced_by_other):
         raise AppError(403, "owner_only")
+
+
+def set_prices(ctx: Context, data: StockInPricesIn, stock_in_id: uuid.UUID) -> dict:
+    """Fill in or correct the prices of a delivery. Returns it with new sale price ideas."""
+    stock_in = ctx.get(StockIn, stock_in_id)
+    _require_price_right(ctx, stock_in)
     check_newer(stock_in, data)
     lines = {line.id: line for line in stock_in.lines}
     old_costs, items = {}, []
@@ -156,7 +162,7 @@ def cancel_stock_in(ctx: Context, stock_in_id: uuid.UUID) -> None:
     stock_in = ctx.get(StockIn, stock_in_id)
     require_undo_right(ctx, stock_in)
     # Once the owner priced or paid a delivery, a seller may no longer cancel it.
-    if not ctx.user.is_owner and ((stock_in.paid or 0) > 0 or stock_in.updated_by != ctx.user.id):
+    if not ctx.user.is_owner and (stock_in.paid or stock_in.updated_by != ctx.user.id):
         raise AppError(403, "owner_only")
     for line in stock_in.lines:
         item = ctx.get(Item, line.item_id, with_deleted=True)

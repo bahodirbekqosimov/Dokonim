@@ -230,7 +230,26 @@ def test_delivery_price_and_cancel_protection(shop, base):
     shop.put(f"/stock-ins/{got['id']}/prices", paid=5000,
              prices=[{"line_id": got["lines"][0]["id"], "price": 500}])
     assert shop.get("/suppliers")[0]["debt"] == 0
-    # Once the owner priced or paid it, a seller cannot cancel or re-price it.
+    # Once the owner has paid it, a seller cannot cancel or re-price it.
     seller.delete(f"/stock-ins/{got['id']}", expect=403)
     trusted.put(f"/stock-ins/{got['id']}/prices", expect=403,
                 prices=[{"line_id": got["lines"][0]["id"], "price": 100}])
+
+
+def test_seller_cannot_change_the_price_of_the_owner(shop):
+    """A trusted seller may fill in a missing price, but the owner's price stays."""
+    trusted = add_seller(shop, can_see_cost=True)
+    tea = shop.post("/items", branch_id=shop.branch, name="Choy")["id"]
+    got = trusted.post("/stock-ins", branch_id=shop.branch,
+                       lines=[{"item_id": tea, "qty": 10}])["stock_in"]
+
+    def write_price(phone, price, expect=None):
+        """Send the price of the only line."""
+        return phone.put(f"/stock-ins/{got['id']}/prices", expect,
+                         prices=[{"line_id": got["lines"][0]["id"], "price": price}])
+
+    write_price(trusted, 900)
+    write_price(trusted, 950)
+    write_price(shop, 1000)
+    write_price(trusted, 10, expect=403)
+    trusted.delete(f"/stock-ins/{got['id']}", expect=403)
