@@ -17,6 +17,11 @@ export const LANGUAGES = [
 /** Marks a text that is translated later, so scripts/texts.mjs can find it. */
 export const mark = (text) => text;
 
+/** Changes the letters of a text, but not the names of places like {shop}. */
+function convert(text, change) {
+  return text.split(/(\{\w+\})/).map((part) => (part.startsWith('{') ? part : change(part))).join('');
+}
+
 /** Puts values into places like {name}. */
 function fill(text, values) {
   return text.replace(/\{(\w+)\}/g, (place, name) => values[name] ?? place);
@@ -28,8 +33,8 @@ function fill(text, values) {
  */
 export function createTranslator(language, dictionary = {}) {
   return (text, values) => {
-    let result = dictionary[text] ?? toNewLatin(text);
-    if (language === 'uzc') result = toCyrillic(text);
+    const result = language === 'uzc' ? convert(text, toCyrillic)
+      : dictionary[text] ?? convert(text, toNewLatin);
     return values ? fill(result, values) : result;
   };
 }

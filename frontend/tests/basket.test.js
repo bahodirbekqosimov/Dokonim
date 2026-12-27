@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { addLine, basketTotal, lineForSum, lossLines, productLine, stepLine } from '../src/core/basket.js';
 import { unitsOf } from '../src/core/catalog/units.js';
 import { findByName, searchKey } from '../src/core/texts/search.js';
+import { createTranslator } from '../src/core/texts/translate.js';
 import { toCyrillic, toNewLatin } from '../src/core/texts/uzbek.js';
 import { readPurchase } from '../src/core/typing.js';
 
@@ -74,6 +75,13 @@ describe('texts', () => {
   test('alphabets', () => {
     expect(toNewLatin("Qo'shimcha to'lov, g'isht, choy")).toBe('Qöşimça tölov, ğişt, çoy');
     expect(toCyrillic("Yo'q, Yangi mol, eski, qo'shiq, SMS")).toBe('Йўқ, Янги мол, эски, қўшиқ, СМС');
+  });
+  test('values stay in their places in every alphabet', () => {
+    const text = "«{shop}» do'konidan {days} kun";
+    const values = { shop: 'Baraka', days: 3 };
+    expect(createTranslator('uz')(text, values)).toBe('«Baraka» dökonidan 3 kun');
+    expect(createTranslator('uzc')(text, values)).toBe('«Baraka» дўконидан 3 кун');
+    expect(createTranslator('ru', { [text]: '{days} дня, «{shop}»' })(text, values)).toBe('3 дня, «Baraka»');
   });
   test('a name is found in any alphabet', () => {
     expect(new Set(['Шакар', 'shakar', 'Şakar'].map(searchKey)).size).toBe(1);
