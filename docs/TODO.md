@@ -13,7 +13,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 - **Ready:** the administrator's panel at `/admin` (`frontend/src/admin/`). It is only in Uzbek and does not use the shop's core.
 - **Ready, tried only in the emulator:** the Android app in `mobile/`.
 - **Not started:** the Telegram service (`notifier/`).
-- The backend also runs on the user's server: https://api.dokonim.bahodirbek.uz (an older version, see `git log`).
+- The backend also runs on the user's server: https://api.dokonim.bahodirbek.uz (updated on 2026-12-28 to ed9e7f7).
 - Order given by the user: website on this computer first, then Vercel, then the Android app.
 
 ## 2. Rules set by the user
@@ -37,7 +37,8 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 - [x] The owner cannot change the shop name, their own name or their own phone number. (`PATCH /api/shop`, `PATCH /api/me`.)
 - [x] A seller's phone number cannot be changed. Now the seller must be deleted and added again. (`PATCH /api/staff/{id}` accepts `phone`.)
-- [ ] Backups do not start by themselves. The command exists (`python -m app.cli nightly` or `schedule`), but nothing runs it yet.
+- [x] Backups start by themselves on the user's server: every shop at 02:00 and the whole database at 02:30 (Tashkent time), kept for 30 days.
+- [ ] A copy of the backups outside that server, and a copy of `BACKUP_KEY` in a safe place. If the server is lost now, the backups are lost too.
 - [ ] Open the monthly Excel report in real Excel and compare it with the customer's sample. Only its numbers were tested.
 - [x] Measure the speed with a big shop, for example 50,000 sales. This was never tried. (Tested with 50k sales, 100k lines, 8k payments: customers 186 ms, card 31 ms, sales 1d/31d 35/638 ms, reports 1d/31d 50/408 ms, Excel 4.6 s, pull 43-150 ms, new sale 32 ms, backup 7.3 s / 14.6 MB. No bottleneck at 50k.)
 
@@ -48,10 +49,7 @@ basket, returns and corrections, goods with sizes and units, deliveries, supplie
 sellers, branches, estimates, baskets put aside, dollar prices, groups, collecting list with a map, import of customers,
 barcode scanner, receipt printer, dark mode, large text, guide, administrator's panel (`/admin`), customer's page (`/q/CODE`).
 
-- [ ] Update the user's server: newest main, `alembic upgrade head` (migration 0007), restart. The new panel needs it. Until then the
-      published `/admin` says that the program on the server is old. Shops are not affected.
-- [ ] After the update give the first administrator a name in the panel's log: `python -m app.cli admin LOGIN` makes a main administrator,
-      helpers are added in the panel.
+- [x] The user's server has the version that the new panel needs (ed9e7f7, migration 0007, updated on 2026-12-28).
 - [ ] Texts in 8 languages: run `node scripts/texts.mjs`. New texts were translated by free AIs, so a native speaker of
       each language should read them before real use.
 - [ ] Try on a real Android phone: receipt printer over Bluetooth, barcode scanner, contacts, sending an SMS. A computer cannot check them.
