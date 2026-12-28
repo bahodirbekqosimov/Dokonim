@@ -4,6 +4,7 @@ import { callLink, openLink } from '../../platform/links.js';
 import { useShop } from '../../ui/context.jsx';
 import { Icon } from '../../ui/icons.jsx';
 import { mapLink } from '../../ui/PlaceField.jsx';
+import { LongList } from '../../ui/LongList.jsx';
 import { BackLink, Empty, reminderReason, useReminders } from '../../ui/rows.jsx';
 import { Tap } from '../../ui/Tap.jsx';
 
@@ -30,32 +31,30 @@ export function CollectPage() {
       </view>
       <text className="p mut">{reminders.length} {t('kishi')} · {number(total)} {t("so'm")}</text>
       {reminders.length === 0 ? <Empty title={t("Bugun yig'iladigan qarz yo'q")} /> : (
-        <view className="box2 rems">
-          {reminders.map((one) => (
-            <view className="rem" key={`${one.customer.id}${one.plan?.id}`}>
-              <Tap className="remn" onTap={() => nav.open('customer', { id: one.customer.id })}>
-                <text className="b">{one.customer.name}</text>
-                <text className={`small ${one.status === 'late' ? 'coral' : ''}`}>
-                  {reminderReason(one, t)}{one.customer.phone && ` · ${phoneText(one.customer.phone)}`}
-                </text>
+        <LongList className="box2 rems" rows={reminders} draw={(one) => (
+          <view className="rem" key={`${one.customer.id}${one.plan?.id}`}>
+            <Tap className="remn" onTap={() => nav.open('customer', { id: one.customer.id })}>
+              <text className="b">{one.customer.name}</text>
+              <text className={`small ${one.status === 'late' ? 'coral' : ''}`}>
+                {reminderReason(one, t)}{one.customer.phone && ` · ${phoneText(one.customer.phone)}`}
+              </text>
+            </Tap>
+            <text className="b ra">{number(one.amount)}</text>
+            <view className="remb">
+              <Tap className="btn sm" onTap={() => nav.open('payment', { id: one.customer.id, planId: one.plan?.id })}>
+                <text>{t("To'lov oldim")}</text>
               </Tap>
-              <text className="b ra">{number(one.amount)}</text>
-              <view className="remb">
-                <Tap className="btn sm" onTap={() => nav.open('payment', { id: one.customer.id, planId: one.plan?.id })}>
-                  <text>{t("To'lov oldim")}</text>
+              {one.customer.phone && (
+                <Tap className="btn sm ghost" onTap={() => openLink(callLink(one.customer.phone))}><Icon name="phone" /></Tap>
+              )}
+              {one.customer.latitude !== null && (
+                <Tap className="btn sm ghost" onTap={() => openLink(mapLink(one.customer))}>
+                  <Icon name="place" />
                 </Tap>
-                {one.customer.phone && (
-                  <Tap className="btn sm ghost" onTap={() => openLink(callLink(one.customer.phone))}><Icon name="phone" /></Tap>
-                )}
-                {one.customer.latitude !== null && (
-                  <Tap className="btn sm ghost" onTap={() => openLink(mapLink(one.customer))}>
-                    <Icon name="place" />
-                  </Tap>
-                )}
-              </view>
+              )}
             </view>
-          ))}
-        </view>
+          </view>
+        )} />
       )}
     </>
   );

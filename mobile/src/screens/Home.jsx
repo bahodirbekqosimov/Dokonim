@@ -1,13 +1,13 @@
 // The home screen: total debt, quick buttons, today's reminders and the main numbers of the day.
 import { useState } from '@lynx-js/react';
 import { customerTotals, listCustomers } from 'core/data/customers.js';
-import { countPeople, listReminders } from 'core/data/reminders.js';
+import { countPeople } from 'core/data/reminders.js';
 import { supplierRows } from 'core/data/suppliers.js';
 import { dayName, money, number } from 'core/texts/format.js';
 import { useShop } from '../ui/context.jsx';
 import { SearchField } from '../ui/fields.jsx';
 import { Icon } from '../ui/icons.jsx';
-import { CustomerRow, ReminderRow, useReminders } from '../ui/rows.jsx';
+import { CustomerRow, ReminderRow, remindersOf, useReminders } from '../ui/rows.jsx';
 import { DayBlock, LowGoods } from './HomeDay.jsx';
 import { Tap } from '../ui/Tap.jsx';
 
@@ -25,7 +25,7 @@ function DebtCard() {
   const branchId = isMany ? branch.id : null;
   const here = customerTotals(tables, debts, branchId);
   const all = customerTotals(tables, debts);
-  const reminders = listReminders(tables, debts, day, settings.reminder_days, branchId);
+  const reminders = remindersOf(tables, debts, day, settings.reminder_days, branchId);
   const late = countPeople(reminders, 'late');
   return (
     <Tap className="book cu hero" onTap={() => nav.goTo('customers')}>

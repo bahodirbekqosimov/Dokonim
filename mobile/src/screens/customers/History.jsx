@@ -3,6 +3,7 @@ import { activeRows } from 'core/data/tables.js';
 import { money, momentLabel, number, quantity } from 'core/texts/format.js';
 import { paymentOfSale } from 'core/texts/messages.js';
 import { useShop } from '../../ui/context.jsx';
+import { LongList } from '../../ui/LongList.jsx';
 import { Empty } from '../../ui/rows.jsx';
 import { Tap } from '../../ui/Tap.jsx';
 
@@ -82,5 +83,5 @@ export function History({ customerId }) {
     ...ofCustomer('returns').map((returned) => ({ record: returned, view: <ReturnRecord returned={returned} /> })),
   ].sort((one, two) => Date.parse(two.record.happened_at) - Date.parse(one.record.happened_at));
   if (records.length === 0) return <Empty>{t("Hali yozuv yo'q.")}</Empty>;
-  return records.map(({ record, view }) => <text key={record.id}>{view}</text>);
+  return <LongList rows={records} draw={({ record, view }) => <view key={record.id}>{view}</view>} />;
 }

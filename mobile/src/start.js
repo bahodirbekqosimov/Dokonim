@@ -15,6 +15,16 @@ function lockWhenAway(app) {
   });
 }
 
+/** After a logout the next person starts from the home page. */
+function goHomeAfterLogout(app, nav) {
+  let wasInside = Boolean(app.store.get().session);
+  app.store.listen(() => {
+    const isInside = Boolean(app.store.get().session);
+    if (wasInside && !isInside) nav.goTo('home');
+    wasInside = isInside;
+  });
+}
+
 /** Reads the phone's memory and returns {app, nav}. The shop opens also without internet. */
 export async function startShop() {
   const app = createApp(createPhonePlatform());
@@ -22,6 +32,7 @@ export async function startShop() {
   lockWhenAway(app);
   const leave = () => NativeModules.Phone.leave();
   const nav = createNavigation({ onLeave: leave });
+  goHomeAfterLogout(app, nav);
   onPhone('back', () => {
     const { session, isLocked } = app.store.get();
     if (session && !isLocked) nav.back();

@@ -4,6 +4,7 @@ import { addMonths, daysBetween, dayParts, makeDay, monthLength } from 'core/dat
 import { dayName, MONTHS, money, number } from 'core/texts/format.js';
 import { mark } from 'core/texts/translate.js';
 import { useShop } from '../../ui/context.jsx';
+import { LongList } from '../../ui/LongList.jsx';
 import { BackLink, ReminderRow, useReminders } from '../../ui/rows.jsx';
 import { Tap } from '../../ui/Tap.jsx';
 
@@ -90,11 +91,9 @@ export function RemindersPage() {
         <text>{t('Bugun eslatish kerak')}</text> {reminders.length > 0 && <text className="tag">{reminders.length}</text>}
       </view>
       {reminders.length === 0 ? <text className="p mut sm">{t("Bugun eslatadigan qarz yo'q.")}</text> : (
-        <view className="box2 rems mt">
-          {reminders.map((reminder) => (
-            <ReminderRow key={`${reminder.customer.id}${reminder.plan?.id}`} reminder={reminder} />
-          ))}
-        </view>
+        <LongList className="box2 rems mt" rows={reminders} draw={(reminder) => (
+          <ReminderRow key={`${reminder.customer.id}${reminder.plan?.id}`} reminder={reminder} />
+        )} />
       )}
       <view className="kh">
         <Tap className="btn sm ghost"

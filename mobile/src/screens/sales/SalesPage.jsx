@@ -5,6 +5,7 @@ import { addDays, localDay } from 'core/dates.js';
 import { dayLabel, localTimeOf, money, number } from 'core/texts/format.js';
 import { paymentOfSale } from 'core/texts/messages.js';
 import { useShop } from '../../ui/context.jsx';
+import { LongList } from '../../ui/LongList.jsx';
 import { BackLink, Empty } from '../../ui/rows.jsx';
 import { Tap } from '../../ui/Tap.jsx';
 
@@ -64,23 +65,21 @@ export function SalesPage() {
       {isOld && old?.error && <text className="p err">{t('Eski kunlarni ko\'rish uchun internet kerak.')}</text>}
       {sales.length === 0 && (!isOld || old) && <Empty title={t("Bu kunda savdo yo'q")} />}
       {sales.length > 0 && (
-        <view className="box2">
-          {sales.map((sale) => (
-            <Tap key={sale.id} className="irow" isOff={isOld}
-              onTap={() => nav.open('saleView', { id: sale.id })}>
-              <view>
-                <text className="b">{sale.lines.map((line) => line.name).join(', ')}</text>
-                <text className="small">
-                  {sale.number ? `№ ${sale.number}` : t('yuborilmagan')} · {localTimeOf(sale.happened_at)} ·{' '}
-                  {paymentOfSale(sale, t)}
-                  {sale.customer_id && ` · ${tables.customers.get(sale.customer_id)?.name ?? ''}`}
-                  {personName(sale.created_by) && ` · ${personName(sale.created_by)}`}
-                </text>
-              </view>
-              <text className={`b ${sale.credit > 0 ? 'coral' : ''}`}>{number(sale.total)}</text>
-            </Tap>
-          ))}
-        </view>
+        <LongList className="box2" rows={sales} draw={(sale) => (
+          <Tap key={sale.id} className="irow" isOff={isOld}
+            onTap={() => nav.open('saleView', { id: sale.id })}>
+            <view>
+              <text className="b">{sale.lines.map((line) => line.name).join(', ')}</text>
+              <text className="small">
+                {sale.number ? `№ ${sale.number}` : t('yuborilmagan')} · {localTimeOf(sale.happened_at)} ·{' '}
+                {paymentOfSale(sale, t)}
+                {sale.customer_id && ` · ${tables.customers.get(sale.customer_id)?.name ?? ''}`}
+                {personName(sale.created_by) && ` · ${personName(sale.created_by)}`}
+              </text>
+            </view>
+            <text className={`b ${sale.credit > 0 ? 'coral' : ''}`}>{number(sale.total)}</text>
+          </Tap>
+        )} />
       )}
     </>
   );

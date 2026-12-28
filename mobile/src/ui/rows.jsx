@@ -1,5 +1,6 @@
 // Rows and small blocks that many screens use: customer, reminder, contact buttons.
 import { listReminders, wasRemindedToday } from 'core/data/reminders.js';
+import { remember } from 'core/data/tables.js';
 import { dayName, initials, money, number, phoneText } from 'core/texts/format.js';
 import { reminderText, shopTitle } from 'core/texts/messages.js';
 import { mark } from 'core/texts/translate.js';
@@ -49,11 +50,14 @@ export function reminderReason({ status, days }, t) {
   return t("{days} kundan beri to'lanmagan", { days });
 }
 
+/** All reminders. The last answer is kept, because several parts of a page ask for it. */
+export const remindersOf = remember(listReminders);
+
 /** Reminders of the chosen branch that are not done today yet. */
 export function useReminders() {
   const { tables, debts, day, settings, branch, branches } = useShop();
   const branchId = branches.length > 1 ? branch.id : null;
-  return listReminders(tables, debts, day, settings.reminder_days, branchId)
+  return remindersOf(tables, debts, day, settings.reminder_days, branchId)
     .filter((reminder) => !wasRemindedToday(reminder.customer, day));
 }
 

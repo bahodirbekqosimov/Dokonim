@@ -7,6 +7,7 @@ import { number, phoneText, readPhone } from 'core/texts/format.js';
 import { pickTable, readContacts } from '../../platform/device.js';
 import { useShop } from '../../ui/context.jsx';
 import { Toggle } from '../../ui/fields.jsx';
+import { LongList } from '../../ui/LongList.jsx';
 import { BackLink } from '../../ui/rows.jsx';
 import { ErrorText } from '../../ui/Sheet.jsx';
 import { Tap } from '../../ui/Tap.jsx';
@@ -86,11 +87,9 @@ export function ImportPeople() {
           <Tap className="btn" isOff={isBusy || chosen.size === 0} onTap={save}>
             <text>{t("Ro'yxatga qo'shish")} ({chosen.size})</text>
           </Tap>
-          <view className="mt">
-            {people.map((person, index) => (
-              <Toggle key={index} label={personText(person)} value={chosen.has(index)} onChange={() => toggle(index)} />
-            ))}
-          </view>
+          <LongList className="mt" rows={people} draw={(person, index) => (
+            <Toggle key={index} label={personText(person)} value={chosen.has(index)} onChange={() => toggle(index)} />
+          )} />
         </>
       )}
     </>

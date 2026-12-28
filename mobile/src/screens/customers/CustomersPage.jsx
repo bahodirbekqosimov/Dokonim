@@ -4,6 +4,7 @@ import { customerTotals, listCustomers } from 'core/data/customers.js';
 import { activeRows } from 'core/data/tables.js';
 import { useShop } from '../../ui/context.jsx';
 import { Choice, SearchField } from '../../ui/fields.jsx';
+import { LongList } from '../../ui/LongList.jsx';
 import { CustomerRow, Empty, Kpi, PageHead, money } from '../../ui/rows.jsx';
 import { Tap } from '../../ui/Tap.jsx';
 
@@ -13,7 +14,7 @@ function Part({ title, rows }) {
   return (
     <>
       {title && <text className="p sub">{title}</text>}
-      <view className="box2">{rows.map((row) => <CustomerRow key={row.customer.id} row={row} />)}</view>
+      <LongList className="box2" rows={rows} draw={(row) => <CustomerRow key={row.customer.id} row={row} />} />
     </>
   );
 }

@@ -104,7 +104,7 @@ export function ItemForm({ id, name = '' }) {
         </view>
       )}
       <view className="sumrow">
-        <Field label={t('Shtrix-kod')} value={values.barcode} onChange={set.barcode} maxLength={64} />
+        <Field label={t('Shtrix-kod')} value={values.barcode} onChange={set.barcode} maxLength={40} />
         <Tap className="btn ghost scan" onTap={scan}><Icon name="scan" /></Tap>
       </view>
       <SizeRows sizes={values.sizes} price={values.price} isCounted={values.isCounted} onChange={set.sizes} />
