@@ -8,6 +8,11 @@ button.demo{display:block;width:100%;border:0;font-weight:600}
 .gate .logo svg{width:64px;height:64px}
 :root[data-theme=dark] .gate .logo{color:var(--lime)}
 .gate .btn{margin-top:18px}
+.gate{position:relative;padding-top:76px}
+.langb{position:absolute;top:16px;inset-inline-end:16px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:15px;font-weight:600}
+.langb:hover{background:var(--card)}
+.langb svg{width:22px;height:22px;color:var(--g)}
+:root[data-theme=dark] .langb svg{color:var(--lime)}
 .waiting{color:var(--mut);font-size:12px;font-weight:600}
 .mt{margin-top:14px}
 .btn.blue{background:#25508f}

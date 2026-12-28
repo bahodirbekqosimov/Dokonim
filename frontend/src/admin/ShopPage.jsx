@@ -1,12 +1,12 @@
 // Page of one shop: the owner, the subscription, payments and help for the owner.
 import { localDay, today } from '../core/dates.js';
-import { dayName, money, phoneText } from '../core/texts/format.js';
-import { useLoad } from './panel.jsx';
+import { dayName, momentLabel, money, phoneText } from '../core/texts/format.js';
+import { useLoad, usePanel, useWork } from './panel.jsx';
 import { Head, StateTag, Wait } from './parts.jsx';
 import { PaymentForm } from './PaymentForm.jsx';
 import { PaymentList } from './PaymentList.jsx';
 import { ShopActions } from './ShopActions.jsx';
-import { mustPay, stateOf } from './states.js';
+import { asksPin, mustPay, stateOf } from './states.js';
 import { agoText, endText, reasonText, t } from './texts.js';
 
 /** What the service knows about the shop. Sales, customers and debts are private. */
@@ -33,6 +33,26 @@ function Facts({ shop, day }) {
   );
 }
 
+/** The owner asked for a new PIN. Anybody can type somebody's number, so the administrator calls first. */
+function PinRequest({ shop, onChanged }) {
+  const { api, show } = usePanel();
+  const { isBusy, error, run } = useWork();
+  const refuse = () => run(async () => {
+    await api.remove(`/admin/shops/${shop.id}/pin-request`);
+    show(t("So'rov yopildi"));
+    onChanged();
+  });
+  return (
+    <div className="a-line warn">
+      <span>
+        <b>{t("Egasi yangi PIN so'radi")}</b> ({momentLabel(shop.pin_asked_at, t)}).{' '}
+        {error || t("Avval qo'ng'iroq qilib, o'zi so'raganini bilib oling, keyin «Yangi PIN»ni bosing.")}
+      </span>
+      <button className="a-small" disabled={isBusy} onClick={refuse}>{t("O'zi so'ramagan")}</button>
+    </div>
+  );
+}
+
 /** The page. */
 export function ShopPage({ id }) {
   const load = useLoad(`/admin/shops/${id}`);
@@ -45,7 +65,8 @@ export function ShopPage({ id }) {
         note={`${shop.owner_name} · ${phoneText(shop.owner_phone)}`}>
         <StateTag shop={shop} />
       </Head>
-      {mustPay(shop) && <p className={stateOf(shop) === 'ending' ? 'a-line warn' : 'a-line bad'}>{reasonText(shop, day)}.</p>}
+      {asksPin(shop) && <PinRequest shop={shop} onChanged={load.reload} />}
+      {mustPay(shop) && <p className={stateOf(shop) === 'ending' ? 'a-line warn' : 'a-line bad'}>{reasonText({ ...shop, pin_asked_at: null }, day)}.</p>}
       {shop.is_blocked && <p className="a-line bad">{t("Do'kon bloklangan: egasi va sotuvchilar ilovaga kira olmaydi.")}</p>}
       <ShopActions shop={shop} onChanged={load.reload} />
       <div className="a-columns">

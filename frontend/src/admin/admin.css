@@ -68,6 +68,7 @@
 .a-empty.big b{color:var(--ink);font-size:19px}
 .a-line{display:flex;gap:10px;align-items:center;border-radius:12px;padding:11px 14px;margin:14px 0;font-size:15px}
 .a-line svg{width:20px;height:20px;flex:none}
+.a-line .a-small{margin-inline-start:auto;flex:none;color:var(--ink)}
 .a-line.good{background:var(--ok-bg);color:var(--ok)}
 .a-line.bad{background:var(--coral-bg);color:var(--coral)}
 .a-line.warn{background:var(--a-warn);color:var(--a-warn-ink)}
@@ -149,6 +150,11 @@ a.a-row:hover{background:var(--a-soft)}
 .a-gate .btn{width:100%}
 .a-gate p.sm{margin:18px 0 0;text-align:center}
 .a-gate a{color:var(--ok)}
+.a-forgot{margin-top:16px;font-size:14px;color:var(--mut)}
+.a-forgot summary{cursor:pointer;text-align:center;color:var(--ok);font-weight:600;font-size:15px;min-height:32px;list-style:none}
+.a-forgot summary::-webkit-details-marker{display:none}
+.a-forgot p{margin:8px 0 0}
+.a-forgot code{display:block;margin-top:6px;background:var(--card);border-radius:8px;padding:7px 10px;color:var(--ink);overflow-wrap:anywhere}
 
 /* Narrow computer window */
 @media (max-width:1100px){

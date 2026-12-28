@@ -5,7 +5,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ## 1. Where the project stands
 
-- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 77 addresses, 137 tests pass.
+- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses, 138 tests pass.
   It covers login and roles, customers, credit, payments, instalments, goods, sales, returns, deliveries,
   suppliers, cash desk, reports, Excel, offline sync, backups, subscriptions and the administrator.
   Do not write it again.
@@ -50,6 +50,8 @@ sellers, branches, estimates, baskets put aside, dollar prices, groups, collecti
 barcode scanner, receipt printer, dark mode, large text, guide, administrator's panel (`/admin`), customer's page (`/q/CODE`).
 
 - [x] The user's server has the version that the new panel needs (ed9e7f7, migration 0007, updated on 2026-12-28).
+- [ ] The website has a globe button for the language, a toothed wheel for the settings and "forgot PIN" on the login page. The server needs
+      migration 0008 for the last one. The user will say when to do the same in the Android app (`mobile/src/screens/gate/`, `mobile/src/ui/icons.jsx`).
 - [ ] Texts in 8 languages: run `node scripts/texts.mjs`. New texts were translated by free AIs, so a native speaker of
       each language should read them before real use.
 - [ ] Try on a real Android phone: receipt printer over Bluetooth, barcode scanner, contacts, sending an SMS. A computer cannot check them.

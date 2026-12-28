@@ -35,6 +35,14 @@ describe('states of a shop', () => {
       .toEqual(['Grace 4', 'Grace 1', 'Ending', 'Stopped']);
   });
 
+  test('an owner who forgot the PIN is the first one to call', () => {
+    const asked = { pin_asked_at: `${DAY}T06:00:00Z` };
+    const shops = [shop('Grace 4', 'grace', 4), shop('Forgot', 'active', 34, asked),
+      shop('Blocked', 'active', 34, { ...asked, is_blocked: true })];
+    expect(shopsToCall(shops, DAY).map(({ name }) => name)).toEqual(['Forgot', 'Grace 4']);
+    expect(reasonText(shops[1], DAY)).toContain("PIN'ini unutgan");
+  });
+
   test('a new shop is neither quiet nor without a backup', () => {
     const fresh = shop('New', 'active', 14, { created_at: `${DAY}T04:00:00Z`, last_change_at: null, last_backup_at: null });
     expect([isQuiet(fresh, DAY), lacksBackup(fresh, DAY)]).toEqual([false, false]);
@@ -55,18 +63,34 @@ test('texts of the panel', () => {
 
 const { API_URL, ADMIN_LOGIN, ADMIN_PASSWORD } = process.env;
 
-test.runIf(API_URL && ADMIN_LOGIN)('records of a blocked shop wait on the phone and are sent later', async () => {
-  /** A request of the administrator. */
-  const send = async (path, body, token) => {
-    const answer = await fetch(`${API_URL}/api/admin${path}`, { method: 'POST', body: JSON.stringify(body),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } });
-    expect(answer.ok).toBe(true);
-    return answer.status === 204 ? null : answer.json();
-  };
+/** A request of the administrator to the real server. Without a body it only reads. */
+async function send(path, body, token) {
+  const answer = await fetch(`${API_URL}/api/admin${path}`, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } });
+  expect(answer.ok).toBe(true);
+  return answer.status === 204 ? null : answer.json();
+}
+
+/** Opens a new shop from the panel: {token, number, opened: {id, pin}}. */
+async function openShop() {
   const { access_token: token } = await send('/login', { login: ADMIN_LOGIN, password: ADMIN_PASSWORD });
   const number = `91${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
   const opened = await send('/shops', { name: 'Panel', owner_name: 'Egasi', phone: number, trade_types: [], trial_days: 14 }, token);
+  return { token, number, opened };
+}
 
+test.runIf(API_URL && ADMIN_LOGIN)('a request for a new PIN from the login page reaches the panel', async () => {
+  const { token, number, opened } = await openShop();
+  const phone = await createPhone(API_URL);
+  await phone.app.session.forgotPin(number);
+  expect((await send(`/shops/${opened.id}`, null, token)).pin_asked_at).toBeTruthy();
+  const { pin } = await send(`/shops/${opened.id}/owner-pin`, {}, token);
+  await phone.app.session.login(number, pin);
+  expect((await send(`/shops/${opened.id}`, null, token)).pin_asked_at).toBe(null);
+});
+
+test.runIf(API_URL && ADMIN_LOGIN)('records of a blocked shop wait on the phone and are sent later', async () => {
+  const { token, number, opened } = await openShop();
   const phone = await createPhone(API_URL);
   await phone.app.session.login(number, opened.pin);
   await phone.app.syncNow();

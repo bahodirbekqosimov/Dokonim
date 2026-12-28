@@ -4,7 +4,7 @@ import { daysUntilStop } from '../core/rules/subscription.js';
 import { errorText as commonError } from '../core/texts/errors.js';
 import { dayName, money, phoneText } from '../core/texts/format.js';
 import { createTranslator } from '../core/texts/translate.js';
-import { quietDays, stateOf } from './states.js';
+import { asksPin, quietDays, stateOf } from './states.js';
 
 /** The panel is only in Uzbek: nobody but the owner of the service and helpers use it. */
 export const t = createTranslator('uz');
@@ -47,6 +47,7 @@ export function endText(subscription) {
 
 /** Why the shop is in the list "to do today". */
 export function reasonText(shop, day) {
+  if (asksPin(shop)) return t("Egasi PIN'ini unutgan: qo'ng'iroq qilib, yangi PIN bering");
   const { days } = shop.subscription;
   switch (stateOf(shop)) {
     case 'ending': return days === 0 ? t('Obunasi bugun tugaydi') : t('Obunasi {days} kundan keyin tugaydi', { days });
@@ -84,6 +85,7 @@ const ACTIONS = {
   'shop.block': () => t('blokladi'),
   'shop.unblock': () => t('blokdan chiqardi'),
   'shop.pin': () => t('egasiga yangi PIN berdi'),
+  'shop.pin_refused': () => t("yangi PIN so'rovini yopdi"),
   'shop.logout': () => t('hamma telefonlardan chiqardi'),
   'payment.add': (payment) => `${t("{months} oylik to'lov yozdi", payment)}: ${sumText(payment)}`,
   'payment.cancel': ({ months, amount }) => `${t("{months} oylik to'lovni bekor qildi", { months })}: ${money(amount, t)}`,

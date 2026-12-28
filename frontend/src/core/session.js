@@ -29,6 +29,11 @@ export function createSession({ api, store, values, copy, hashPin, makeSalt, dev
     await enter(await api.post('/auth/login', { phone, pin, device: deviceName }), pin);
   }
 
+  /** Asks the administrator for a new PIN. The server never tells whether it knows the number. */
+  async function forgotPin(phone) {
+    await api.post('/auth/forgot-pin', { phone });
+  }
+
   /** Opens a new shop with an invite code. */
   async function signup(form) {
     await enter(await api.post('/auth/signup', { ...form, device: deviceName }), form.pin);
@@ -84,5 +89,5 @@ export function createSession({ api, store, values, copy, hashPin, makeSalt, dev
     store.change({ me, session });
   }
 
-  return { login, signup, unlock, forget, logout, changePin, loadMe };
+  return { login, forgotPin, signup, unlock, forget, logout, changePin, loadMe };
 }

@@ -39,6 +39,9 @@ export function isQuiet(shop, day) {
 /** True if the shop waits for a payment now. */
 export const mustPay = (shop) => ['ending', 'grace', 'stopped'].includes(stateOf(shop));
 
+/** True if the owner asked for a new PIN on the login page. */
+export const asksPin = (shop) => Boolean(shop.pin_asked_at) && !shop.is_blocked;
+
 /** True if last night's backup of the shop was not made. A shop opened today has none yet. */
 export function lacksBackup(shop, day) {
   const limit = addDays(day, -BACKUP_DAYS);
@@ -48,6 +51,7 @@ export function lacksBackup(shop, day) {
 
 /** The place of a shop in the list "to do today": the smaller, the more urgent. */
 function urgency(shop) {
+  if (asksPin(shop)) return 0; // the owner cannot open the app at all
   const { days } = shop.subscription;
   // Shops that stop soon are first, then those that end soon, then the stopped and the quiet ones.
   return { grace: daysUntilStop(days), ending: 10 + days, stopped: 100 + days }[stateOf(shop)] ?? 1000;
@@ -55,12 +59,12 @@ function urgency(shop) {
 
 /** Shops that need the administrator today, the most urgent first. */
 export function shopsToCall(shops, day) {
-  return shops.filter((shop) => mustPay(shop) || isQuiet(shop, day))
+  return shops.filter((shop) => asksPin(shop) || mustPay(shop) || isQuiet(shop, day))
     .sort((one, two) => urgency(one) - urgency(two));
 }
 
 /** Shops for the list: those that wait for a payment first, then by name. */
 export function sortShops(shops) {
-  const place = (shop) => (mustPay(shop) ? urgency(shop) : 1000);
+  const place = (shop) => (asksPin(shop) || mustPay(shop) ? urgency(shop) : 1000);
   return [...shops].sort((one, two) => place(one) - place(two) || one.name.localeCompare(two.name));
 }
