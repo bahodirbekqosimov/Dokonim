@@ -7,7 +7,6 @@ import { createApp } from './core/app.js';
 import { shopSettings } from './core/data/tables.js';
 import { createWebPlatform } from './platform/web.js';
 import { registerWorker } from './platform/worker.js';
-import { AdminPage } from './screens/other/AdminPage.jsx';
 import { PublicPage } from './screens/other/PublicPage.jsx';
 import { ShopProvider } from './ui/context.jsx';
 import { createNavigation } from './ui/navigation.js';
@@ -17,6 +16,7 @@ import.meta.glob('./styles/*.css', { eager: true });
 
 const AWAY_TIME = 5 * 60 * 1000;
 const CUSTOMER_PAGE = /^\/q\/([\w-]+)/;
+const PANEL = /^\/admin(\/|$)/;
 
 /** Locks the shop when nobody used the phone for some minutes. */
 function lockWhenAway(app) {
@@ -28,12 +28,21 @@ function lockWhenAway(app) {
   });
 }
 
-/** Chooses the page by the address: the customer's page, the administrator or the shop. */
+/** Chooses the page by the address: the customer's page or the shop. */
 function chooseScreen(apiUrl) {
   const code = CUSTOMER_PAGE.exec(window.location.pathname)?.[1];
-  if (code) return <PublicPage code={code} apiUrl={apiUrl} />;
-  if (window.location.pathname === '/admin') return <AdminPage apiUrl={apiUrl} />;
-  return <App />;
+  return code ? <PublicPage code={code} apiUrl={apiUrl} /> : <App />;
+}
+
+/** The administrator's panel is a separate part of the website: shops never download it. */
+async function startPanel() {
+  const box = document.getElementById('app');
+  try {
+    const { AdminApp } = await import('./admin/AdminApp.jsx');
+    createRoot(box).render(<AdminApp apiUrl={import.meta.env.VITE_API_URL ?? ''} />);
+  } catch {
+    box.textContent = "Internet yo'q. Sahifani qayta oching.";
+  }
 }
 
 /** Opens the phone's memory first: the shop must open also without internet. */
@@ -49,4 +58,5 @@ async function start() {
   if (import.meta.env.DEV) window.app = app; // to look inside while developing
 }
 
-start();
+if (PANEL.test(window.location.pathname)) startPanel();
+else start();

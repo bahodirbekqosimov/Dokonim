@@ -53,7 +53,7 @@ To run two parts at the same time, give each its own database: `TEST_NAME=a .ven
 (names: `main`, `a`, `b`, `c`, `d`).
 
 Run `npm test` in `frontend/`. The tests that compare the phone with a real server run only when the
-API is started on this computer: `API_URL=http://127.0.0.1:8000 INVITE=code1 INVITE_2=code2 npm test`.
+API is started on this computer: `API_URL=http://127.0.0.1:8000 INVITE=code1 INVITE_2=code2 ADMIN_LOGIN=name ADMIN_PASSWORD=word npm test`.
 
 `node scripts/texts.mjs` in `frontend/` shows which texts have no translation yet.
 

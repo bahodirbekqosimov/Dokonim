@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const LANGUAGES = ['ru', 'en', 'tr', 'kk', 'ky', 'tg', 'kaa', 'ar'];
+const ONLY_UZBEK = 'src/admin'; // the administrator's panel is not translated
 const STRING = `'(?:[^'\\\\\\n]|\\\\.)*'|"(?:[^"\\\\\\n]|\\\\.)*"`;
 const CALL = new RegExp(`\\b(?:t|mark)\\(\\s*(${STRING})`, 'g');
 
@@ -12,6 +13,7 @@ const CALL = new RegExp(`\\b(?:t|mark)\\(\\s*(${STRING})`, 'g');
 function codeFiles(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
+    if (path === ONLY_UZBEK) return [];
     if (entry.isDirectory()) return codeFiles(path);
     return /\.jsx?$/.test(entry.name) ? [path] : [];
   });

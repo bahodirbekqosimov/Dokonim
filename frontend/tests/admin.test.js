@@ -1,0 +1,84 @@
+// The administrator's panel: states of shops, and a blocked shop together with the real server.
+import { describe, expect, test } from 'vitest';
+import { isQuiet, lacksBackup, shopsToCall, sortShops, stateOf } from '../src/admin/states.js';
+import { actionText, endText, errorText, reasonText, untilText } from '../src/admin/texts.js';
+import { ApiError } from '../src/core/api.js';
+import { activeRows } from '../src/core/data/tables.js';
+import { createPhone } from './phone.js';
+
+const DAY = '2026-12-28';
+
+/** A shop as the server sends it. */
+function shop(name, state, days, more = {}) {
+  const until = { free: null, active: '2027-01-31', ending: '2026-12-30' }[state];
+  return { id: name, name, created_at: '2026-10-01T10:00:00Z', last_change_at: `${DAY}T05:00:00Z`,
+    last_backup_at: '2026-12-27T21:00:00Z', is_blocked: false, has_paid: true,
+    subscription: { state, days, paid_until: until === undefined ? '2026-12-24' : until }, ...more };
+}
+
+describe('states of a shop', () => {
+  test('a shop that has never paid is a trial, and blocking is stronger than everything', () => {
+    expect(stateOf(shop('A', 'active', 34))).toBe('paid');
+    expect(stateOf(shop('A', 'active', 34, { has_paid: false }))).toBe('trial');
+    expect(stateOf(shop('A', 'read_only', 9))).toBe('stopped');
+    expect(stateOf(shop('A', 'active', 34, { is_blocked: true }))).toBe('blocked');
+  });
+
+  test('the list for today starts with shops that stop soon', () => {
+    const quiet = shop('Quiet', 'active', 34, { last_change_at: '2026-12-20T05:00:00Z' });
+    const shops = [shop('Stopped', 'read_only', 20), quiet, shop('Ending', 'ending', 2),
+      shop('Paid', 'active', 34), shop('Grace 1', 'grace', 1), shop('Grace 4', 'grace', 4),
+      shop('Blocked', 'read_only', 20, { is_blocked: true })];
+    expect(shopsToCall(shops, DAY).map(({ name }) => name))
+      .toEqual(['Grace 4', 'Grace 1', 'Ending', 'Stopped', 'Quiet']);
+    expect(sortShops(shops).map(({ name }) => name).slice(0, 4))
+      .toEqual(['Grace 4', 'Grace 1', 'Ending', 'Stopped']);
+  });
+
+  test('a new shop is neither quiet nor without a backup', () => {
+    const fresh = shop('New', 'active', 14, { created_at: `${DAY}T04:00:00Z`, last_change_at: null, last_backup_at: null });
+    expect([isQuiet(fresh, DAY), lacksBackup(fresh, DAY)]).toEqual([false, false]);
+    expect(lacksBackup(shop('Old', 'free', 0, { last_backup_at: null }), DAY)).toBe(true);
+    expect(lacksBackup(shop('Old', 'free', 0, { last_backup_at: '2026-12-20T21:00:00Z' }), DAY)).toBe(true);
+  });
+});
+
+test('texts of the panel', () => {
+  const late = shop('A', 'grace', 4);
+  expect(reasonText(late, DAY)).toBe('4 kun keçikdi, 2 kundan keyin yozolmay qoladi');
+  expect([untilText(late.subscription), endText(late.subscription)]).toEqual(["4 kun ötdi", '24-dekabr kuni tugagan']);
+  expect(actionText({ action: 'payment.add', details: { months: 3, amount: 150000, method: 'card' } }).replace(/\u00a0/g, ' '))
+    .toBe('3 oylik tölov yozdi: 150 000 söm, karta');
+  expect(actionText({ action: 'shop.edit', details: { paid_until: null } })).toBe('özgartirdi: obuna muddati (muddatsiz)');
+  expect(errorText(new ApiError(404, 'server'))).toContain('eski');
+});
+
+const { API_URL, ADMIN_LOGIN, ADMIN_PASSWORD } = process.env;
+
+test.runIf(API_URL && ADMIN_LOGIN)('records of a blocked shop wait on the phone and are sent later', async () => {
+  /** A request of the administrator. */
+  const send = async (path, body, token) => {
+    const answer = await fetch(`${API_URL}/api/admin${path}`, { method: 'POST', body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } });
+    expect(answer.ok).toBe(true);
+    return answer.status === 204 ? null : answer.json();
+  };
+  const { access_token: token } = await send('/login', { login: ADMIN_LOGIN, password: ADMIN_PASSWORD });
+  const number = `91${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
+  const opened = await send('/shops', { name: 'Panel', owner_name: 'Egasi', phone: number, trade_types: [], trial_days: 14 }, token);
+
+  const phone = await createPhone(API_URL);
+  await phone.app.session.login(number, opened.pin);
+  await phone.app.syncNow();
+  await send(`/shops/${opened.id}/block`, { is_blocked: true }, token);
+  await phone.app.act('customer.save', { id: phone.app.newId(), name: 'Ali' });
+  await phone.app.syncNow();
+  expect(phone.state().sync.error).toBe('shop_disabled');
+  expect(phone.state().queue).toHaveLength(1);
+
+  await send(`/shops/${opened.id}/block`, { is_blocked: false }, token);
+  await phone.app.syncNow();
+  expect(phone.state().sync.error).toBe(null);
+  expect(phone.state().queue).toHaveLength(0);
+  expect(activeRows(phone.state().tables, 'customers').map(({ name }) => name)).toEqual(['Ali']);
+});

@@ -4,8 +4,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Letters that our 10 languages do not need are loaded only from the internet.
-const NOT_KEPT = /greek|vietnamese|extra-wght/;
+// Not kept on the phones of shops: letters that our 10 languages do not need, and the administrator's panel.
+const NOT_KEPT = /greek|vietnamese|extra-wght|AdminApp/;
+// On this computer the website and the API look like one address.
+const LOCAL_API = process.env.LOCAL_API ?? 'http://127.0.0.1:8000';
 
 /** Writes sw.js with the list of all built files, so the website can work without internet. */
 function offlineFiles() {
@@ -26,11 +28,6 @@ function offlineFiles() {
 
 export default defineConfig({
   plugins: [react(), offlineFiles()],
-  server: {
-    // On this computer the website and the API look like one address.
-    proxy: { '/api': 'http://127.0.0.1:8000' },
-  },
-  preview: {
-    proxy: { '/api': 'http://127.0.0.1:8000' },
-  },
+  server: { proxy: { '/api': LOCAL_API } },
+  preview: { proxy: { '/api': LOCAL_API } },
 });
