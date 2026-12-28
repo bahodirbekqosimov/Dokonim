@@ -82,6 +82,10 @@ lock, dark colours, large text, Arabic from right to left, the Back button, the 
 print window, import of customers from a file or the phone book, the place of a customer. Records written in airplane mode reach
 the server once. With 2000 customers, 1000 goods and 2500 debts the pages open in 0.1-0.3 seconds.
 
+- [x] One APK for all processors (ARM and Intel), so it opens also in Waydroid. It brings the root certificates that old Androids do not know.
+- [ ] Android 7.0 (only this version) cannot connect: the server's certificate has a P-384 key. On the server:
+      `sudo certbot renew --cert-name api.dokonim.bahodirbek.uz --key-type ecdsa --elliptic-curve secp256r1 --force-renewal`.
+      Android 5 and 6 cannot install the app (`minSdk` 24). They would need their own trust of the certificate and a test on such a phone.
 - [ ] Try on a real, cheap phone with the real server.
 - [ ] Try a real Bluetooth receipt printer. The emulator has none, so this part was never run with a printer.
 - [ ] A release for everybody (Play Store) signed with the owner's own key. Now the file is signed with the developer key of this

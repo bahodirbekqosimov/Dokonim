@@ -14,8 +14,8 @@ android {
         applicationId = "uz.dokonim.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
 
     buildFeatures {
@@ -36,11 +36,15 @@ android {
             buildConfigField("String", "API_URL", "\"https://api.dokonim.bahodirbek.uz\"")
             // The website with the customers' own pages.
             buildConfigField("String", "SITE_URL", "\"https://dokonim-tau.vercel.app\"")
-            // Real phones have these processors. The others are only in emulators and make the file twice as big.
-            ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             // For trying on real phones. A version for everybody needs the owner's own key (docs/TODO.md).
             signingConfig = signingConfigs.getByName("debug")
         }
+    }
+
+    packaging {
+        // The file has the engine for all kinds of processors (ARM and Intel), so it opens on every phone, on a tablet
+        // and in Waydroid. Packed, all four take less space than two of them did before.
+        jniLibs.useLegacyPackaging = true
     }
 
     compileOptions {
