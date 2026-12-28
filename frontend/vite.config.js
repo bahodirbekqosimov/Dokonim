@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Not kept on the phones of shops: letters that our 10 languages do not need, and the administrator's panel.
+// Not kept on the phones of shops: letters that our languages do not need, and the administrator's panel.
 const NOT_KEPT = /greek|vietnamese|extra-wght|AdminApp/;
 // On this computer the website and the API look like one address.
 const LOCAL_API = process.env.LOCAL_API ?? 'http://127.0.0.1:8000';

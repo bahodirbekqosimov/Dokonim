@@ -1,8 +1,9 @@
-// The 10 languages of the app. The Uzbek text itself is the key of a translation.
+// The languages of the app. The Uzbek text itself is the key of a translation.
 import { toCyrillic, toNewLatin } from './uzbek.js';
 
 export const LANGUAGES = [
   { code: 'uz', name: 'Özbekça (lotin)', flag: '🇺🇿', page: 'uz' },
+  { code: 'uzo', name: "O'zbekcha (eski lotin)", flag: '🇺🇿', page: 'uz' },
   { code: 'uzc', name: 'Ўзбекча (кирилл)', flag: '🇺🇿', page: 'uz-Cyrl' },
   { code: 'ru', name: 'Русский', flag: '🇷🇺', page: 'ru' },
   { code: 'en', name: 'English', flag: '🇬🇧', page: 'en' },
@@ -13,6 +14,9 @@ export const LANGUAGES = [
   { code: 'tr', name: 'Türkçe', flag: '🇹🇷', page: 'tr' },
   { code: 'ar', name: 'العربية', flag: '🇸🇦', page: 'ar' },
 ];
+
+/** How each Uzbek alphabet shows a text. The texts in the code are already in the old Latin letters. */
+const ALPHABETS = { uz: toNewLatin, uzo: (text) => text, uzc: toCyrillic };
 
 /** Marks a text that is translated later, so scripts/texts.mjs can find it. */
 export const mark = (text) => text;
@@ -29,19 +33,19 @@ function fill(text, values) {
 
 /**
  * Creates the function t(text, values) for one language.
- * `dictionary` is {Uzbek text: translation}. An unknown text stays Uzbek.
+ * `dictionary` is {Uzbek text: translation}. An unknown text stays Uzbek, in the new Latin letters.
  */
 export function createTranslator(language, dictionary = {}) {
+  const changeLetters = ALPHABETS[language] ?? toNewLatin;
   return (text, values) => {
-    const result = language === 'uzc' ? convert(text, toCyrillic)
-      : dictionary[text] ?? convert(text, toNewLatin);
+    const result = dictionary[text] ?? convert(text, changeLetters);
     return values ? fill(result, values) : result;
   };
 }
 
-/** The dictionary of a language. Uzbek needs none: both alphabets are made from the same text. */
+/** The dictionary of a language. Uzbek needs none: all its alphabets are made from the same text. */
 export async function loadDictionary(language) {
-  if (language === 'uz' || language === 'uzc') return {};
+  if (ALPHABETS[language]) return {};
   // The comment is for the Android app: it keeps all languages in its one file.
   const file = await import(/* webpackMode: "eager" */ `../languages/${language}.json`);
   return file.default;

@@ -1,5 +1,5 @@
-// Uzbek alphabets. Texts in the code are written in the usual Latin letters (o', g', sh, ch).
-// The screen shows them in the new Latin alphabet (ö, ğ, ş, ç) or in Cyrillic.
+// Uzbek alphabets. Texts in the code are written in the old Latin letters (o', g', sh, ch).
+// The screen shows them as they are, in the new Latin alphabet (ö, ğ, ş, ç) or in Cyrillic.
 const APOSTROPHE = "['\u2019\u02BB\u02BC\u2018`]";
 const WORD = /[A-Za-z]+(?:['\u2019\u02BB\u02BC\u2018][A-Za-z]*)*/g;
 const VOWELS = 'aeiou';

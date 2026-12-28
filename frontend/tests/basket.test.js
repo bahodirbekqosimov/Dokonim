@@ -4,7 +4,7 @@ import { addLine, basketTotal, lineForSum, lossLines, productLine, stepLine } fr
 import { unitsOf } from '../src/core/catalog/units.js';
 import { mostSold, namesWithSizes } from '../src/core/data/goods.js';
 import { findByName, searchKey, uniqueNames } from '../src/core/texts/search.js';
-import { createTranslator } from '../src/core/texts/translate.js';
+import { createTranslator, LANGUAGES, loadDictionary } from '../src/core/texts/translate.js';
 import { toCyrillic, toNewLatin } from '../src/core/texts/uzbek.js';
 import { readPurchase } from '../src/core/typing.js';
 
@@ -81,8 +81,16 @@ describe('texts', () => {
     const text = "«{shop}» do'konidan {days} kun";
     const values = { shop: 'Baraka', days: 3 };
     expect(createTranslator('uz')(text, values)).toBe('«Baraka» dökonidan 3 kun');
+    expect(createTranslator('uzo')(text, values)).toBe("«Baraka» do'konidan 3 kun");
     expect(createTranslator('uzc')(text, values)).toBe('«Baraka» дўконидан 3 кун');
     expect(createTranslator('ru', { [text]: '{days} дня, «{shop}»' })(text, values)).toBe('3 дня, «Baraka»');
+  });
+  test('every language of the list can be opened, and only Uzbek needs no dictionary', async () => {
+    const withoutDictionary = [];
+    for (const { code } of LANGUAGES) {
+      if (Object.keys(await loadDictionary(code)).length === 0) withoutDictionary.push(code);
+    }
+    expect(withoutDictionary).toEqual(['uz', 'uzo', 'uzc']);
   });
   test('takes away signs and emoji but keeps the letters of every alphabet', () => {
     expect(searchKey('☎️ Ali 📱 aka!')).toBe(searchKey('ali aka'));
