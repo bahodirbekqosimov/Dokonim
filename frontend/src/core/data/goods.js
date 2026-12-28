@@ -54,6 +54,26 @@ export function saleCounts(tables) {
   return counts;
 }
 
+/** Main products that are sold most often. Sales of a size belong to its main product. */
+export function mostSold(items, counts, limit) {
+  const sold = new Map();
+  for (const item of items) {
+    const mainId = item.parent_id ?? item.id;
+    sold.set(mainId, (sold.get(mainId) ?? 0) + (counts.get(item.id) ?? 0));
+  }
+  return items.filter((item) => !item.parent_id)
+    .sort((one, two) => sold.get(two.id) - sold.get(one.id)).slice(0, limit);
+}
+
+/** Every main product with the names of its sizes, for the search: Map(itemId -> "Krossovka 42 43"). */
+export function namesWithSizes(items) {
+  const names = new Map(items.filter((item) => !item.parent_id).map((item) => [item.id, item.name]));
+  for (const item of items) {
+    if (names.has(item.parent_id)) names.set(item.parent_id, `${names.get(item.parent_id)} ${item.name}`);
+  }
+  return names;
+}
+
 /** Product with this barcode. */
 export function findByBarcode(sellable, code) {
   return sellable.find(({ item }) => item.barcode && searchKey(item.barcode) === searchKey(code));

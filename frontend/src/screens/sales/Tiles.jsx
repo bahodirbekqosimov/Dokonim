@@ -1,7 +1,7 @@
 // Big buttons of the goods that are sold most often.
 import { addLine, productLine, stepLine } from '../../core/basket.js';
 import { isPartUnit, unitsOf } from '../../core/catalog/units.js';
-import { listItems, saleCounts, sizesOf } from '../../core/data/goods.js';
+import { listItems, mostSold, saleCounts, sizesOf } from '../../core/data/goods.js';
 import { remember } from '../../core/data/tables.js';
 import { number, quantity } from '../../core/texts/format.js';
 import { useShop } from '../../ui/context.jsx';
@@ -16,11 +16,7 @@ function chosenItems(items, branch, tables) {
   const main = items.filter((item) => !item.parent_id);
   const chosen = (branch.layout?.tiles ?? []).map((id) => main.find((item) => item.id === id))
     .filter(Boolean);
-  if (chosen.length > 0) return chosen;
-  const counts = countSales(tables);
-  const soldOf = (item) => [item, ...sizesOf(items, item.id)]
-    .reduce((sum, one) => sum + (counts.get(one.id) ?? 0), 0);
-  return [...main].sort((one, two) => soldOf(two) - soldOf(one)).slice(0, SHOWN);
+  return chosen.length > 0 ? chosen : mostSold(items, countSales(tables), SHOWN);
 }
 
 /** The buttons. One tap adds a piece; for kilograms and sizes a window opens. */

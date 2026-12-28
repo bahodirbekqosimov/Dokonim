@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { addLine, basketTotal, lineForSum, lossLines, productLine, stepLine } from '../src/core/basket.js';
 import { unitsOf } from '../src/core/catalog/units.js';
+import { mostSold, namesWithSizes } from '../src/core/data/goods.js';
 import { findByName, searchKey, uniqueNames } from '../src/core/texts/search.js';
 import { createTranslator } from '../src/core/texts/translate.js';
 import { toCyrillic, toNewLatin } from '../src/core/texts/uzbek.js';
@@ -87,6 +88,14 @@ describe('texts', () => {
     expect(searchKey('☎️ Ali 📱 aka!')).toBe(searchKey('ali aka'));
     expect(searchKey('أحمد علي')).toBe('أحمد علي');
     expect(uniqueNames(["Yog' va sut", 'Yoğ va sut', 'Non'])).toEqual(["Yog' va sut", 'Non']);
+  });
+
+  test('the most sold goods come first, and a size counts for its main product', () => {
+    const items = [{ id: 'bread', name: 'Non' }, { id: 'shoes', name: 'Krossovka' }, { id: 'salt', name: 'Tuz' },
+      { id: 's42', name: '42', parent_id: 'shoes' }, { id: 's43', name: '43', parent_id: 'shoes' }];
+    const counts = new Map([['bread', 3], ['s42', 2], ['s43', 2]]);
+    expect(mostSold(items, counts, 2).map((item) => item.id)).toEqual(['shoes', 'bread']);
+    expect(namesWithSizes(items).get('shoes')).toBe('Krossovka 42 43');
   });
 
   test('a name is found in any alphabet', () => {

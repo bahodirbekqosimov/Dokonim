@@ -93,7 +93,7 @@ export function ItemForm({ id, name = '' }) {
         </div>
       )}
       <div className="sumrow mt">
-        <Field label={t('Shtrix-kod')} value={values.barcode} onChange={set.barcode} maxLength={64} />
+        <Field label={t('Shtrix-kod')} value={values.barcode} onChange={set.barcode} maxLength={40} />
         {canScan() && (
           <button type="button" className="btn ghost scan" onClick={() => nav.open('scanner', {
             onCode: (barcode) => { change({ barcode }); nav.back(); } })}>{t('Skaner')}</button>

@@ -1,7 +1,7 @@
 // List of goods with prices, stock and categories.
 import { useState } from 'react';
 import tradeTypes from '../../core/catalog/trade_types.json';
-import { categoriesOf, listItems, sizesOf } from '../../core/data/goods.js';
+import { categoriesOf, listItems, namesWithSizes, sizesOf } from '../../core/data/goods.js';
 import { activeRows } from '../../core/data/tables.js';
 import { money, number, quantity } from '../../core/texts/format.js';
 import { findByName } from '../../core/texts/search.js';
@@ -80,8 +80,8 @@ export function GoodsPage() {
   const main = items.filter((item) => !item.parent_id);
   const categories = categoriesOf(main);
   const inCategory = main.filter((item) => !category || item.category === category);
-  const shown = search.trim() ? findByName(inCategory, search, (item) =>
-    [item.name, ...sizesOf(items, item.id).map((size) => size.name)].join(' ')) : inCategory;
+  const names = search.trim() ? namesWithSizes(items) : null;
+  const shown = names ? findByName(inCategory, search, (item) => names.get(item.id)) : inCategory;
   const open = (item) => nav.open(isOwner ? 'itemForm' : 'quantity',
     isOwner ? { id: item.id } : { itemId: item.id });
   return (
