@@ -26,9 +26,11 @@ android {
         debug {
             // Another name, so the data of a test shop never meets the real server.
             applicationIdSuffix = ".sinov"
-            // 10.0.2.2 is this computer, seen from inside the emulator.
-            buildConfigField("String", "API_URL", "\"http://10.0.2.2:8000\"")
-            buildConfigField("String", "SITE_URL", "\"http://10.0.2.2:5173\"")
+            // 10.0.2.2 is this computer, seen from inside the emulator. A real phone in the same Wi-Fi needs
+            // the address of the computer there: ./gradlew assembleDebug -PtestHost=192.168.1.5
+            val testHost = providers.gradleProperty("testHost").getOrElse("10.0.2.2")
+            buildConfigField("String", "API_URL", "\"http://$testHost:8000\"")
+            buildConfigField("String", "SITE_URL", "\"http://$testHost:5173\"")
         }
         release {
             buildConfigField("String", "API_URL", "\"https://api.dokonim.bahodirbek.uz\"")

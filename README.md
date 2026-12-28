@@ -43,6 +43,9 @@ This version is called "Dökonim sinov" and talks to the API on your computer (`
 inside the emulator). `./gradlew assembleRelease` makes the version for real phones: `app/build/outputs/apk/release/app-release.apk`.
 It uses the real server. Both addresses are in `mobile/android/app/build.gradle.kts`.
 
+To try the test version on a real phone, the phone and the computer must be in the same Wi-Fi. Give the address of the
+computer there: `./gradlew assembleDebug -PtestHost=192.168.1.5`, and start the API with `--host 0.0.0.0`.
+
 ## Tests
 
 Run `.venv/bin/pytest` in `backend/`. Tests use their own database and never touch your data.
