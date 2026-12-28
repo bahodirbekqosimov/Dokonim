@@ -12,6 +12,8 @@ from app.core.config import settings
 
 ACCESS_MINUTES = 15
 REFRESH_DAYS = 90
+# Letters and digits that are hard to confuse on paper.
+CLEAR_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 
 def hash_pin(pin: str, salt: str | None = None, iterations: int | None = None) -> str:
@@ -27,6 +29,24 @@ def check_pin(pin: str, stored: str) -> bool:
     """True if the PIN matches the stored hash."""
     iterations, salt, _ = stored.split("$")
     return hmac.compare_digest(hash_pin(pin, salt, int(iterations)), stored)
+
+
+def random_letters(count: int) -> str:
+    """Random letters and digits for codes that people read and type."""
+    return "".join(secrets.choice(CLEAR_LETTERS) for _ in range(count))
+
+
+def random_pin() -> str:
+    """A new 4-digit PIN. Easy ones such as 0000 or 7717 are skipped."""
+    pin = ""
+    while len(set(pin)) < 3:
+        pin = f"{secrets.randbelow(10_000):04d}"
+    return pin
+
+
+def random_password() -> str:
+    """A new password for an administrator, for example "k7mf-2xqp-9rtd"."""
+    return "-".join(random_letters(4).lower() for _ in range(3))
 
 
 # Checked when the phone number is unknown, so both cases take the same time.
@@ -52,18 +72,24 @@ def make_access_token(user_id: uuid.UUID, session_id: uuid.UUID) -> str:
     return jwt.encode(claims, settings.jwt_secret, algorithm="HS256")
 
 
-def make_admin_token(admin_id: uuid.UUID) -> str:
+def password_mark(password_hash: str) -> str:
+    """A short mark of a password. It changes with the password, so old tokens stop working."""
+    return hash_token(password_hash)[:16]
+
+
+def make_admin_token(admin_id: uuid.UUID, password_hash: str) -> str:
     """Token of the service administrator, valid for 12 hours."""
-    claims = {"admin": str(admin_id), "exp": now() + timedelta(hours=12)}
+    claims = {"admin": str(admin_id), "mark": password_mark(password_hash),
+              "exp": now() + timedelta(hours=12)}
     return jwt.encode(claims, settings.jwt_secret, algorithm="HS256")
 
 
-def read_admin_token(token: str) -> uuid.UUID | None:
-    """Return the administrator's id. A shop user's token has no "admin" part."""
+def read_admin_token(token: str) -> tuple[uuid.UUID, str] | None:
+    """Return the administrator's id and the password mark. A shop user's token has neither."""
     try:
         claims = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"],
-                            options={"require": ["exp", "admin"]})
-        return uuid.UUID(claims["admin"])
+                            options={"require": ["exp", "admin", "mark"]})
+        return uuid.UUID(claims["admin"]), claims["mark"]
     except (jwt.InvalidTokenError, ValueError):
         return None
 

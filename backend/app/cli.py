@@ -13,7 +13,8 @@ from app.jobs import nightly, scheduler
 from app.models import Account, Admin
 from app.schemas.common import clean_phone
 from app.services import lockout
-from app.services.admin import create_invite
+from app.services.admin.invites import create_invite
+from app.services.admin.people import find_by_login
 from app.services.auth import close_sessions, find_user_by_phone
 from app.services.backup import read_backup, restore_shop
 from app.services.context import writing
@@ -35,12 +36,13 @@ def reset_pin(phone: str, pin: str) -> None:
 
 
 def create_admin(login: str, password: str) -> None:
-    """Create an administrator, or give an existing one a new password."""
+    """Create a main administrator, or give an existing one a new password and open the access."""
     if len(password) < 10:
         raise SystemExit("The password must have at least 10 characters")
     with SessionLocal() as db:
-        admin = db.scalar(select(Admin).where(Admin.login == login)) or Admin(login=login)
+        admin = find_by_login(db, login) or Admin(login=login)
         admin.password_hash = hash_pin(password)
+        admin.is_main = admin.is_active = True
         db.add(admin)
         db.commit()
         audit("admin.create", target=admin.id)

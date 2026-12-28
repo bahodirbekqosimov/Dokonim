@@ -1,6 +1,8 @@
 """Opening a shop, logging in and closing sessions."""
 import secrets
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 
 from sqlalchemy import select, update
@@ -8,10 +10,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import security
-from app.core.clock import now
+from app.core.clock import now, today
 from app.core.errors import AppError
 from app.core.logs import audit
 from app.models import Account, Branch, Invite, LoginSession, ShopSettings, User
+from app.models.shop import ACTIVE
 from app.models.user import OWNER
 from app.schemas.auth import LoginIn, SignupIn
 from app.services import lockout
@@ -44,37 +47,51 @@ def tokens_answer(user: User, account: Account, session: LoginSession, refresh: 
             "refresh_token": refresh, "user": user, "account": account}
 
 
-def signup(db: Session, data: SignupIn, ip: str) -> dict:
-    """Open a new shop with an invite code. The shop starts empty."""
-    lockout.start_attempt(None, ip)
-    # Locking the invite stops two people from using one code at the same time.
-    invite = db.scalar(select(Invite).where(Invite.code == data.invite.upper())
-                       .with_for_update())
-    if invite is None or invite.used_at is not None:
-        lockout.attempt_failed(None, ip, 0)
-        raise AppError(403, "bad_invite")
-    if find_user_by_phone(db, data.phone):
-        raise AppError(409, "phone_taken")
+@contextmanager
+def opening_shop(db: Session, *, name: str, owner_name: str, phone: str, pin: str,
+                 trade_types: list[str], trial_days: int | None) -> Iterator[tuple[Account, User]]:
+    """Add an empty shop with its owner, first branch and settings.
 
-    account = Account(id=uuid.uuid4(), name=data.shop_name, epoch=new_epoch())
-    owner = User(id=uuid.uuid4(), account_id=account.id, phone=data.phone, name=data.owner_name,
-                 role=OWNER, pin_hash=security.hash_pin(data.pin))
+    What the block inside adds is saved together with the shop. Without `trial_days` the shop
+    is free of charge.
+    """
+    if find_user_by_phone(db, phone):
+        raise AppError(409, "phone_taken")
+    paid_until = today() + timedelta(days=trial_days) if trial_days else None
+    account = Account(id=uuid.uuid4(), name=name, epoch=new_epoch(), paid_until=paid_until)
+    owner = User(id=uuid.uuid4(), account_id=account.id, phone=phone, name=owner_name,
+                 role=OWNER, pin_hash=security.hash_pin(pin))
     db.add(account)
     db.flush()
     try:
         with writing(db, account.id, owner.id):
             db.add_all([
                 owner,
-                Branch(account_id=account.id, created_by=owner.id, name=data.shop_name,
-                       trade_types=data.trade_types),
+                Branch(account_id=account.id, created_by=owner.id, name=name,
+                       trade_types=trade_types),
                 ShopSettings(account_id=account.id, created_by=owner.id),
             ])
-            invite.used_at = now()
-            invite.account_id = account.id
             db.flush()
-            session, refresh = open_session(db, owner, data.device)
+            yield account, owner
     except IntegrityError as error:
         raise AppError(409, "phone_taken") from error
+
+
+def signup(db: Session, data: SignupIn, ip: str) -> dict:
+    """Open a new shop with an invite code. The shop starts empty."""
+    lockout.start_attempt(None, ip)
+    # Locking the invite stops two people from using one code at the same time.
+    invite = db.scalar(select(Invite).where(Invite.code == data.invite.upper())
+                       .with_for_update())
+    if invite is None or invite.used_at or invite.deleted_at:
+        lockout.attempt_failed(None, ip, 0)
+        raise AppError(403, "bad_invite")
+    with opening_shop(db, name=data.shop_name, owner_name=data.owner_name, phone=data.phone,
+                      pin=data.pin, trade_types=data.trade_types,
+                      trial_days=invite.trial_days) as (account, owner):
+        invite.used_at = now()
+        invite.account_id = account.id
+        session, refresh = open_session(db, owner, data.device)
     audit("shop.open", owner, account.id)
     return tokens_answer(owner, account, session, refresh)
 
@@ -85,10 +102,12 @@ def login(db: Session, data: LoginIn, ip: str) -> dict:
     user = find_user_by_phone(db, data.phone)
     pin_ok = security.check_pin(data.pin, user.pin_hash if user else security.FAKE_HASH)
     account = db.get(Account, user.account_id) if user else None
-    if not (pin_ok and user and user.is_active and account.status == "active"):
+    if not (pin_ok and user and user.is_active):
         left = lockout.attempt_failed(data.phone, ip, attempt)
         raise AppError(401, "wrong_phone_or_pin", tries_left=left)
     lockout.attempt_passed(data.phone)
+    if account.status != ACTIVE:
+        raise AppError(403, "shop_disabled")
     session, refresh = open_session(db, user, data.device)
     db.commit()
     audit("login", user, session.id)
@@ -107,7 +126,7 @@ def load_session(db: Session, session_id: uuid.UUID) -> tuple[LoginSession, User
     session, user, status = found
     if session.closed_at or session.expires_at < now() or user.is_deleted or not user.is_active:
         raise AppError(401, "login_again")
-    if status != "active":
+    if status != ACTIVE:
         raise AppError(403, "shop_disabled")
     return session, user
 
@@ -133,6 +152,14 @@ def close_sessions(db: Session, user_id: uuid.UUID, keep: uuid.UUID | None = Non
     if keep:
         query = query.where(LoginSession.id != keep)
     db.execute(query.values(closed_at=now()))
+
+
+def close_shop_sessions(db: Session, account_id: uuid.UUID) -> None:
+    """Log out everybody of one shop."""
+    people = select(User.id).where(User.account_id == account_id)
+    db.execute(update(LoginSession).where(LoginSession.user_id.in_(people),
+                                          LoginSession.closed_at.is_(None))
+               .values(closed_at=now()).execution_options(synchronize_session=False))
 
 
 def logout(ctx: Context) -> None:

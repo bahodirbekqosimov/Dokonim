@@ -10,6 +10,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.clock import now
 from app.models.base import Base, SyncRow
 
+# States of a shop. Nobody can log in to a blocked one.
+ACTIVE = "active"
+BLOCKED = "blocked"
+
 
 class Account(Base):
     """One shop owner's account. All other shop data points to it."""
@@ -18,7 +22,7 @@ class Account(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(80))
-    status: Mapped[str] = mapped_column(String(20), default="active")
+    status: Mapped[str] = mapped_column(String(20), default=ACTIVE)
     # Number of the last change in this shop.
     rev: Mapped[int] = mapped_column(BigInteger, default=0)
     # Changes after a restore: phones then download everything again.

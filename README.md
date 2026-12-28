@@ -63,16 +63,20 @@ API is started on this computer: `API_URL=http://127.0.0.1:8000 INVITE=code1 INV
 |---|---|
 | `python -m app.cli invite` | Create an invite code for a new shop |
 | `python -m app.cli reset-pin PHONE` | Set a new PIN for someone who forgot it |
-| `python -m app.cli admin LOGIN` | Create an administrator or change the password |
+| `python -m app.cli admin LOGIN` | Create a main administrator, or give a new password when it is forgotten |
 | `python -m app.cli schedule` | Wait and do the night work every night at 02:00 |
 | `python -m app.cli shops` | List shops and their last backup |
 | `python -m app.cli nightly` | Do the night work now: back up every shop |
 | `python -m app.cli restore FILE` | Return one shop to a backup |
 
-## Administrator page
+## Administrator's panel
 
-The administrator gives invite codes, writes down subscription payments and resets the PIN of an
-owner who forgot it (`/api/admin/...`). The administrator does not see customers or sales.
+The first administrator is made on the server with the command above, everything else is done in the
+panel (`/api/admin/...`): opening a shop for an owner, invite codes, subscription payments, a new PIN for
+an owner who forgot it, blocking a shop. A main administrator can add helpers and sees who did what.
+PINs and passwords are made by the program and shown once. A wrong payment is cancelled, then the end
+of the subscription is counted again. Administrators do not see customers, debts or sums of sales.
+
 A shop without a paid-until date is free. After the paid period there are 5 extra days, then the
 shop can only read its data. Nothing is deleted.
 

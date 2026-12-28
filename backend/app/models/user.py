@@ -59,6 +59,10 @@ class Invite(Base):
 
     code: Mapped[str] = mapped_column(String(20), primary_key=True)
     note: Mapped[str] = mapped_column(String(80), default="")
+    # How many free days the new shop gets. Empty = free of charge for ever.
+    trial_days: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(default=now)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("admins.id"))
+    deleted_at: Mapped[datetime | None]
     used_at: Mapped[datetime | None]
     account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("accounts.id"))

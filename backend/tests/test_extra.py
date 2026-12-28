@@ -1,13 +1,12 @@
-"""Settings, goods sent back, baskets, customer page, files, subscription and the administrator."""
+"""Settings, goods sent back, baskets, customer page, files and the subscription."""
 from datetime import datetime, timedelta
 from io import BytesIO
 
-import pytest
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import text
 
 from app.core.clock import now, today
-from tests.helpers import Phone, add_seller, log_in, open_shop
+from tests.helpers import add_seller, open_shop, pay
 
 
 def run_sql(query: str, **values) -> None:
@@ -20,16 +19,6 @@ def run_sql(query: str, **values) -> None:
 def day_params(**more) -> dict:
     """Returns a dict with today as first and last dates, plus extra keys."""
     return {"first": str(today()), "last": str(today()), **more}
-
-
-@pytest.fixture
-def admin(client) -> Phone:
-    """A logged-in administrator."""
-    from app.cli import create_admin
-    create_admin("boss", "long-test-password")
-    answer = client.post("/api/admin/login", json={"login": "boss",
-                                                   "password": "long-test-password"})
-    return Phone(client, {**answer.json(), "user": None})
 
 
 def test_settings(shop):
@@ -195,29 +184,9 @@ def test_unpaid_shop_is_read_only(client, shop, admin):
     assert len(shop.get("/customers")) == 1
     # An unpaid owner can still remove a seller.
     shop.delete(f"/staff/{seller.user['id']}")
-    admin.post(f"/admin/shops/{shop_id}/paid", months=1, amount=25000)
+    pay(admin, shop_id, months=1)
     shop.post("/customers", name="Vali")
     assert shop.get("/me")["subscription"]["state"] == "active"
-
-
-def test_admin(client, shop, admin):
-    """Checks admin invite creation, shop listing, owner PIN setting and login flow."""
-    code = admin.post("/admin/invites", note="Yangi")["code"]
-    assert admin.get("/admin/invites")[0]["code"] == code
-    row = admin.get("/admin/shops")[0]
-    assert (row["owner_name"], row["subscription"]["state"]) == ("Owner", "free")
-    admin.post(f"/admin/shops/{row['id']}/owner-pin", pin="9999")
-    shop.get("/me", expect=401)
-    log_in(client, "901112233", "9999")
-
-
-def test_admin_and_shop_tokens_do_not_mix(client, shop, admin):
-    """Ensures admin and shop tokens cannot access each other's endpoints and login is limited."""
-    shop.get("/admin/shops", expect=401)
-    admin.get("/me", expect=401)
-    body = {"login": "boss", "password": "wrong-password"}
-    codes = [client.post("/api/admin/login", json=body).status_code for _ in range(6)]
-    assert codes == [401, 401, 401, 401, 429, 429]
 
 
 def test_night_work_time():

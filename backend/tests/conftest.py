@@ -67,3 +67,12 @@ def shop(client):
     """A new shop with a logged-in owner."""
     from tests.helpers import open_shop
     return open_shop(client, "901112233")
+
+
+@pytest.fixture
+def admin(client):
+    """The main administrator, logged in to the panel."""
+    from app.cli import create_admin
+    from tests.helpers import log_in_admin
+    create_admin("boss", "long-test-password")
+    return log_in_admin(client, "boss", "long-test-password")
