@@ -49,9 +49,9 @@ basket, returns and corrections, goods with sizes and units, deliveries, supplie
 sellers, branches, estimates, baskets put aside, dollar prices, groups, collecting list with a map, import of customers,
 barcode scanner, receipt printer, dark mode, large text, guide, administrator's panel (`/admin`), customer's page (`/q/CODE`).
 
-- [x] The user's server has the version that the new panel needs (ed9e7f7, migration 0007, updated on 2026-12-28).
-- [ ] The website has a globe button for the language, a toothed wheel for the settings and "forgot PIN" on the login page. The server needs
-      migration 0008 for the last one. The user will say when to do the same in the Android app (`mobile/src/screens/gate/`, `mobile/src/ui/icons.jsx`).
+- [x] The user's server has the same version as the website (5a96e8a, migration 0008, updated on 2026-12-28).
+- [x] The published website has a globe button for the language, a toothed wheel for the settings and "forgot PIN" on the login page.
+- [ ] The same three things in the Android app (`mobile/src/screens/gate/`, `mobile/src/ui/icons.jsx`). The user will say when.
 - [x] Uzbek in the old Latin alphabet (o', g', sh, ch) is in the list of languages. The list is in `core/`, so the next APK gets it by itself.
 - [ ] Texts in 8 languages: run `node scripts/texts.mjs`. New texts were translated by free AIs, so a native speaker of
       each language should read them before real use.
