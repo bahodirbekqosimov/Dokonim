@@ -5,12 +5,14 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ## 1. Where the project stands
 
-- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 64 addresses, 119 tests pass.
+- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 77 addresses, 137 tests pass.
   It covers login and roles, customers, credit, payments, instalments, goods, sales, returns, deliveries,
   suppliers, cash desk, reports, Excel, offline sync, backups, subscriptions and the administrator.
   Do not write it again.
 - **Ready:** the website in `frontend/`. Its shared part without screens is `frontend/src/core/`.
-- **Not started:** the Android app and the Telegram service (`notifier/`).
+- **Ready:** the administrator's panel at `/admin` (`frontend/src/admin/`). It is only in Uzbek and does not use the shop's core.
+- **Ready, tried only in the emulator:** the Android app in `mobile/`.
+- **Not started:** the Telegram service (`notifier/`).
 - The backend also runs on the user's server: https://api.dokonim.bahodirbek.uz (an older version, see `git log`).
 - Order given by the user: website on this computer first, then Vercel, then the Android app.
 
@@ -44,8 +46,12 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 Ready: base, login, PIN lock, work without internet, customers and debts, instalments, reminders, statement, sale with a
 basket, returns and corrections, goods with sizes and units, deliveries, suppliers, cash desk, reports, Excel, settings,
 sellers, branches, estimates, baskets put aside, dollar prices, groups, collecting list with a map, import of customers,
-barcode scanner, receipt printer, dark mode, large text, guide, administrator's page (`/admin`), customer's page (`/q/CODE`).
+barcode scanner, receipt printer, dark mode, large text, guide, administrator's panel (`/admin`), customer's page (`/q/CODE`).
 
+- [ ] Update the user's server: newest main, `alembic upgrade head` (migration 0007), restart. The new panel needs it. Until then the
+      published `/admin` says that the program on the server is old. Shops are not affected.
+- [ ] After the update give the first administrator a name in the panel's log: `python -m app.cli admin LOGIN` makes a main administrator,
+      helpers are added in the panel.
 - [ ] Texts in 8 languages: run `node scripts/texts.mjs`. New texts were translated by free AIs, so a native speaker of
       each language should read them before real use.
 - [ ] Try on a real Android phone: receipt printer over Bluetooth, barcode scanner, contacts, sending an SMS. A computer cannot check them.
