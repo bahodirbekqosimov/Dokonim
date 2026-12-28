@@ -18,6 +18,10 @@ export function MorePage() {
         )}
         <MenuRow icon="place" title={t("Yig'ish ro'yxati")} text={t('Bugun kimlarga borib pul olish kerak')}
           onClick={() => nav.open('collect')} />
+        {isOwner && (
+          <MenuRow icon="book" title={t("Mijozlarni ko'chirish")} text={t('Exceldan yoki telefon kontaktlaridan')}
+            onClick={() => nav.open('importPeople')} />
+        )}
         <MenuRow icon="sync" title={t('Sinxronlash')} text={state.queue.length > 0
           ? t('{count} ta yozuv kutmoqda', { count: state.queue.length }) : t('Hammasi yuborilgan')}
           onClick={() => nav.open('sync')} />

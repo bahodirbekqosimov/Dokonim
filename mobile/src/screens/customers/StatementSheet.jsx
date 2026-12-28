@@ -3,6 +3,7 @@ import { debtOf } from 'core/data/ledger.js';
 import { dayName, money, number, phoneText } from 'core/texts/format.js';
 import { shopTitle, statementRows, statementText, statementTitle } from 'core/texts/messages.js';
 import { useShop } from '../../ui/context.jsx';
+import { PrintButton } from '../../ui/PrintButton.jsx';
 import { SendButtons } from '../../ui/SendButtons.jsx';
 import { Sheet } from '../../ui/Sheet.jsx';
 
@@ -34,13 +35,14 @@ export function StatementSheet({ id }) {
   const { debt } = debtOf(debts, id);
   const rows = statementRows(tables, id);
   const shop = shopTitle(state.session.account, branch, branches);
+  const text = statementText({ customer, rows, shop, debt, day }, t);
   return (
     <Sheet title={t('Hisob-varaq')}>
       <text className="p"><text className="b">{customer.name}</text>{customer.phone && ` · ${phoneText(customer.phone)}`}</text>
       <text className="p mut sm">{shop} · {dayName(day, t)}</text>
       {rows.length > 0 ? <StatementTable rows={rows} /> : <text className="p mut">{t("Hali yozuv yo'q.")}</text>}
       <view className="tot"><text>{t('Qolgan qarzi')}</text><text className="b coral">{money(debt, t)}</text></view>
-      <SendButtons phone={customer.phone} text={statementText({ customer, rows, shop, debt, day }, t)} />
+      <SendButtons phone={customer.phone} text={text}><PrintButton text={text} /></SendButtons>
     </Sheet>
   );
 }

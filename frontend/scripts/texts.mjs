@@ -1,4 +1,4 @@
-// Finds all texts of the website and checks that every language has them.
+// Finds all texts of the website and of the Android app and checks that every language has them.
 // Run: node scripts/texts.mjs          shows what is missing
 //      node scripts/texts.mjs --list   prints all texts as JSON
 import { readdirSync, readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ function codeFiles(folder) {
 /** Texts inside t('...') and mark('...'), and the names of trades, categories, goods and units. */
 export function allTexts() {
   const texts = new Set();
-  for (const path of codeFiles('src')) {
+  for (const path of [...codeFiles('src'), ...codeFiles('../mobile/src')]) {
     for (const [, literal] of readFileSync(path, 'utf8').matchAll(CALL)) {
       texts.add(new Function(`return ${literal}`)());
     }

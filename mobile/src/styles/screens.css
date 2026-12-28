@@ -132,7 +132,8 @@
 .parks { display: flex; flex-wrap: wrap; gap: 8px; }
 .sumrow { display: flex; align-items: flex-end; gap: 8px; }
 .sumrow > view { flex: 1; min-width: 0; }
-.sumrow .btn { flex: none; margin-top: 0; min-height: 52px; }
+.sumrow > .btn { flex: none; margin-top: 0; min-height: 52px; }
+.sumrow > .scan { height: 56px; padding: 0 16px; }
 .erow { flex-wrap: wrap; }
 .erow > .b { width: 100%; }
 .short { width: 96px; }

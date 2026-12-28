@@ -24,14 +24,18 @@ android {
 
     buildTypes {
         debug {
+            // Another name, so the data of a test shop never meets the real server.
+            applicationIdSuffix = ".sinov"
             // 10.0.2.2 is this computer, seen from inside the emulator.
             buildConfigField("String", "API_URL", "\"http://10.0.2.2:8000\"")
             buildConfigField("String", "SITE_URL", "\"http://10.0.2.2:5173\"")
         }
         release {
             buildConfigField("String", "API_URL", "\"https://api.dokonim.bahodirbek.uz\"")
-            // The website with the customers' own pages. It is empty until the website gets its address.
-            buildConfigField("String", "SITE_URL", "\"\"")
+            // The website with the customers' own pages.
+            buildConfigField("String", "SITE_URL", "\"https://dokonim-tau.vercel.app\"")
+            // For trying on real phones. A version for everybody needs the owner's own key (docs/TODO.md).
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -59,4 +63,6 @@ dependencies {
     // Lynx asks for very old versions of these; the build tools accept only newer ones.
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.core:core:1.16.0")
+    // Reads barcodes with the camera.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

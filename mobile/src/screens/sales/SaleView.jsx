@@ -7,6 +7,7 @@ import { returnedBefore } from 'core/data/view_sales.js';
 import { dayName, momentLabel, money, number, quantity } from 'core/texts/format.js';
 import { paymentOfSale, saleReceipt, shopTitle } from 'core/texts/messages.js';
 import { useShop } from '../../ui/context.jsx';
+import { PrintButton } from '../../ui/PrintButton.jsx';
 import { SendButtons } from '../../ui/SendButtons.jsx';
 import { Empty } from '../../ui/rows.jsx';
 import { Sheet } from '../../ui/Sheet.jsx';
@@ -99,7 +100,7 @@ export function SaleView({ id }) {
           </view>
         </view>
       ))}
-      <SendButtons phone={customer?.phone} text={text} />
+      <SendButtons phone={customer?.phone} text={text}><PrintButton text={text} /></SendButtons>
       {canReturn && (
         <Tap className="btn ghost" onTap={() => nav.replace('returnGoods', { id })}><text>↩ {t('Tovar qaytarish')}</text></Tap>
       )}

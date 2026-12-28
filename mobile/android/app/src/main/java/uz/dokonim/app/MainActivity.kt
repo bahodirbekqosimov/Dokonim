@@ -28,6 +28,9 @@ private const val BIG_TEXT = "big_text"
 class MainActivity : ComponentActivity() {
     private lateinit var page: LynxView
 
+    /** Permissions, the camera and files. */
+    val requests = Requests(this)
+
     /** What the pages must know about the phone. In JavaScript it is lynx.__globalProps. */
     private val facts = mutableMapOf<String, Any>()
 
@@ -82,6 +85,8 @@ class MainActivity : ComponentActivity() {
         builder.setTemplateProvider(BundleLoader(this))
         builder.setDensity(pageDensity())
         builder.registerModule("Phone", PhoneModule::class.java, this)
+        builder.registerModule("Device", DeviceModule::class.java, this)
+        builder.registerModule("Printer", PrintModule::class.java, this)
         builder.addBehaviors(BehaviorGenerator.getBehaviors()) // <svg>
         builder.addBehavior(object : Behavior("input") {
             override fun createUI(context: LynxContext) = LynxUIInput(context)

@@ -6,9 +6,11 @@ import { nowIso } from 'core/dates.js';
 import { quantity, readNumber } from 'core/texts/format.js';
 import { mark } from 'core/texts/translate.js';
 import { uniqueNames } from 'core/texts/search.js';
+import { scanCode } from '../../platform/device.js';
 import { useShop } from '../../ui/context.jsx';
 import { Field, MoneyField, QuantityField, Select, Toggle } from '../../ui/fields.jsx';
 import { useForm } from '../../ui/form.js';
+import { Icon } from '../../ui/icons.jsx';
 import { ErrorText, Sheet } from '../../ui/Sheet.jsx';
 import { SizeRows, UnitRows } from './ItemRows.jsx';
 import { saveItem } from './save_item.js';
@@ -69,6 +71,11 @@ export function ItemForm({ id, name = '' }) {
       ? { price: Math.round((usd * settings.usd_rate) / 100) * 100 } : {}) });
   };
 
+  const scan = async () => {
+    const barcode = await scanCode(t('Kodni ramka ichiga keltiring.'));
+    if (barcode) change({ barcode });
+  };
+
   return (
     <Sheet title={id ? t('Molni tahrirlash') : t('Yangi mol')}>
       <Field label={t('Nomi')} value={values.name} onChange={set.name} maxLength={120} isFocused />
@@ -96,7 +103,10 @@ export function ItemForm({ id, name = '' }) {
             placeholder="0" />
         </view>
       )}
-      <Field label={t('Shtrix-kod')} value={values.barcode} onChange={set.barcode} maxLength={64} />
+      <view className="sumrow">
+        <Field label={t('Shtrix-kod')} value={values.barcode} onChange={set.barcode} maxLength={64} />
+        <Tap className="btn ghost scan" onTap={scan}><Icon name="scan" /></Tap>
+      </view>
       <SizeRows sizes={values.sizes} price={values.price} isCounted={values.isCounted} onChange={set.sizes} />
       <UnitRows rows={values.units} base={values.unit} choices={units} onChange={set.units} />
       <ErrorText>{error}</ErrorText>

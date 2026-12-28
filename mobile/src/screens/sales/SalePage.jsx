@@ -6,8 +6,10 @@ import { findByBarcode, sellableItems } from 'core/data/goods.js';
 import { readPurchase } from 'core/typing.js';
 import { money, number, quantity } from 'core/texts/format.js';
 import { findByName } from 'core/texts/search.js';
+import { scanCode } from '../../platform/device.js';
 import { useShop } from '../../ui/context.jsx';
 import { SearchField } from '../../ui/fields.jsx';
+import { Icon } from '../../ui/icons.jsx';
 import { BasketPanel, SavedBaskets } from './BasketPanel.jsx';
 import { Tiles } from './Tiles.jsx';
 import { useBasket } from './use_basket.js';
@@ -104,6 +106,14 @@ export function SalePage() {
     else if (found.length > 0) choose(found[0]);
   };
 
+  const scan = async () => {
+    const code = await scanCode(t('Kodni ramka ichiga keltiring.'));
+    if (!code) return;
+    const product = findByBarcode(products, code);
+    if (product) nav.open('quantity', { itemId: product.item.id });
+    else show(t('Bu kodli mol topilmadi'));
+  };
+
   return (
     <>
       <view className="head">
@@ -115,8 +125,11 @@ export function SalePage() {
       </view>
       <view className="pos">
         <view>
-          <SearchField value={search} onChange={setSearch} onDone={onEnter}
-            label={t('Mol nomi yoki: shakar 2, non 2')} />
+          <view className="sumrow">
+            <SearchField value={search} onChange={setSearch} onDone={onEnter}
+              label={t('Mol nomi yoki: shakar 2, non 2')} />
+            <Tap className="btn ghost scan" onTap={scan}><Icon name="scan" /></Tap>
+          </view>
           {!search.trim() && <Tiles />}
           {search.trim() && isPurchase && <TypedPurchase parts={parts} onAdd={addTyped} />}
           {search.trim() && !isPurchase && (

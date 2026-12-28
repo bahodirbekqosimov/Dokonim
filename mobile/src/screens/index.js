@@ -6,6 +6,7 @@ import { CustomerForm } from './customers/CustomerForm.jsx';
 import { CustomerLink } from './customers/CustomerLink.jsx';
 import { CustomerPage } from './customers/CustomerPage.jsx';
 import { CustomersPage } from './customers/CustomersPage.jsx';
+import { ImportPeople } from './customers/ImportPeople.jsx';
 import { PaymentDone, PaymentForm, PaymentPicker } from './customers/PaymentForm.jsx';
 import { PaymentView } from './customers/PaymentView.jsx';
 import { PlanForm } from './customers/PlanForm.jsx';
@@ -31,6 +32,7 @@ import { PayBar } from './sales/BasketPanel.jsx';
 import { SalePage } from './sales/SalePage.jsx';
 import { SalesPage } from './sales/SalesPage.jsx';
 import { SaleView } from './sales/SaleView.jsx';
+import { PrinterSheet } from './sales/PrinterSheet.jsx';
 import { QuoteSheet, QuotesPage, SaveBasket, TilePicker } from './sales/SavedSheets.jsx';
 import { MorePage } from './settings/MorePage.jsx';
 import { BranchForm, GroupsSheet, LanguageSheet, PinForm, ProfileForm, ShopForm, StaffForm } from './settings/PeopleForms.jsx';
@@ -40,7 +42,7 @@ import { RejectsPage, SyncPage } from './settings/SyncPages.jsx';
 
 const PAGES = {
   home: Home, customers: CustomersPage, customer: CustomerPage, reminders: RemindersPage, collect: CollectPage,
-  sale: SalePage, sales: SalesPage, quotes: QuotesPage, goods: GoodsPage,
+  importPeople: ImportPeople, sale: SalePage, sales: SalesPage, quotes: QuotesPage, goods: GoodsPage,
   suppliers: SuppliersPage, supplier: SupplierPage, cash: CashPage, report: ReportPage, more: MorePage,
   settings: SettingsPage, sync: SyncPage, rejects: RejectsPage,
 };
@@ -56,7 +58,7 @@ const WINDOWS = {
   stockInPrices: StockInPrices, priceIdeas: PriceIdeas, supplierForm: SupplierForm,
   supplierPayment: SupplierPaymentForm, cashForm: CashForm, staffForm: StaffForm, profileForm: ProfileForm,
   pinForm: PinForm, shopForm: ShopForm, branchForm: BranchForm, groups: GroupsSheet, language: LanguageSheet,
-  wipe: WipeSheet, guide: Guide,
+  printer: PrinterSheet, wipe: WipeSheet, guide: Guide,
 };
 
 /** What stays between a page and the menu when the page is scrolled. */
