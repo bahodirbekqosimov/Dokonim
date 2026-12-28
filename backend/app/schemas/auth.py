@@ -35,6 +35,12 @@ class LoginIn(Input):
     device: Device = ""
 
 
+class ForgotPinIn(Input):
+    """Phone number of somebody who forgot the PIN."""
+
+    phone: Phone
+
+
 class RefreshIn(Input):
     """A long-lived token to get a new short-lived one."""
 

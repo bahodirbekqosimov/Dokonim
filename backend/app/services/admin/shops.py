@@ -10,14 +10,15 @@ from app.core import security
 from app.core.clock import now, today
 from app.core.errors import AppError
 from app.models import (Account, Admin, Branch, CashRecord, Customer, Item, LoginSession, Payment,
-                        Sale, ShopPayment, User)
+                        PinRequest, Sale, ShopPayment, User)
 from app.models.shop import ACTIVE, BLOCKED
 from app.models.user import OWNER, SELLER
 from app.rules.subscription import subscription
 from app.schemas.admin import OpenShopIn, ShopEditIn
 from app.services import lockout
 from app.services.admin.log import write_log
-from app.services.auth import close_sessions, close_shop_sessions, find_user_by_phone, opening_shop
+from app.services.auth import (close_pin_request, close_sessions, close_shop_sessions,
+                               find_user_by_phone, opening_shop)
 from app.services.context import writing
 
 # A new record in any of these tables means that somebody uses the shop.
@@ -63,12 +64,14 @@ def list_shops(db: Session) -> list[dict]:
     paid = _by_shop(db, ShopPayment.shop_id, func.count(), ShopPayment.cancelled_at.is_(None),
                     ShopPayment.amount > 0)
     changed = _last_changes(db)
+    asked = {row.account_id: row.asked_at for row in db.scalars(select(PinRequest))}
     return [{"id": shop.id, "name": shop.name, "created_at": shop.created_at,
              "owner_name": owners[shop.id].name if shop.id in owners else "",
              "owner_phone": owners[shop.id].phone if shop.id in owners else "",
              "last_backup_at": shop.last_backup_at, "last_change_at": changed.get(shop.id),
              "subscription": subscription(shop.paid_until, today()),
-             "has_paid": shop.id in paid, "is_blocked": shop.status != ACTIVE}
+             "has_paid": shop.id in paid, "is_blocked": shop.status != ACTIVE,
+             "pin_asked_at": asked.get(shop.id)}
             for shop in db.scalars(select(Account).order_by(Account.created_at.desc()))]
 
 
@@ -134,9 +137,18 @@ def new_owner_pin(db: Session, admin: Admin, shop_id: uuid.UUID) -> str:
     with writing(db, shop_id, None):
         owner.pin_hash = security.hash_pin(pin)
         close_sessions(db, owner.id)
+        close_pin_request(db, shop_id)
         write_log(db, admin, "shop.pin", shop_id)
     lockout.clear_phone(owner.phone)
     return pin
+
+
+def refuse_pin_request(db: Session, admin: Admin, shop_id: uuid.UUID) -> None:
+    """Remove a request that the owner did not make: anybody can type somebody's phone number."""
+    find_shop(db, shop_id)
+    close_pin_request(db, shop_id)
+    write_log(db, admin, "shop.pin_refused", shop_id)
+    db.commit()
 
 
 def log_out_phones(db: Session, admin: Admin, shop_id: uuid.UUID) -> None:

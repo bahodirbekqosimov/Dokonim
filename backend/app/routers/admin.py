@@ -98,6 +98,12 @@ def owner_pin(shop_id: uuid.UUID, db: Db, admin: CurrentAdmin):
     return {"pin": shops.new_owner_pin(db, admin, shop_id)}
 
 
+@router.delete("/shops/{shop_id}/pin-request", status_code=204)
+def refuse_pin_request(shop_id: uuid.UUID, db: Db, admin: CurrentAdmin):
+    """Remove a request for a new PIN that the owner did not make."""
+    shops.refuse_pin_request(db, admin, shop_id)
+
+
 @router.post("/shops/{shop_id}/logout", status_code=204)
 def log_out_phones(shop_id: uuid.UUID, db: Db, admin: CurrentAdmin):
     """Log out all phones of a shop."""

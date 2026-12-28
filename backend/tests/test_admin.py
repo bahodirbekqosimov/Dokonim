@@ -31,7 +31,8 @@ def test_open_shop(client, admin):
     row = admin.get("/admin/shops")[0]
     assert (row["name"], row["owner_name"], row["has_paid"]) == ("Baraka", "Anvar", False)
     assert row["last_change_at"] is not None and row["is_blocked"] is False
-    assert not any("pin" in field for field in card(admin, opened["id"]))
+    # Later nobody can read the PIN again, only when a new one was asked for.
+    assert "pin" not in card(admin, opened["id"])
     # The same phone number cannot have two shops.
     admin.post("/admin/shops", 409, name="Ikkinchi", owner_name="Vali", phone="934445566",
                trial_days=None)
@@ -130,6 +131,36 @@ def test_help_for_the_owner(client, shop, admin):
     owner.get("/me", 401)
     seller.get("/me", 401)
     assert card(admin, shop_id)["phones"] == 0
+
+
+def test_forgotten_pin(client, shop, admin):
+    """An owner asks for a new PIN on the login page and the administrator sees it."""
+    seller = add_seller(shop)
+    shop_id = shop.tokens["account"]["id"]
+
+    def ask(phone: str) -> str | None:
+        """Send a request and return its time in the panel. The answer is always the same."""
+        assert client.post("/api/auth/forgot-pin", json={"phone": phone}).status_code == 204
+        return admin.get("/admin/shops")[0]["pin_asked_at"]
+
+    assert ask("991234567") is None  # nobody has this number
+    assert ask("957778899") is None  # a seller gets a new PIN from the owner
+    assert ask("+998 90 111-22-33") is not None
+    assert ask("901112233") is not None
+
+    pin = admin.post(f"/admin/shops/{shop_id}/owner-pin")["pin"]
+    assert card(admin, shop_id)["pin_asked_at"] is None
+    ask("901112233")
+    log_in(client, "957778899", "2222")
+    assert card(admin, shop_id)["pin_asked_at"] is not None  # a login of the seller changes nothing
+    log_in(client, "901112233", pin)
+    assert card(admin, shop_id)["pin_asked_at"] is None  # the owner has remembered it
+
+    ask("901112233")
+    admin.delete(f"/admin/shops/{shop_id}/pin-request")
+    assert card(admin, shop_id)["pin_asked_at"] is None
+    assert admin.get("/admin/log")[0]["action"] == "shop.pin_refused"
+    seller.get("/me")
 
 
 def test_correct_a_shop(client, shop, admin):

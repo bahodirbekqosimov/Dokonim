@@ -5,7 +5,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,7 +14,7 @@ from app.core import security
 from app.core.clock import now, today
 from app.core.errors import AppError
 from app.core.logs import audit
-from app.models import Account, Branch, Invite, LoginSession, ShopSettings, User
+from app.models import (Account, Branch, Invite, LoginSession, PinRequest, ShopSettings, User)
 from app.models.shop import ACTIVE
 from app.models.user import OWNER
 from app.schemas.auth import LoginIn, SignupIn
@@ -108,10 +109,32 @@ def login(db: Session, data: LoginIn, ip: str) -> dict:
     lockout.attempt_passed(data.phone)
     if account.status != ACTIVE:
         raise AppError(403, "shop_disabled")
+    if user.is_owner:
+        close_pin_request(db, account.id)  # the owner has remembered the PIN
     session, refresh = open_session(db, user, data.device)
     db.commit()
     audit("login", user, session.id)
     return tokens_answer(user, account, session, refresh)
+
+
+def ask_new_pin(db: Session, phone: str) -> None:
+    """Remember that an owner forgot the PIN. The administrator calls them and gives a new one.
+
+    Only owners get into the list: a seller gets a new PIN from the owner of the shop.
+    """
+    user = find_user_by_phone(db, phone)
+    if user is None or not user.is_owner:
+        return
+    query = insert(PinRequest).values(account_id=user.account_id, asked_at=now())
+    db.execute(query.on_conflict_do_update(index_elements=["account_id"],
+                                           set_={"asked_at": query.excluded.asked_at}))
+    db.commit()
+    audit("pin.asked", user, user.id)
+
+
+def close_pin_request(db: Session, account_id: uuid.UUID) -> None:
+    """The owner has a PIN again. The caller commits."""
+    db.execute(delete(PinRequest).where(PinRequest.account_id == account_id))
 
 
 def load_session(db: Session, session_id: uuid.UUID) -> tuple[LoginSession, User]:

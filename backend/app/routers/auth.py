@@ -2,7 +2,8 @@
 from fastapi import APIRouter
 
 from app.routers.deps import Ctx, Db, Ip
-from app.schemas.auth import AccessOut, ChangePinIn, LoginIn, RefreshIn, SignupIn, TokensOut
+from app.schemas.auth import (AccessOut, ChangePinIn, ForgotPinIn, LoginIn, RefreshIn, SignupIn,
+                              TokensOut)
 from app.services import auth
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -18,6 +19,12 @@ def signup(data: SignupIn, db: Db, ip: Ip):
 def login(data: LoginIn, db: Db, ip: Ip):
     """Log in with phone and PIN."""
     return auth.login(db, data, ip)
+
+
+@router.post("/forgot-pin", status_code=204)
+def forgot_pin(data: ForgotPinIn, db: Db):
+    """Ask the administrator for a new PIN. The answer never tells whether the number is known."""
+    auth.ask_new_pin(db, data.phone)
 
 
 @router.post("/refresh", response_model=AccessOut)

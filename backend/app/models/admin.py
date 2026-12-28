@@ -50,6 +50,15 @@ class ShopPayment(Base):
     cancelled_at: Mapped[datetime | None]
 
 
+class PinRequest(Base):
+    """An owner forgot the PIN and waits for a call of the administrator. One line for a shop."""
+
+    __tablename__ = "pin_requests"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    asked_at: Mapped[datetime] = mapped_column(default=now)
+
+
 class AdminLog(Base):
     """What an administrator did, for example opened or blocked a shop."""
 

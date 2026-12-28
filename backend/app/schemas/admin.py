@@ -179,6 +179,8 @@ class ShopOut(Output):
     # False: the shop uses its free days and has never paid.
     has_paid: bool
     is_blocked: bool
+    # When the owner asked for a new PIN on the login page.
+    pin_asked_at: datetime | None
 
 
 class ShopCardOut(ShopOut):
