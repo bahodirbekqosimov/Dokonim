@@ -6,6 +6,7 @@ import { sha256 } from '../src/core/hash.js';
 import { rateCustomer, splitDebt } from '../src/core/rules/debt.js';
 import { averageCost, lineTotal, suggestedPrice, whole } from '../src/core/rules/money.js';
 import { makeSchedule, planState } from '../src/core/rules/plan.js';
+import { daysUntilStop, endAfterPayment } from '../src/core/rules/subscription.js';
 
 /** Reads one file with examples. */
 function examples(name) {
@@ -56,6 +57,16 @@ describe('money', () => {
   test('half is rounded up even when a decimal number is not exact', () => {
     expect(whole(1.005 * 1000 * 0.5)).toBe(503);
     expect(whole(-2.5)).toBe(-3);
+  });
+});
+
+describe('subscription', () => {
+  test.each(examples('subscription').ends)('$name', ({ until, day, months, end }) => {
+    expect(endAfterPayment(until, day, months)).toBe(end);
+  });
+
+  test('an unpaid shop works for 5 more days', () => {
+    expect([1, 4, 5, 6, 30].map(daysUntilStop)).toEqual([5, 2, 1, 0, 0]);
   });
 });
 
