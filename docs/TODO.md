@@ -73,15 +73,16 @@ A separate Python service, so that a Telegram problem never stops sales.
 
 Lynx (ReactLynx) with the shared `frontend/src/core/`. The website must keep working after every change in `core/`.
 
-Ready and tried in the emulator: the Android project, the phone's memory (SQLite), language, login, home, customers, debts,
-payments with a receipt, quick sale with a basket, goods, suppliers, cash desk, report, reminders, collecting list, settings,
-guide, dark colours, large text, the Back button. Records written in airplane mode reach the server once.
+Ready and tried in the emulator: all pages of the website except the administrator's page, the phone's memory (SQLite), the PIN
+lock, dark colours, large text, Arabic from right to left, the Back button, the barcode scanner, printing through the phone's
+print window, import of customers from a file or the phone book, the place of a customer. Records written in airplane mode reach
+the server once. With 2000 customers, 1000 goods and 2500 debts the pages open in 0.1-0.3 seconds.
 
-- [ ] Write the website's address into `SITE_URL` in `mobile/android/app/build.gradle.kts`. Without it the customer's QR link is wrong.
-- [ ] A signed release version. The signing key must never be in git, and must not be lost.
-- [ ] Not in the app yet, only on the website: barcode scanner, receipt printer, import of customers, the point on a map from the phone.
-- [ ] Arabic from right to left, and the speed with a big shop (thousands of customers and goods).
-- [ ] Try on a real, cheap phone.
+- [ ] Try on a real, cheap phone with the real server.
+- [ ] Try a real Bluetooth receipt printer. The emulator has none, so this part was never run with a printer.
+- [ ] A release for everybody (Play Store) signed with the owner's own key. Now the file is signed with the developer key of this
+      computer. The own key must never be in git, and must not be lost. A phone must remove the old version once when the key changes.
+- [ ] If the website gets its own address, change `SITE_URL` in `mobile/android/app/build.gradle.kts` (customers' QR links).
 
 ### J. Last check
 

@@ -39,8 +39,9 @@ You need Node.js 22, Java 21 and the Android SDK (platform 36). Write the place 
 2. In `mobile/android/`: `./gradlew assembleDebug`. The app is `app/build/outputs/apk/debug/app-debug.apk`.
 3. Start an emulator and run `adb install -r` with that file.
 
-This version talks to the API on your computer (`http://10.0.2.2:8000` is its address inside the emulator).
-The release version uses the real server; both addresses are in `mobile/android/app/build.gradle.kts`.
+This version is called "Dökonim sinov" and talks to the API on your computer (`http://10.0.2.2:8000` is its address
+inside the emulator). `./gradlew assembleRelease` makes the version for real phones: `app/build/outputs/apk/release/app-release.apk`.
+It uses the real server. Both addresses are in `mobile/android/app/build.gradle.kts`.
 
 ## Tests
 
