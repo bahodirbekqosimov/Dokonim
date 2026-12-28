@@ -50,8 +50,8 @@ function PlanCard({ plan, state, customerId }) {
       </view>
       <view className="bars">
         <view className="br">
-          <text className="mut sm">{t("To'langan")} {percent}% · {plan.schedule.length} {t('oy')}</text><view />
-          <text className="tr"><text className="i" style={{ width: `${percent}%` }} /></text>
+          <text className="mut sm">{t("To'langan")} {percent}% · {plan.schedule.length} {t('oy')}</text>
+          <view className="tr"><view className="i" style={{ width: `${percent}%` }} /></view>
         </view>
       </view>
       <MonthTable rows={state.rows} />

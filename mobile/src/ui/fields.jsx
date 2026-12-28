@@ -31,8 +31,11 @@ export function Input({ value, onChange, className = 'fld', type = 'text', place
     return () => clearTimeout(timer);
   }, []);
   const typed = (event) => {
-    shown.current = event.detail.value;
-    onChange(event.detail.value);
+    const text = event.detail.value;
+    // Lynx also tells about a text that the app itself has written. Nobody typed it.
+    if (text === shown.current) return;
+    shown.current = text;
+    onChange(text);
     checkAgain((count) => count + 1);
   };
   const about = { className, placeholder, maxlength: maxLength, bindinput: typed };

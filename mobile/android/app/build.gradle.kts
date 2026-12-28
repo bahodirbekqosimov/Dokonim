@@ -34,6 +34,8 @@ android {
             buildConfigField("String", "API_URL", "\"https://api.dokonim.bahodirbek.uz\"")
             // The website with the customers' own pages.
             buildConfigField("String", "SITE_URL", "\"https://dokonim-tau.vercel.app\"")
+            // Real phones have these processors. The others are only in emulators and make the file twice as big.
+            ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             // For trying on real phones. A version for everybody needs the owner's own key (docs/TODO.md).
             signingConfig = signingConfigs.getByName("debug")
         }
