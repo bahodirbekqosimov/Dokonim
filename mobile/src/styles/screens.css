@@ -8,7 +8,7 @@
 .bl { margin-top: 12px; font-size: 14px; line-height: 19px; font-weight: 600; opacity: 0.85; }
 .ba { font-size: 33px; line-height: 40px; font-weight: 800; }
 .bs { margin-top: 4px; font-size: 14px; line-height: 19px; opacity: 0.85; }
-.go { position: absolute; right: 16px; top: 16px; width: 36px; height: 36px; border-radius: 18px;
+.go { position: absolute; inset-inline-end: 16px; top: 16px; width: 36px; height: 36px; border-radius: 18px;
   text-align: center; line-height: 36px; font-size: 18px; background-color: rgba(127, 140, 135, 0.2); }
 .book.cu { background: linear-gradient(150deg, #0a5a47 0%, #0e7a5f 62%, #159272 100%); color: #ffffff; }
 .book.cu .ba { color: #ffc23a; font-size: 40px; line-height: 48px; }
@@ -44,7 +44,7 @@
 .remb .btn { flex: 1; padding: 6px 8px; }
 .kh { margin: 16px 0 8px; }
 .kh .b { font-size: 18px; }
-.kg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.kg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .kw { font-size: 12px; color: var(--mut); text-align: center; font-weight: 600; }
 .kd { min-height: 52px; border: 1px solid var(--line); border-radius: 10px; background-color: var(--bg);
   display: flex; flex-direction: column; align-items: center; padding: 4px 1px; font-size: 14px; line-height: 18px; }
@@ -95,7 +95,7 @@
 /* Quick sale */
 .tlh { margin-top: 14px; }
 .tlh .lbl { margin-top: 0; }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
 .tile { min-height: 76px; padding: 10px; border: 1px solid var(--line); background-color: var(--card);
   border-radius: 14px; font-size: 13px; line-height: 17px; color: var(--mut); display: flex;
   flex-direction: column; justify-content: space-between; gap: 4px; flex: 1; }
@@ -120,7 +120,7 @@
 .line .lt { min-width: 64px; text-align: right; }
 .losst { align-self: flex-start; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--lime-ink);
   background-color: var(--lime); border-radius: 8px; padding: 1px 8px; margin-top: 3px; }
-.paybar { background-color: var(--bg); border-top: 1px solid var(--line); padding: 8px 12px 2px; }
+.paybar { width: 100%; background-color: var(--bg); border-top: 1px solid var(--line); padding: 8px 12px 2px; }
 .paybar-sum { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 6px; }
 .paybar-sum .b { font-size: 21px; line-height: 26px; font-weight: 800; }
 .pay3, .wq { display: flex; gap: 8px; }
@@ -154,8 +154,9 @@
 .vrow > view { flex: 1; min-width: 0; }
 .vrow > .lnk { flex: none; font-size: 22px; align-self: center; }
 .inrow { border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-top: 10px; }
-.inh { display: flex; gap: 6px; }
-.inh > view { flex: 1; }
+.inh { display: flex; align-items: center; gap: 6px; }
+.inh > view, .inh > .nm, .inh > .b { flex: 1; }
+.inh > .rm { flex: none; }
 .rm { width: 44px; height: 52px; border-radius: 12px; background-color: var(--card); font-size: 22px;
   display: flex; align-items: center; justify-content: center; }
 .insg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

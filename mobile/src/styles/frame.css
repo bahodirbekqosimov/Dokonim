@@ -1,5 +1,5 @@
 /* The frame of the app: top bar, menu, windows, language, login and lock. */
-.frame { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.frame { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
 .top { flex-shrink: 0; background: linear-gradient(120deg, #0a5a47 0%, #0e7a5f 100%); color: #ffffff; padding: 10px 16px; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-name { font-size: 20px; line-height: 25px; font-weight: 800; }
@@ -18,7 +18,7 @@
 .demo.warn { background-color: #ffe1d9; color: #7a1d0c; }
 .dark .demo.warn { background-color: #35201b; color: #ff9d86; }
 
-.page { flex: 1; min-height: 0; padding: 16px 16px 0; }
+.page { flex: 1; min-height: 0; width: 100%; padding: 16px 16px 0; }
 .page-end { height: 28px; }
 .menu { flex-shrink: 0; display: flex; background-color: var(--bg); border-top: 1px solid var(--line); }
 .menu-item { flex: 1; height: 66px; display: flex; flex-direction: column; align-items: center;

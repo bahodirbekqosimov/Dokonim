@@ -29,7 +29,10 @@ function OpenCards() {
   );
 }
 
-/** The whole app. Its colours are dark or light; "auto" follows the phone's own setting. */
+/**
+ * The whole app. Its colours are dark or light; "auto" follows the phone's own setting.
+ * Arabic is read from right to left, so its pages are turned round.
+ */
 export function App() {
   const { state } = useShop();
   const { theme, isBig } = state.look;
@@ -42,5 +45,11 @@ export function App() {
   if (!state.language) screen = <LanguageScreen />;
   else if (!state.session) screen = <LoginScreen />;
   else if (state.isLocked) screen = <LockScreen />;
-  return <view className={isDark ? 'app dark' : 'app'}>{screen}<Toast /></view>;
+  const isArabic = state.language === 'ar';
+  // The key draws everything anew when the direction of the text changes.
+  return (
+    <page className={isArabic ? 'rtl' : ''}>
+      <view key={isArabic ? 'rtl' : 'ltr'} className={isDark ? 'app dark' : 'app'}>{screen}<Toast /></view>
+    </page>
+  );
 }

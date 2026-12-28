@@ -16,6 +16,11 @@
 }
 .start { background-color: #0a5a47; align-items: center; justify-content: center; }
 
+/* Arabic: everything goes from right to left. */
+.rtl { direction: rtl; }
+.rtl .go { transform: scaleX(-1); }
+.rtl .kpis, .rtl .pft { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 /* Pictures */
 .icon { width: 24px; height: 24px; flex-shrink: 0; }
 .logo { width: 40px; height: 40px; flex-shrink: 0; }
