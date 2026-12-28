@@ -2,6 +2,7 @@
 import uuid
 from datetime import timedelta
 
+from app.cli import create_admin
 from app.core.clock import today
 from app.rules.plan import add_months
 from tests.helpers import Phone, add_seller, log_in, log_in_admin, new_invite, pay
@@ -49,8 +50,10 @@ def test_payments_and_cancelling(admin):
     first = str(uuid.uuid4())
     end = pay(admin, shop_id, months=3, amount=150000, payment_id=first)
     assert end == str(add_months(today(), 3))
-    # The same payment sent twice is written once.
+    # The same payment sent twice is written once. Its id cannot be used for another sum.
     assert pay(admin, shop_id, months=3, amount=150000, payment_id=first) == end
+    admin.post(f"/admin/shops/{shop_id}/payments", 409, id=first, months=6, amount=300000,
+               method="cash")
     pay(admin, shop_id, months=1, amount=50000, method="card")
     assert sum(row["amount"] for row in admin.get("/admin/income")) == 200000
 
@@ -220,3 +223,6 @@ def test_admin_and_shop_tokens_do_not_mix(client, shop, admin):
     body = {"login": "boss", "password": "wrong-password"}
     codes = [client.post("/api/admin/login", json=body).status_code for _ in range(6)]
     assert codes == [401, 401, 401, 401, 429, 429]
+    # A new password from the server's own command also opens the lock.
+    create_admin("boss", "one-more-password")
+    log_in_admin(client, "boss", "one-more-password")

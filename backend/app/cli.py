@@ -14,7 +14,7 @@ from app.models import Account, Admin
 from app.schemas.common import clean_phone
 from app.services import lockout
 from app.services.admin.invites import create_invite
-from app.services.admin.people import find_by_login
+from app.services.admin.people import find_by_login, lock_key
 from app.services.auth import close_sessions, find_user_by_phone
 from app.services.backup import read_backup, restore_shop
 from app.services.context import writing
@@ -45,6 +45,8 @@ def create_admin(login: str, password: str) -> None:
         admin.is_main = admin.is_active = True
         db.add(admin)
         db.commit()
+        # Somebody who forgot the password has probably locked the login by trying.
+        lockout.clear_phone(lock_key(login))
         audit("admin.create", target=admin.id)
 
 

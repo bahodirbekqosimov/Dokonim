@@ -26,7 +26,12 @@ def take_payment(db: Session, admin: Admin, shop_id: uuid.UUID, data: PaymentIn)
     """Write a payment and move the end of the subscription forward."""
     shop = find_shop(db, shop_id, lock=True)
     # A slow internet can send the same payment twice. The second one changes nothing.
-    if db.get(ShopPayment, data.id):
+    saved = db.get(ShopPayment, data.id)
+    if saved:
+        same = (saved.shop_id == shop.id and saved.months == data.months
+                and saved.amount == data.amount and saved.method == data.method)
+        if not same:
+            raise AppError(409, "payment_exists")
         return shop
     payment = ShopPayment(id=data.id, shop_id=shop.id, months=data.months, amount=data.amount,
                           method=data.method, until_before=shop.paid_until, taken_by=admin.id,

@@ -13,7 +13,7 @@ from app.services import lockout
 from app.services.admin.log import write_log
 
 
-def _lock_key(login: str) -> str:
+def lock_key(login: str) -> str:
     """Name of the counter of wrong passwords. It never looks like a phone number."""
     return f"admin-{login.lower()}"
 
@@ -25,7 +25,7 @@ def find_by_login(db: Session, login: str) -> Admin | None:
 
 def admin_login(db: Session, login: str, password: str, ip: str) -> dict:
     """Check the password and return the person with a token for 12 hours. Wrong tries are limited."""
-    key = _lock_key(login)
+    key = lock_key(login)
     attempt = lockout.start_attempt(key, ip)
     admin = find_by_login(db, login)
     password_ok = security.check_pin(password,
@@ -43,7 +43,7 @@ def admin_login(db: Session, login: str, password: str, ip: str) -> dict:
 
 def change_password(db: Session, admin: Admin, old: str, new: str, ip: str) -> dict:
     """Change one's own password. All old tokens stop working, so a new one is returned."""
-    key = _lock_key(admin.login)
+    key = lock_key(admin.login)
     attempt = lockout.start_attempt(key, ip)
     if not security.check_pin(old, admin.password_hash):
         left = lockout.attempt_failed(key, ip, attempt)
@@ -99,5 +99,5 @@ def new_password(db: Session, main: Admin, admin_id: uuid.UUID) -> str:
     other.password_hash = security.hash_pin(password)
     write_log(db, main, "admin.password", login=other.login)
     db.commit()
-    lockout.clear_phone(_lock_key(other.login))
+    lockout.clear_phone(lock_key(other.login))
     return password
