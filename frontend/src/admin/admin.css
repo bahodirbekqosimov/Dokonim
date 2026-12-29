@@ -150,10 +150,6 @@ a.a-row:hover{background:var(--a-soft)}
 .a-gate .btn{width:100%}
 .a-gate p.sm{margin:18px 0 0;text-align:center}
 .a-gate a{color:var(--ok)}
-.a-forgot{margin-top:16px;font-size:14px;color:var(--mut)}
-.a-forgot summary{cursor:pointer;text-align:center;color:var(--ok);font-weight:600;font-size:15px;min-height:32px;list-style:none}
-.a-forgot summary::-webkit-details-marker{display:none}
-.a-forgot p{margin:8px 0 0}
 
 /* Narrow computer window */
 @media (max-width:1100px){
