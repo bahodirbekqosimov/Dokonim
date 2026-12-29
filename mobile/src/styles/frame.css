@@ -59,11 +59,18 @@
 /* Language and login */
 .gate { flex: 1; min-height: 0; }
 .gate-in { padding: 56px 20px 40px; }
+.gate-ok { flex-shrink: 0; padding: 0 20px; border-top: 1px solid var(--line); }
+.gate-ok .btn { margin-top: 12px; }
 .gate-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 28px;
   line-height: 34px; font-weight: 800; color: var(--g); margin-bottom: 18px; }
 .dark .gate-logo { color: var(--acc); }
+.langb { align-self: flex-end; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 22px; font-size: 15px; line-height: 20px; font-weight: 600;
+  margin-bottom: 20px; }
+.langb .icon { width: 22px; height: 22px; color: var(--g); }
+.dark .langb .icon { color: var(--acc); }
 .gate-links { display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
-.lrow { display: flex; align-items: center; gap: 16px; min-height: 58px; border: 2px solid transparent;
+.lrow { display: flex; align-items: center; gap: 16px; min-height: 52px; border: 2px solid transparent;
   border-radius: 14px; padding: 6px 12px; font-size: 18px; }
 .lrow.on { border-color: var(--btn); background-color: var(--ok-bg); }
 .flag { width: 32px; font-size: 24px; line-height: 30px; }

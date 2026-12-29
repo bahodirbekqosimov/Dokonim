@@ -51,8 +51,8 @@ barcode scanner, receipt printer, dark mode, large text, guide, administrator's 
 
 - [x] The user's server has the same version as the website (5a96e8a, migration 0008, updated on 2026-12-28).
 - [x] The published website has a globe button for the language, a toothed wheel for the settings and "forgot PIN" on the login page.
-- [ ] The same three things in the Android app (`mobile/src/screens/gate/`, `mobile/src/ui/icons.jsx`). The user will say when.
-- [x] Uzbek in the old Latin alphabet (o', g', sh, ch) is in the list of languages. The list is in `core/`, so the next APK gets it by itself.
+- [x] The same three things are in the Android app since version 0.1.3.
+- [x] Uzbek in the old Latin alphabet (o', g', sh, ch) is in the list of languages. The list is in `core/`, so the Android app has it too (since version 0.1.3).
 - [ ] Texts in 8 languages: run `node scripts/texts.mjs`. New texts were translated by free AIs, so a native speaker of
       each language should read them before real use.
 - [ ] Try on a real Android phone: receipt printer over Bluetooth, barcode scanner, contacts, sending an SMS. A computer cannot check them.

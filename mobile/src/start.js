@@ -30,13 +30,12 @@ export async function startShop() {
   const app = createApp(createPhonePlatform());
   await app.start();
   lockWhenAway(app);
-  const leave = () => NativeModules.Phone.leave();
-  const nav = createNavigation({ onLeave: leave });
+  const nav = createNavigation({ onLeave: () => NativeModules.Phone.leave() });
   goHomeAfterLogout(app, nav);
   onPhone('back', () => {
     const { session, isLocked } = app.store.get();
     if (session && !isLocked) nav.back();
-    else leave();
+    else nav.backBeforeLogin();
   });
   return { app, nav };
 }

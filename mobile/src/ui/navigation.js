@@ -10,6 +10,7 @@ const HOME = { name: 'home', params: {} };
 export function createNavigation({ onLeave }) {
   const store = createStore({ cards: [HOME], isAsking: false });
   let hasUnsaved = false;
+  let closeLoginForm = null;
 
   const cards = () => store.get().cards;
   const show = (next) => {
@@ -41,5 +42,12 @@ export function createNavigation({ onLeave }) {
     /** Tells that the top card has something typed but not saved. */
     setUnsaved(value) { hasUnsaved = value; },
     stay() { store.change({ isAsking: false }); },
+    /** The login page has no cards. `close` shuts its open form (forgot PIN, new shop), null if none is open. */
+    setLoginForm(close) { closeLoginForm = close; },
+    /** Back button of the phone before the login: shuts the open form, otherwise leaves the app. */
+    backBeforeLogin() {
+      if (closeLoginForm) closeLoginForm();
+      else onLeave();
+    },
   };
 }
