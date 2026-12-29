@@ -119,7 +119,7 @@ Android app (0.1.5) and in the backend:
 Decided by the user on 2026-12-29:
 
 - [x] A seller may cancel an own record for 15 minutes, the owner at any time. The phone showed the button for an hour, but the server
-      refused after 15 minutes. Now both use the time of `contract/rights.json`. The Android app gets it with the version after 0.1.5.
+      refused after 15 minutes. Now both use the time of `contract/rights.json`. The Android app has it since version 0.1.6.
 
 Not decided by the user:
 
