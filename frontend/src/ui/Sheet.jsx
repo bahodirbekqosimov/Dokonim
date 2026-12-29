@@ -1,6 +1,9 @@
 // A window that comes from the bottom of the screen, with "Back" and "×".
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useShop } from './context.jsx';
+
+// The message disappears slowly (see #toast in styles/09_look.css), its text goes away after that.
+const FADE_TIME = 300;
 
 /** Wraps the content of a window. */
 export function Sheet({ title, children }) {
@@ -9,7 +12,8 @@ export function Sheet({ title, children }) {
   useEffect(() => {
     // The page under the window must not move.
     document.body.style.overflow = 'hidden';
-    box.current?.querySelector('[data-focus]')?.focus();
+    // Without a marked field the window itself gets the cursor: a screen reader reads its title, and Escape closes it.
+    (box.current.querySelector('[data-focus]') ?? box.current).focus();
     return () => { document.body.style.overflow = ''; };
   }, []);
   const closeByEscape = (event) => {
@@ -20,7 +24,7 @@ export function Sheet({ title, children }) {
   };
   return (
     <div className="sheet on" onClick={closeOutside} onKeyDown={closeByEscape}>
-      <div className="box" role="dialog" aria-modal="true" aria-label={title} ref={box}>
+      <div className="box" role="dialog" aria-modal="true" aria-label={title} ref={box} tabIndex={-1}>
         <button className="bkb" onClick={() => nav.back()}>
           {state.language === 'ar' ? '→' : '←'} {t('Orqaga')}
         </button>
@@ -54,22 +58,27 @@ export function ErrorText({ children }) {
   return children ? <div className="err" role="alert">{children}</div> : null;
 }
 
-/** The short message at the bottom: "✓ Saqlandi". */
+/**
+ * The short message at the bottom: "✓ Saqlandi". Its box is always there, otherwise screen readers do not
+ * notice a new message. Old words are taken out of it, so nobody hears them after the next action.
+ */
 export function Toast() {
   const { message } = useShop();
-  const last = useRef(null);
-  // The text stays in the box while it slowly disappears.
-  if (message) last.current = message;
+  const [shown, setShown] = useState(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(message), message ? 0 : FADE_TIME);
+    return () => clearTimeout(timer);
+  }, [message]);
   return (
-    <div id="toast" className={message ? 'on' : ''} role="status" aria-live="polite">
-      {last.current && (
+    <div id="toast" className={message && shown ? 'on' : ''} role="status" aria-live="polite">
+      {shown && (
         <>
           <span className="ok">
             <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round">
               <path d="m5 12.500 4.500 4.500L19 7.500" />
             </svg>
           </span>
-          <span>{last.current.text}</span>
+          <span>{shown.text}</span>
         </>
       )}
     </div>
