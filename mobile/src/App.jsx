@@ -1,5 +1,6 @@
 // Chooses what to show: language, login, lock, or the open page with its windows.
 import { useEffect } from '@lynx-js/react';
+import { sectionOf } from 'core/sections.js';
 import { LanguageScreen } from './screens/gate/LanguageScreen.jsx';
 import { LockScreen } from './screens/gate/LockScreen.jsx';
 import { LoginScreen } from './screens/gate/LoginScreen.jsx';
@@ -20,7 +21,7 @@ function OpenCards() {
   const Window = cards.length - 1 > pageAt ? SCREENS[top.name].screen : null;
   return (
     <>
-      <Frame current={cards[0].name} pageKey={pageKey} bar={Bar ? <Bar /> : null}>
+      <Frame current={sectionOf(name)} pageKey={pageKey} bar={Bar ? <Bar /> : null}>
         <Page key={pageKey} {...params} />
       </Frame>
       {Window && <Window key={`${top.name}:${cards.length}`} {...top.params} />}

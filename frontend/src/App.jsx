@@ -1,5 +1,6 @@
 // Chooses what to show: language, login, lock, or the open page with its windows.
 import { Suspense } from 'react';
+import { sectionOf } from './core/sections.js';
 import { LanguageScreen } from './screens/gate/LanguageScreen.jsx';
 import { LockScreen } from './screens/gate/LockScreen.jsx';
 import { LoginScreen } from './screens/gate/LoginScreen.jsx';
@@ -19,7 +20,7 @@ function OpenCards() {
   const Window = cards.length - 1 > pageAt ? SCREENS[top.name].screen : null;
   return (
     <Suspense fallback={null}>
-      <Frame current={cards[0].name}><Page key={`${name}:${params.id ?? ''}`} {...params} /></Frame>
+      <Frame current={sectionOf(name)}><Page key={`${name}:${params.id ?? ''}`} {...params} /></Frame>
       {Window && <Window key={cards.length} {...top.params} />}
       <UnsavedQuestion />
     </Suspense>
