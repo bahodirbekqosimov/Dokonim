@@ -92,4 +92,4 @@ pre.share{white-space:pre-wrap;font:14px/1.45 inherit;font-family:inherit;backgr
 .rrow small{display:block;color:var(--mut);font-size:13px}
 .rrow .fld{margin:0;height:46px}
 .h.r{border-inline-start:3px solid var(--ok)}
-button.h{display:block;width:100%;text-align:start;font:inherit;color:inherit;cursor:pointer}
+button.h{display:block;width:100%;border-width:0 0 0 4px;border-style:solid;text-align:start;font:inherit;color:inherit;cursor:pointer}
