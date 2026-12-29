@@ -5,7 +5,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ## 1. Where the project stands
 
-- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses, 138 tests pass.
+- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses for shops, 143 tests pass.
   It covers login and roles, customers, credit, payments, instalments, goods, sales, returns, deliveries,
   suppliers, cash desk, reports, Excel, offline sync, backups, subscriptions and the administrator.
   Do not write it again.
@@ -106,6 +106,33 @@ the server once. With 2000 customers, 1000 goods and 2500 debts the pages open i
       SMS button opens the SMS app of the phone.
 - [ ] If the website gets its own address, change `SITE_URL` in `mobile/android/app/build.gradle.kts` (customers' QR links).
 
+### K. Test report of 29 December 2026
+
+Somebody tried the published website as the owner of a shop. The four important points are done on the website, in the
+Android app (0.1.5) and in the backend:
+
+- [x] A cancelled payment, sale or return stays in the history of the customer, crossed out, with the name of the person and the time.
+- [x] Receipts, the statement, the estimate and the end of the day have the whole date with the year, never "today".
+- [x] The window of a product shows who corrected its stock, from what and to what (`GET /api/items/{id}/corrections`, owner only).
+- [x] The question before a sale is cancelled names only what this sale has: goods, cash, a card payment or a debt.
+
+Not decided by the user:
+
+- [ ] How long may a seller cancel an own record? The server allows 15 minutes (`UNDO_TIME` in `services/records.py`), but the phone
+      shows the button for an hour (`core/data/rights.js`). After 15 minutes the server refuses and the record comes back. The report
+      asks for more: a seller may cancel only when the owner allows it.
+- [ ] A cancelled cash sale without a customer is still not seen anywhere, only counted in the report of sellers.
+
+Not started (about the look and small things):
+
+- [ ] The customer should be the first field when a credit is written. The buttons "1 week / 2 weeks / 1 month" should show the day.
+- [ ] One form of the date everywhere: the history of a customer writes 05.01.2027, the sale 5-yanvar 2027.
+- [ ] Quick sale: the "−" button covers the price on a tile, the payment bar covers the buttons under the basket.
+- [ ] The page of a customer should mark "Customers" in the menu, not "Home". A debt of 0 should not be red.
+- [ ] Warn when a new product gets a sale price below its cost.
+- [ ] The message for screen readers stays old after the next action.
+- [ ] Records in the history of a customer have a dark frame of the browser on the website (`button.h` has no `border`).
+
 ### J. Last check
 
 - [ ] Try the whole day of a shop in a phone-size window: open, sell, lend, take a payment, receive goods, close the day.
@@ -132,7 +159,9 @@ On 401 `login_again` call `/api/auth/refresh` once, then show the login screen.
 - All action names are in `backend/app/services/sync_actions.py`.
 
 **Receiving.** `GET /api/sync/pull?since=REV&key=KEY`. Repeat while `more` is true, then keep `rev` and `key`.
-If `reset` is true, clear the copy on the phone first, but never the queue. Rows with `is_deleted` stay on the phone, hidden.
+If `reset` is true, clear the copy on the phone first, but never the queue. Rows with `is_deleted` stay on the phone, hidden;
+`deleted_by` and `deleted_at` say who deleted them and when. When rows get a new field, raise `ROWS_VERSION` in
+`backend/app/services/sync.py`: then every phone downloads all its rows once more.
 
 **Things that are easy to miss**
 
