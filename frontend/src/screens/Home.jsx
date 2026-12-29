@@ -115,7 +115,7 @@ function SupplierCard() {
   return (
     <>
       <div className="books one mt">
-        <button className="book su" onClick={() => nav.goTo('suppliers')}>
+        <button className={debt > 0 ? 'book su' : 'book su clear'} onClick={() => nav.goTo('suppliers')}>
           <span className="go" aria-hidden="true">→</span>
           <span className="bt"><Icon name="supplier" />{t("Ta'minotchilar daftari")}</span>
           <span className="bl">{t('Men qarzdorman')}</span>

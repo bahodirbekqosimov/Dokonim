@@ -40,7 +40,7 @@ export function StatementSheet({ id }) {
       <p><b>{customer.name}</b>{customer.phone && ` · ${phoneText(customer.phone)}`}</p>
       <p className="mut sm">{shop} · {fullDay(day, t)}</p>
       {rows.length > 0 ? <StatementTable rows={rows} /> : <p className="mut">{t("Hali yozuv yo'q.")}</p>}
-      <div className="tot"><span>{t('Qolgan qarzi')}</span><b className="coral">{money(debt, t)}</b></div>
+      <div className="tot"><span>{t('Qolgan qarzi')}</span><b className={debt > 0 ? 'coral' : 'green'}>{money(debt, t)}</b></div>
       <div className="noprint">
         <SendButtons phone={customer.phone} text={statementText({ customer, rows, shop, debt, day }, t)} />
         <button className="btn ghost" onClick={printSheet}>{t('Chop etish yoki PDF')}</button>

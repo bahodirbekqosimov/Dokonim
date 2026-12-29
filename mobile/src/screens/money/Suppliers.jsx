@@ -27,7 +27,7 @@ export function SuppliersPage() {
         <Tap className="btn sm" onTap={() => nav.open('stockIn')}><text>+ {t('Mol keldi')}</text></Tap>
       </PageHead>
       <view className="kpis">
-        <Kpi tone="hl" label={t('Men qarzdorman')} value={money(debt, t)} />
+        <Kpi tone={debt > 0 ? 'hl' : 'gr'} label={t('Men qarzdorman')} value={money(debt, t)} />
         <Kpi label={t("Ta'minotchilar")} value={rows.length} />
       </view>
       <SearchField value={search} onChange={setSearch} label={t("Ta'minotchini qidirish")} />

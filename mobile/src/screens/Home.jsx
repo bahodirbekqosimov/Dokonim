@@ -121,7 +121,7 @@ function SupplierCard() {
   return (
     <>
       <view className="books one mt">
-        <Tap className="book su" onTap={() => nav.goTo('suppliers')}>
+        <Tap className={debt > 0 ? 'book su' : 'book su clear'} onTap={() => nav.goTo('suppliers')}>
           <text className="go">→</text>
           <view className="bt"><Icon name="supplier" /><text>{t("Ta'minotchilar daftari")}</text></view>
           <text className="bl">{t('Men qarzdorman')}</text>

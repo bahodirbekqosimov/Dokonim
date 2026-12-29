@@ -44,7 +44,7 @@ export function CustomersPage() {
         <button className="btn sm nasiya" onClick={() => nav.open('credit')}>+ {t('Qarz')}</button>
       </PageHead>
       <div className="kpis">
-        <Kpi tone="hl" label={t('Mijozlarda yotgan pul')} value={money(totals.debt, t)} />
+        <Kpi tone={totals.debt > 0 ? 'hl' : 'gr'} label={t('Mijozlarda yotgan pul')} value={money(totals.debt, t)} />
         <Kpi label={t('Qarzdorlar')} value={`${totals.debtors} ${t('kishi')}`} />
         <Kpi label={t('Hamma mijozlar')} value={`${totals.people} ${t('kishi')}`} />
       </div>

@@ -46,7 +46,7 @@ export function CustomersPage() {
         <Tap className="btn sm nasiya" onTap={() => nav.open('credit')}><text>+ {t('Qarz')}</text></Tap>
       </PageHead>
       <view className="kpis">
-        <Kpi tone="hl" label={t('Mijozlarda yotgan pul')} value={money(totals.debt, t)} />
+        <Kpi tone={totals.debt > 0 ? 'hl' : 'gr'} label={t('Mijozlarda yotgan pul')} value={money(totals.debt, t)} />
         <Kpi label={t('Qarzdorlar')} value={`${totals.debtors} ${t('kishi')}`} />
         <Kpi label={t('Hamma mijozlar')} value={`${totals.people} ${t('kishi')}`} />
       </view>

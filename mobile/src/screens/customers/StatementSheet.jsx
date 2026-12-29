@@ -41,7 +41,7 @@ export function StatementSheet({ id }) {
       <text className="p"><text className="b">{customer.name}</text>{customer.phone && ` · ${phoneText(customer.phone)}`}</text>
       <text className="p mut sm">{shop} · {fullDay(day, t)}</text>
       {rows.length > 0 ? <StatementTable rows={rows} /> : <text className="p mut">{t("Hali yozuv yo'q.")}</text>}
-      <view className="tot"><text>{t('Qolgan qarzi')}</text><text className="b coral">{money(debt, t)}</text></view>
+      <view className="tot"><text>{t('Qolgan qarzi')}</text><text className={debt > 0 ? 'b coral' : 'b green'}>{money(debt, t)}</text></view>
       <SendButtons name={customer.name} phone={customer.phone} text={text}><PrintButton text={text} /></SendButtons>
     </Sheet>
   );

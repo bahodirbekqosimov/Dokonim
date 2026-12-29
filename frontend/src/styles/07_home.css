@@ -13,6 +13,7 @@
 .book .go{position:absolute;inset-inline-end:16px;top:16px;font-size:22px;opacity:.7}
 .book.cu{background:var(--g);color:#fff}.book.cu .ba{color:var(--lime)}
 .book.su{background:var(--coral-bg);color:var(--ink)}.book.su .ba{color:var(--coral)}
+.book.su.clear{background:var(--ok-bg)}.book.su.clear .ba{color:var(--ok)}
 :root[data-theme=dark] .book.cu{background:#14705f}
 .qa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0 4px}
 .qa .btn{min-height:60px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.2}

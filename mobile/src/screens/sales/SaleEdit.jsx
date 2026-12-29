@@ -73,7 +73,7 @@ export function SaleEdit({ id }) {
           <text>{t('Qolgani naqd')}</text>
         </Tap>
       </view>
-      <text className="p mt">{t('Nasiya')}: <text className="b coral">{money(Math.max(0, credit), t)}</text></text>
+      <text className="p mt">{t('Nasiya')}: <text className={credit > 0 ? 'b coral' : 'b'}>{money(Math.max(0, credit), t)}</text></text>
       {credit > 0 && <CustomerPicker value={values.person} onChange={set.person} />}
       <ErrorText>{error}</ErrorText>
       <Tap className="btn" isOff={isBusy} onTap={() => submit(save, check)}><text>{t('Saqlash')}</text></Tap>

@@ -72,7 +72,7 @@ export function SaleEdit({ id }) {
           {t('Qolgani naqd')}
         </button>
       </div>
-      <p className="mt">{t('Nasiya')}: <b className="coral">{money(Math.max(0, credit), t)}</b></p>
+      <p className="mt">{t('Nasiya')}: <b className={credit > 0 ? 'coral' : ''}>{money(Math.max(0, credit), t)}</b></p>
       {credit > 0 && <CustomerPicker value={values.person} onChange={set.person} />}
       <ErrorText>{error}</ErrorText>
       <button className="btn" disabled={isBusy} onClick={() => submit(save, check)}>{t('Saqlash')}</button>

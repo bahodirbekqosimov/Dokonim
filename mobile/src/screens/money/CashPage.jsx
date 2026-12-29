@@ -37,7 +37,7 @@ export function CashPage() {
         <Tap className="btn" onTap={() => nav.open('cashForm', { kind: 'in' })}><text>+ {t('Kirim')}</text></Tap>
       </view>
       <view className="kpis">
-        <Kpi tone="hl" label={t('Xarajat')} value={money(sum('out'), t)} />
+        <Kpi tone={sum('out') > 0 ? 'hl' : ''} label={t('Xarajat')} value={money(sum('out'), t)} />
         <Kpi tone="gr" label={t('Kirim')} value={money(sum('in'), t)} />
       </view>
       {rows.length === 0 ? <Empty title={t("Bu kunda yozuv yo'q")} /> : (
