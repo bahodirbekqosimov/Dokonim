@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError
 from app.core.logs import audit
 from app.models import Account, Customer, User
+from app.models.shop import DELETED
 from app.models.user import OWNER
 from app.services import lockout
 from app.services.context import Context
@@ -29,8 +30,9 @@ def share_customer(ctx: Context, customer_id: uuid.UUID, turn_on: bool) -> Custo
 def public_page(db: Session, code: str, ip: str) -> dict:
     """Data for the customer's page. No phone, rating or other customers here."""
     lockout.start_attempt(None, ip)
-    customer = db.scalar(select(Customer).where(Customer.share_code == code,
-                                                Customer.is_deleted.is_(False)))
+    customer = db.scalar(select(Customer).join(Account, Account.id == Customer.account_id)
+                         .where(Customer.share_code == code, Customer.is_deleted.is_(False),
+                                Account.status != DELETED))
     if customer is None:
         # Guessing codes is limited in the same way as guessing PINs.
         lockout.attempt_failed(None, ip, 0)

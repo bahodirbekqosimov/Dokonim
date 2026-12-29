@@ -6,7 +6,7 @@ import { SearchField } from '../ui/fields.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { useKept, useLoad } from './panel.jsx';
 import { Head, Link, StateTag, Wait } from './parts.jsx';
-import { sortShops, STATES, stateOf } from './states.js';
+import { existingShops, sortShops, STATES, stateOf } from './states.js';
 import { agoText, t, untilText } from './texts.js';
 
 /** True if the shop's name, the owner or the phone number has the searched text. */
@@ -16,10 +16,10 @@ function matches(shop, text) {
     || (digits.length >= 2 && shop.owner_phone.includes(digits));
 }
 
-/** Buttons with the number of shops in every state. States without shops are hidden. */
+/** Buttons with the number of shops in every state. States without shops are hidden. Deleted shops have only their own button. */
 function Filters({ shops, value, onChange }) {
   const count = (state) => shops.filter((shop) => stateOf(shop) === state).length;
-  const options = [['all', t('Hammasi'), shops.length],
+  const options = [['all', t('Hammasi'), existingShops(shops).length],
     ...Object.entries(STATES).map(([state, { label }]) => [state, t(label), count(state)])];
   return (
     <div className="a-filters" role="group" aria-label={t('Holati')}>
@@ -37,8 +37,8 @@ export function ShopsPage() {
   const [state, setState] = useKept('shops.state', 'all');
   if (!load.data) return <Wait load={load} />;
   const day = today();
-  const shown = sortShops(load.data)
-    .filter((shop) => (state === 'all' || stateOf(shop) === state) && matches(shop, search));
+  const chosen = state === 'all' ? existingShops(load.data) : load.data.filter((shop) => stateOf(shop) === state);
+  const shown = sortShops(chosen).filter((shop) => matches(shop, search));
   return (
     <>
       <Head title={t("Do'konlar")}>

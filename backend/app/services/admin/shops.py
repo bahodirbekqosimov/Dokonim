@@ -11,7 +11,7 @@ from app.core.clock import now, today
 from app.core.errors import AppError
 from app.models import (Account, Admin, Branch, CashRecord, Customer, Item, LoginSession, Payment,
                         PinRequest, Sale, ShopPayment, User)
-from app.models.shop import ACTIVE, BLOCKED
+from app.models.shop import ACTIVE, BLOCKED, DELETED
 from app.models.user import OWNER, SELLER
 from app.rules.subscription import subscription
 from app.schemas.admin import OpenShopIn, ShopEditIn
@@ -25,11 +25,17 @@ from app.services.context import writing
 USED_TABLES = (Sale, Payment, Customer, Item, CashRecord)
 
 
-def find_shop(db: Session, shop_id: uuid.UUID, lock: bool = False) -> Account:
-    """The shop, or "not found". `lock` lets two administrators change it only one by one."""
+def find_shop(db: Session, shop_id: uuid.UUID, lock: bool = False,
+              with_deleted: bool = False) -> Account:
+    """The shop, or "not found". `lock` lets two administrators change it only one by one.
+
+    A deleted shop can only be looked at or brought back, so nothing else finds it.
+    """
     shop = db.get(Account, shop_id, with_for_update=lock, populate_existing=lock)
     if shop is None:
         raise AppError(404, "shop_not_found")
+    if shop.status == DELETED and not with_deleted:
+        raise AppError(409, "shop_deleted")
     return shop
 
 
@@ -58,9 +64,9 @@ def _last_changes(db: Session) -> dict:
 
 
 def list_shops(db: Session) -> list[dict]:
-    """All shops with their owners and subscriptions, the newest first."""
-    owners = {user.account_id: user for user in db.scalars(
-        select(User).where(User.role == OWNER, User.is_deleted.is_(False)))}
+    """All shops with their owners and subscriptions, the newest first, also deleted ones."""
+    # An owner is deleted only together with the shop, so every shop has exactly one.
+    owners = {user.account_id: user for user in db.scalars(select(User).where(User.role == OWNER))}
     paid = _by_shop(db, ShopPayment.shop_id, func.count(), ShopPayment.cancelled_at.is_(None),
                     ShopPayment.amount > 0)
     changed = _last_changes(db)
@@ -71,6 +77,7 @@ def list_shops(db: Session) -> list[dict]:
              "last_backup_at": shop.last_backup_at, "last_change_at": changed.get(shop.id),
              "subscription": subscription(shop.paid_until, today()),
              "has_paid": shop.id in paid, "is_blocked": shop.status != ACTIVE,
+             "deleted_at": owners[shop.id].deleted_at if shop.id in owners else None,
              "pin_asked_at": asked.get(shop.id)}
             for shop in db.scalars(select(Account).order_by(Account.created_at.desc()))]
 

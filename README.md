@@ -67,7 +67,7 @@ API is started on this computer: `API_URL=http://127.0.0.1:8000 INVITE=code1 INV
 | `python -m app.cli reset-pin PHONE` | Set a new PIN for someone who forgot it |
 | `python -m app.cli admin LOGIN` | Create a main administrator, or give a new password when it is forgotten |
 | `python -m app.cli schedule` | Wait and do the night work every night at 02:00 |
-| `python -m app.cli shops` | List shops and their last backup |
+| `python -m app.cli shops` | List shops with their last backup and state |
 | `python -m app.cli nightly` | Do the night work now: back up every shop |
 | `python -m app.cli restore FILE` | Return one shop to a backup |
 
@@ -76,6 +76,8 @@ API is started on this computer: `API_URL=http://127.0.0.1:8000 INVITE=code1 INV
 The first administrator is made on the server with the command above, everything else is done in the
 panel (`/api/admin/...`): opening a shop for an owner, invite codes, subscription payments, a new PIN for
 an owner who forgot it, blocking a shop. A main administrator can add helpers and sees who did what.
+Only a main administrator can delete a shop: everybody is logged out and the phone numbers become free, but
+the records stay, so the shop can be brought back.
 PINs and passwords are made by the program and shown once. A wrong payment is cancelled, then the end
 of the subscription is counted again. Administrators do not see customers, debts or sums of sales.
 
@@ -86,8 +88,8 @@ shop can only read its data. Nothing is deleted.
 
 Each shop has its own encrypted file in `BACKUP_DIR`, kept for 30 days. Set `BACKUP_COPY_DIR` to
 another disk or server. Without `BACKUP_KEY` the files cannot be opened, so keep a copy of the key
-in a safe place outside the server. A backup is also made before a restore and before a shop starts
-over.
+in a safe place outside the server. A backup is also made before a restore, before a shop starts over
+and before a shop is deleted.
 
 ## Working without internet
 

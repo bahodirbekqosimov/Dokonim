@@ -1,9 +1,10 @@
-// What the administrator can do with a shop: call, remind, correct, give a PIN, log out phones, block.
+// What the administrator can do with a shop: call, remind, correct, give a PIN, log out phones, block, delete.
 import { useState } from 'react';
 import { phoneText } from '../core/texts/format.js';
 import { callLink } from '../core/texts/links.js';
 import { TextField } from '../ui/fields.jsx';
 import { Icon } from '../ui/icons.jsx';
+import { DeleteShop } from './DeleteShop.jsx';
 import { EditShop } from './EditShop.jsx';
 import { usePanel } from './panel.jsx';
 import { Confirm, Dialog, Secret, SendText } from './parts.jsx';
@@ -33,7 +34,7 @@ function NewPin({ shop, pin, onClose }) {
 
 /** The buttons. `onChanged` loads the shop again. */
 export function ShopActions({ shop, onChanged }) {
-  const { api, show } = usePanel();
+  const { api, admin, show } = usePanel();
   const [open, setOpen] = useState(null);
   const [pin, setPin] = useState(null);
   const path = `/admin/shops/${shop.id}`;
@@ -59,9 +60,11 @@ export function ShopActions({ shop, onChanged }) {
       <button className="a-action" onClick={() => setOpen('pin')}><Icon name="key" />{t('Yangi PIN')}</button>
       <button className="a-action" onClick={() => setOpen('logout')}><Icon name="leave" />{t('Telefonlardan chiqarish')}</button>
       <button className="a-action danger" onClick={() => setOpen('block')}><Icon name="lock" />{shop.is_blocked ? t('Blokdan chiqarish') : t('Bloklash')}</button>
+      {admin.is_main && <button className="a-action danger" onClick={() => setOpen('delete')}><Icon name="trash" />{t("O'chirish")}</button>}
 
       {open === 'remind' && <Reminder shop={shop} onClose={close} />}
       {open === 'edit' && <EditShop shop={shop} onClose={close} onChanged={onChanged} />}
+      {open === 'delete' && <DeleteShop shop={shop} onClose={close} onChanged={onChanged} />}
       {open === 'pin' && (
         <Confirm title={t('Egasiga yangi PIN berilsinmi?')} button={t('Yangi PIN berish')} work={givePin} onClose={close}
           note={t("Eski PIN ishlamay qoladi va egasi hamma telefonlaridan chiqadi. Sotuvchilarga ta'sir qilmaydi.")} />

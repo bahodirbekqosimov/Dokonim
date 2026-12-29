@@ -1,11 +1,11 @@
 // The administrator's panel: states of shops, and a blocked shop together with the real server.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { isQuiet, lacksBackup, shopsToCall, sortShops, stateOf } from '../src/admin/states.js';
+import { existingShops, isQuiet, lacksBackup, shopsToCall, sortShops, stateOf } from '../src/admin/states.js';
 import { actionText, endText, errorText, MIN_PASSWORD, reasonText, untilText } from '../src/admin/texts.js';
 import { ApiError } from '../src/core/api.js';
 import { activeRows } from '../src/core/data/tables.js';
-import { createPhone } from './phone.js';
+import { hasServer, openShop, send } from './panel.js';
 
 const DAY = '2026-12-28';
 
@@ -57,6 +57,14 @@ describe('states of a shop', () => {
   });
 });
 
+test('a deleted shop has its own state and never needs a call or a backup', () => {
+  const gone = shop('Gone', 'grace', 4, { is_blocked: true, deleted_at: `${DAY}T06:00:00Z`, last_backup_at: null,
+    last_change_at: '2026-11-01T05:00:00Z', pin_asked_at: `${DAY}T05:00:00Z` });
+  expect(stateOf(gone)).toBe('deleted');
+  expect([lacksBackup(gone, DAY), isQuiet(gone, DAY), shopsToCall([gone], DAY)]).toEqual([false, false, []]);
+  expect(existingShops([gone, shop('A', 'active', 34)]).map(({ name }) => name)).toEqual(['A']);
+});
+
 test('texts of the panel', () => {
   const late = shop('A', 'grace', 4);
   expect(reasonText(late, DAY)).toBe('4 kun keçikdi, 2 kundan keyin yozolmay qoladi');
@@ -67,27 +75,8 @@ test('texts of the panel', () => {
   expect(errorText(new ApiError(404, 'server'))).toContain('eski');
 });
 
-const { API_URL, ADMIN_LOGIN, ADMIN_PASSWORD } = process.env;
-
-/** A request of the administrator to the real server. Without a body it only reads. */
-async function send(path, body, token) {
-  const answer = await fetch(`${API_URL}/api/admin${path}`, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } });
-  expect(answer.ok).toBe(true);
-  return answer.status === 204 ? null : answer.json();
-}
-
-/** Opens a new shop from the panel: {token, number, opened: {id, pin}}. */
-async function openShop() {
-  const { access_token: token } = await send('/login', { login: ADMIN_LOGIN, password: ADMIN_PASSWORD });
-  const number = `91${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
-  const opened = await send('/shops', { name: 'Panel', owner_name: 'Egasi', phone: number, trade_types: [], trial_days: 14 }, token);
-  return { token, number, opened };
-}
-
-test.runIf(API_URL && ADMIN_LOGIN)('a request for a new PIN from the login page reaches the panel', async () => {
-  const { token, number, opened } = await openShop();
-  const phone = await createPhone(API_URL);
+test.runIf(hasServer)('a request for a new PIN from the login page reaches the panel', async () => {
+  const { token, number, opened, phone } = await openShop();
   await phone.app.session.forgotPin(number);
   expect((await send(`/shops/${opened.id}`, null, token)).pin_asked_at).toBeTruthy();
   const { pin } = await send(`/shops/${opened.id}/owner-pin`, {}, token);
@@ -95,9 +84,8 @@ test.runIf(API_URL && ADMIN_LOGIN)('a request for a new PIN from the login page 
   expect((await send(`/shops/${opened.id}`, null, token)).pin_asked_at).toBe(null);
 });
 
-test.runIf(API_URL && ADMIN_LOGIN)('records of a blocked shop wait on the phone and are sent later', async () => {
-  const { token, number, opened } = await openShop();
-  const phone = await createPhone(API_URL);
+test.runIf(hasServer)('records of a blocked shop wait on the phone and are sent later', async () => {
+  const { token, number, opened, phone } = await openShop();
   await phone.app.session.login(number, opened.pin);
   await phone.app.syncNow();
   await send(`/shops/${opened.id}/block`, { is_blocked: true }, token);
@@ -111,4 +99,23 @@ test.runIf(API_URL && ADMIN_LOGIN)('records of a blocked shop wait on the phone 
   expect(phone.state().sync.error).toBe(null);
   expect(phone.state().queue).toHaveLength(0);
   expect(activeRows(phone.state().tables, 'customers').map(({ name }) => name)).toEqual(['Ali']);
+});
+
+test.runIf(hasServer)('a deleted shop logs its phone out, and works again when it is brought back', async () => {
+  const { token, number, opened, phone } = await openShop();
+  await phone.app.session.login(number, opened.pin);
+  await phone.app.act('customer.save', { id: phone.app.newId(), name: 'Ali' });
+  await phone.app.syncNow();
+  await send(`/shops/${opened.id}`, null, token, 'DELETE');
+  expect((await send(`/shops/${opened.id}`, null, token)).deleted_at).toBeTruthy();
+  await phone.app.act('customer.save', { id: phone.app.newId(), name: 'Vali' });
+  await phone.app.syncNow();
+  expect(phone.state().queue).toHaveLength(1); // nothing is lost: the record waits on the phone
+  await expect(phone.app.session.login(number, opened.pin)).rejects.toMatchObject({ code: 'wrong_phone_or_pin' });
+
+  await send(`/shops/${opened.id}/return`, {}, token);
+  await phone.app.session.login(number, opened.pin);
+  await phone.app.syncNow();
+  expect(phone.state().queue).toHaveLength(0);
+  expect(activeRows(phone.state().tables, 'customers').map(({ name }) => name).sort()).toEqual(['Ali', 'Vali']);
 });

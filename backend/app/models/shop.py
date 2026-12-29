@@ -10,9 +10,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.clock import now
 from app.models.base import Base, SyncRow
 
-# States of a shop. Nobody can log in to a blocked one.
+# States of a shop. Nobody can log in to a blocked or a deleted one.
 ACTIVE = "active"
 BLOCKED = "blocked"
+# Out of the lists, but its records stay, so a main administrator can bring it back.
+DELETED = "deleted"
 
 
 class Account(Base):

@@ -18,6 +18,7 @@ from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.logs import audit
 from app.models import Account, Base, ShopRow, SyncReject, User
+from app.models.shop import DELETED
 from app.services.auth import new_epoch
 from app.services.context import writing
 
@@ -106,10 +107,14 @@ def _remove_old(account_id: uuid.UUID) -> None:
 
 
 def backup_all() -> int:
-    """Back up every shop. One failed shop does not stop the others. Returns failures."""
+    """Back up every shop. One failed shop does not stop the others. Returns failures.
+
+    A deleted shop does not change any more, so it is left out. Its last files stay: only a new
+    backup removes old ones.
+    """
     failed = 0
     with SessionLocal() as db:
-        ids = list(db.scalars(select(Account.id)))
+        ids = list(db.scalars(select(Account.id).where(Account.status != DELETED)))
     for account_id in ids:
         try:
             with SessionLocal() as db:

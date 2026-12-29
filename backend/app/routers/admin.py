@@ -13,7 +13,7 @@ from app.schemas.admin import (AccessIn, AdminLoginIn, AdminOut, AdminTokenOut, 
                                IncomeOut, InviteIn, InviteOut, LogOut, NewPasswordOut, NewPinOut,
                                OpenedShopOut, OpenShopIn, PaidOut, PasswordIn, PaymentIn,
                                PaymentOut, ShopCardOut, ShopEditIn, ShopOut)
-from app.services.admin import invites, log, payments, people, shops
+from app.services.admin import invites, log, payments, people, removal, shops
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -73,8 +73,8 @@ def open_shop(data: OpenShopIn, db: Db, admin: CurrentAdmin):
 
 @router.get("/shops/{shop_id}", response_model=ShopCardOut)
 def one_shop(shop_id: uuid.UUID, db: Db, _: CurrentAdmin):
-    """One shop with its payments."""
-    shops.find_shop(db, shop_id)
+    """One shop with its payments. A deleted one too."""
+    shops.find_shop(db, shop_id, with_deleted=True)
     row = next(shop for shop in shops.list_shops(db) if shop["id"] == shop_id)
     return {**row, **shops.count_people(db, shop_id),
             "payments": payments.list_payments(db, ShopPayment.shop_id == shop_id)}
@@ -84,6 +84,18 @@ def one_shop(shop_id: uuid.UUID, db: Db, _: CurrentAdmin):
 def edit_shop(shop_id: uuid.UUID, data: ShopEditIn, db: Db, admin: CurrentAdmin):
     """Correct the name, the owner, the phone number or the end of the subscription."""
     shops.edit_shop(db, admin, shop_id, data)
+
+
+@router.delete("/shops/{shop_id}", status_code=204)
+def delete_shop(shop_id: uuid.UUID, db: Db, main: MainAdmin):
+    """Hide a shop and log out everybody. Its records stay, so it can be brought back."""
+    removal.delete_shop(db, main, shop_id)
+
+
+@router.post("/shops/{shop_id}/return", status_code=204)
+def return_shop(shop_id: uuid.UUID, db: Db, main: MainAdmin):
+    """Bring a deleted shop back."""
+    removal.return_shop(db, main, shop_id)
 
 
 @router.post("/shops/{shop_id}/block", status_code=204)

@@ -1,6 +1,7 @@
 // Page of one shop: the owner, the subscription, payments and help for the owner.
 import { localDay, today } from '../core/dates.js';
 import { dayName, momentLabel, money, phoneText } from '../core/texts/format.js';
+import { DeletedShop } from './DeleteShop.jsx';
 import { useLoad, usePanel, useWork } from './panel.jsx';
 import { Head, StateTag, Wait } from './parts.jsx';
 import { PaymentForm } from './PaymentForm.jsx';
@@ -53,12 +54,13 @@ function PinRequest({ shop, onChanged }) {
   );
 }
 
-/** The page. */
+/** The page. A deleted shop can only be looked at or brought back. */
 export function ShopPage({ id }) {
   const load = useLoad(`/admin/shops/${id}`);
   if (!load.data) return <Wait load={load} />;
   const shop = load.data;
   const day = today();
+  const isDeleted = Boolean(shop.deleted_at);
   return (
     <>
       <Head back={{ to: '/admin/shops', text: t("Do'konlar") }} title={shop.name}
@@ -67,11 +69,11 @@ export function ShopPage({ id }) {
       </Head>
       {asksPin(shop) && <PinRequest shop={shop} onChanged={load.reload} />}
       {mustPay(shop) && <p className={stateOf(shop) === 'ending' ? 'a-line warn' : 'a-line bad'}>{reasonText({ ...shop, pin_asked_at: null }, day)}.</p>}
-      {shop.is_blocked && <p className="a-line bad">{t("Do'kon bloklangan: egasi va sotuvchilar ilovaga kira olmaydi.")}</p>}
-      <ShopActions shop={shop} onChanged={load.reload} />
+      {shop.is_blocked && !isDeleted && <p className="a-line bad">{t("Do'kon bloklangan: egasi va sotuvchilar ilovaga kira olmaydi.")}</p>}
+      {isDeleted ? <DeletedShop shop={shop} onChanged={load.reload} /> : <ShopActions shop={shop} onChanged={load.reload} />}
       <div className="a-columns">
         <section>
-          <PaymentForm shop={shop} onSaved={load.reload} />
+          {!isDeleted && <PaymentForm shop={shop} onSaved={load.reload} />}
           <h2>{t("To'lovlar tarixi")}</h2>
           {shop.payments.length > 0 ? <PaymentList payments={shop.payments} onChanged={load.reload} />
             : <p className="a-empty">{t("Hali to'lov yo'q.")}</p>}

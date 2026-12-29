@@ -180,7 +180,9 @@ class ShopOut(Output):
     subscription: SubscriptionOut
     # False: the shop uses its free days and has never paid.
     has_paid: bool
+    # Nobody can log in: the shop is stopped or deleted.
     is_blocked: bool
+    deleted_at: datetime | None
     # When the owner asked for a new PIN on the login page.
     pin_asked_at: datetime | None
 

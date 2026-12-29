@@ -4,7 +4,7 @@ import { dayName, MONTHS, number } from '../core/texts/format.js';
 import { Icon } from '../ui/icons.jsx';
 import { useLoad } from './panel.jsx';
 import { Head, Link, StateTag, Wait } from './parts.jsx';
-import { isQuiet, lacksBackup, mustPay, shopsToCall } from './states.js';
+import { existingShops, isQuiet, lacksBackup, mustPay, shopsToCall } from './states.js';
 import { reasonText, t } from './texts.js';
 
 /** One number with its name. */
@@ -71,10 +71,10 @@ function IncomeChart({ income }) {
 export function OverviewPage() {
   const shopsLoad = useLoad('/admin/shops');
   const incomeLoad = useLoad('/admin/income');
-  const { data: shops } = shopsLoad;
   const { data: income } = incomeLoad;
-  if (!shops) return <Wait load={shopsLoad} />;
+  if (!shopsLoad.data) return <Wait load={shopsLoad} />;
   if (!income) return <Wait load={incomeLoad} />;
+  const shops = existingShops(shopsLoad.data);
   const day = today();
   const [before, now] = income.slice(-2);
   const working = shops.filter((shop) => !shop.is_blocked).length;

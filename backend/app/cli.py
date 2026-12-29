@@ -52,10 +52,10 @@ def create_admin(login: str, password: str) -> None:
 
 
 def list_shops() -> None:
-    """Print the id, name and last backup time of every shop."""
+    """Print the id, name, last backup time and state of every shop."""
     with SessionLocal() as db:
         for shop in db.scalars(select(Account).order_by(Account.created_at)):
-            print(shop.id, shop.name, shop.last_backup_at or "no backup")
+            print(shop.id, shop.name, shop.last_backup_at or "no backup", shop.status)
 
 
 def restore(path: Path) -> None:

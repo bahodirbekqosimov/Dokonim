@@ -16,10 +16,12 @@ export const STATES = {
   stopped: { label: "Faqat o'qiydi", tone: 'bad' },
   free: { label: 'Bepul', tone: 'plain' },
   blocked: { label: 'Bloklangan', tone: 'dark' },
+  deleted: { label: "O'chirilgan", tone: 'dark' },
 };
 
 /** Name of the shop's state, see STATES. */
 export function stateOf(shop) {
+  if (shop.deleted_at) return 'deleted'; // the server calls it blocked too, because nobody can log in
   if (shop.is_blocked) return 'blocked';
   const { state } = shop.subscription;
   if (state === 'active') return shop.has_paid ? 'paid' : 'trial';
@@ -42,8 +44,9 @@ export const mustPay = (shop) => ['ending', 'grace', 'stopped'].includes(stateOf
 /** True if the owner asked for a new PIN on the login page. */
 export const asksPin = (shop) => Boolean(shop.pin_asked_at) && !shop.is_blocked;
 
-/** True if last night's backup of the shop was not made. A shop opened today has none yet. */
+/** True if last night's backup of the shop was not made. A shop opened today has none yet, a deleted one needs none. */
 export function lacksBackup(shop, day) {
+  if (shop.deleted_at) return false;
   const limit = addDays(day, -BACKUP_DAYS);
   if (localDay(shop.created_at) > limit) return false;
   return !shop.last_backup_at || localDay(shop.last_backup_at) < limit;
@@ -62,6 +65,9 @@ export function shopsToCall(shops, day) {
   return shops.filter((shop) => asksPin(shop) || mustPay(shop) || isQuiet(shop, day))
     .sort((one, two) => urgency(one) - urgency(two));
 }
+
+/** Shops without the deleted ones. */
+export const existingShops = (shops) => shops.filter((shop) => !shop.deleted_at);
 
 /** Shops for the list: those that wait for a payment first, then by name. */
 export function sortShops(shops) {
