@@ -35,6 +35,7 @@
 .small { font-size: 14px; line-height: 19px; color: var(--mut); font-weight: 400; }
 .sm { font-size: 14px; line-height: 19px; }
 .mut { color: var(--mut); }
+.ink { color: var(--ink); }
 .coral { color: var(--coral); }
 .green { color: var(--ok); }
 .center { text-align: center; }

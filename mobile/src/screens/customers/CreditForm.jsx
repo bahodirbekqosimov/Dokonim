@@ -1,9 +1,9 @@
-// "Qarzga yozish": a debt written as one sum, without choosing goods.
+// "Qarzga yozish": a debt written as one sum, without choosing goods. As in a paper notebook: first who, then how much.
 import { useState } from '@lynx-js/react';
 import { checkLimit } from 'core/data/customers.js';
 import { debtOf } from 'core/data/ledger.js';
 import { nowIso } from 'core/dates.js';
-import { dayName, money } from 'core/texts/format.js';
+import { money } from 'core/texts/format.js';
 import { useShop } from '../../ui/context.jsx';
 import { CustomerPicker, pickerProblem, savePicked } from '../../ui/CustomerPicker.jsx';
 import { DueField } from '../../ui/DueField.jsx';
@@ -29,9 +29,10 @@ export function CreditForm({ customerId = null }) {
   const oldDebt = customer ? debtOf(debts, customer.id).debt : 0;
 
   const check = () => {
+    const problem = pickerProblem(values.person, t);
+    if (problem) return problem;
     if (!values.sum) return t('Summani yozing.');
-    if (credit <= 0) return t("Hozir to'lagani summadan kam bo'lsin.");
-    return pickerProblem(values.person, t);
+    return credit <= 0 ? t("Hozir to'lagani summadan kam bo'lsin.") : '';
   };
 
   const save = async () => {
@@ -60,8 +61,15 @@ export function CreditForm({ customerId = null }) {
 
   return (
     <Sheet title={t('Qarzga yozish')}>
+      {customerId ? <text className="p mt"><text className="b">{customer.name}</text></text>
+        : <CustomerPicker value={values.person} onChange={choosePerson} />}
+      {customer && (
+        <text className="p mut sm mt">
+          {t('Hozirgi qarzi')}: {money(oldDebt, t)}{credit > 0 && ` → ${money(oldDebt + credit, t)}`}
+        </text>
+      )}
       <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum}
-        placeholder="0" isFocused />
+        placeholder="0" isFocused={Boolean(customer)} />
       <Field label={t('Nima oldi (ixtiyoriy)')} value={values.what} onChange={set.what} maxLength={120}
         placeholder={t("Masalan: 2 qop un, 1 yog'")} />
       {isPaidOpen ? (
@@ -73,14 +81,6 @@ export function CreditForm({ customerId = null }) {
         </Tap>
       )}
       <DueField value={values.due} onChange={set.due} isDateOpen={isDateOpen} onDateOpen={setDateOpen} />
-      {customerId ? <text className="p mt"><text className="b">{customer.name}</text></text>
-        : <CustomerPicker value={values.person} onChange={choosePerson} />}
-      {customer && (
-        <text className="p mut sm mt">
-          {t('Hozirgi qarzi')}: {money(oldDebt, t)}{credit > 0 && ` → ${money(oldDebt + credit, t)}`}
-          {values.due && ` · ${t('muddati')} ${dayName(values.due, t)}`}
-        </text>
-      )}
       <LimitNote problem={limitProblem} />
       <ErrorText>{error}</ErrorText>
       <Tap className="btn nasiya" isOff={isBusy || limitProblem?.isBlocked}

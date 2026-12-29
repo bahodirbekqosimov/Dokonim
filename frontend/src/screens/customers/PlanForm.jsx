@@ -6,7 +6,7 @@ import { planState, makeSchedule } from '../../core/rules/plan.js';
 import { useShop } from '../../ui/context.jsx';
 import { CustomerPicker, pickerProblem, savePicked } from '../../ui/CustomerPicker.jsx';
 import { Choice, Field, MoneyField } from '../../ui/fields.jsx';
-import { useForm } from '../../ui/form.js';
+import { useFocusWhen, useForm } from '../../ui/form.js';
 import { LimitNote } from '../../ui/LimitNote.jsx';
 import { ErrorText, Sheet } from '../../ui/Sheet.jsx';
 import { MonthTable } from './PlanCards.jsx';
@@ -24,13 +24,15 @@ export function PlanForm({ customerId = null, lines = null, total = 0, onSaved }
   const [limitProblem, setLimitProblem] = useState(null);
   const rest = Math.max(0, (values.price || 0) - (values.paid || 0));
   const customer = values.person?.id ? tables.customers.get(values.person.id) : null;
+  const titleField = useFocusWhen(Boolean(customer) && !values.title);
 
   const check = () => {
+    const problem = pickerProblem(values.person, t);
+    if (problem) return problem;
     if (!lines && values.title.trim().length < 2) return t('Mol nomini yozing.');
     if (!values.price) return t('Narxini yozing.');
     if (rest <= 0) return t("Boshlang'ich to'lov narxdan kam bo'lsin.");
-    if (!values.first) return t("Birinchi to'lov kunini tanlang.");
-    return pickerProblem(values.person, t);
+    return values.first ? '' : t("Birinchi to'lov kunini tanlang.");
   };
 
   const save = async () => {
@@ -58,10 +60,12 @@ export function PlanForm({ customerId = null, lines = null, total = 0, onSaved }
 
   return (
     <Sheet title={t("Bo'lib sotish")}>
+      {customerId ? <p className="mt"><b>{customer.name}</b></p>
+        : <CustomerPicker value={values.person} onChange={(person) => change({ person })} />}
       {!lines && (
         <>
           <Field label={t('Nima sotildi')} value={values.title} onChange={set.title} maxLength={200}
-            placeholder={t('Masalan: muzlatgich')} data-focus />
+            placeholder={t('Masalan: muzlatgich')} ref={titleField} />
           <MoneyField label={`${t('Narxi')}, ${t("so'm")}`} value={values.price} onChange={set.price} />
         </>
       )}
@@ -73,8 +77,6 @@ export function PlanForm({ customerId = null, lines = null, total = 0, onSaved }
       {rest > 0 && values.first && (
         <MonthTable rows={planState(makeSchedule(rest, values.months, values.first), 0, day).rows} />
       )}
-      {customerId ? <p className="mt"><b>{customer.name}</b></p>
-        : <CustomerPicker value={values.person} onChange={(person) => change({ person })} />}
       <LimitNote problem={limitProblem} />
       <ErrorText>{error}</ErrorText>
       <button className="btn" disabled={isBusy || limitProblem?.isBlocked} onClick={() => submit(save, check)}>

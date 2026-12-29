@@ -1,14 +1,14 @@
-// "Qarzga yozish": a debt written as one sum, without choosing goods.
+// "Qarzga yozish": a debt written as one sum, without choosing goods. As in a paper notebook: first who, then how much.
 import { useState } from 'react';
 import { checkLimit } from '../../core/data/customers.js';
 import { debtOf } from '../../core/data/ledger.js';
 import { nowIso } from '../../core/dates.js';
-import { dayName, money } from '../../core/texts/format.js';
+import { money } from '../../core/texts/format.js';
 import { useShop } from '../../ui/context.jsx';
 import { CustomerPicker, pickerProblem, savePicked } from '../../ui/CustomerPicker.jsx';
 import { DueField } from '../../ui/DueField.jsx';
 import { Field, MoneyField } from '../../ui/fields.jsx';
-import { useForm } from '../../ui/form.js';
+import { useFocusWhen, useForm } from '../../ui/form.js';
 import { LimitNote } from '../../ui/LimitNote.jsx';
 import { ErrorText, Sheet } from '../../ui/Sheet.jsx';
 
@@ -26,11 +26,13 @@ export function CreditForm({ customerId = null }) {
   const credit = Math.max(0, (values.sum || 0) - (values.paid || 0));
   const customer = values.person?.id ? tables.customers.get(values.person.id) : null;
   const oldDebt = customer ? debtOf(debts, customer.id).debt : 0;
+  const sumField = useFocusWhen(Boolean(customer) && !values.sum);
 
   const check = () => {
+    const problem = pickerProblem(values.person, t);
+    if (problem) return problem;
     if (!values.sum) return t('Summani yozing.');
-    if (credit <= 0) return t("Hozir to'lagani summadan kam bo'lsin.");
-    return pickerProblem(values.person, t);
+    return credit <= 0 ? t("Hozir to'lagani summadan kam bo'lsin.") : '';
   };
 
   const save = async () => {
@@ -59,8 +61,15 @@ export function CreditForm({ customerId = null }) {
 
   return (
     <Sheet title={t('Qarzga yozish')}>
+      {customerId ? <p className="mt"><b>{customer.name}</b></p>
+        : <CustomerPicker value={values.person} onChange={choosePerson} />}
+      {customer && (
+        <p className="mut sm mt">
+          {t('Hozirgi qarzi')}: {money(oldDebt, t)}{credit > 0 && ` → ${money(oldDebt + credit, t)}`}
+        </p>
+      )}
       <MoneyField big label={`${t('Summa')}, ${t("so'm")}`} value={values.sum} onChange={set.sum}
-        placeholder="0" data-focus />
+        placeholder="0" ref={sumField} />
       <Field label={t('Nima oldi (ixtiyoriy)')} value={values.what} onChange={set.what} maxLength={120}
         placeholder={t("Masalan: 2 qop un, 1 yog'")} />
       {isPaidOpen ? (
@@ -72,14 +81,6 @@ export function CreditForm({ customerId = null }) {
         </button>
       )}
       <DueField value={values.due} onChange={set.due} isDateOpen={isDateOpen} onDateOpen={setDateOpen} />
-      {customerId ? <p className="mt"><b>{customer.name}</b></p>
-        : <CustomerPicker value={values.person} onChange={choosePerson} />}
-      {customer && (
-        <p className="mut sm mt">
-          {t('Hozirgi qarzi')}: {money(oldDebt, t)}{credit > 0 && ` → ${money(oldDebt + credit, t)}`}
-          {values.due && ` · ${t('muddati')} ${dayName(values.due, t)}`}
-        </p>
-      )}
       <LimitNote problem={limitProblem} />
       <ErrorText>{error}</ErrorText>
       <button className="btn nasiya" disabled={isBusy || limitProblem?.isBlocked}

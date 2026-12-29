@@ -27,11 +27,12 @@ export function PlanForm({ customerId = null, lines = null, total = 0, onSaved }
   const customer = values.person?.id ? tables.customers.get(values.person.id) : null;
 
   const check = () => {
+    const problem = pickerProblem(values.person, t);
+    if (problem) return problem;
     if (!lines && values.title.trim().length < 2) return t('Mol nomini yozing.');
     if (!values.price) return t('Narxini yozing.');
     if (rest <= 0) return t("Boshlang'ich to'lov narxdan kam bo'lsin.");
-    if (!values.first) return t("Birinchi to'lov kunini tanlang.");
-    return pickerProblem(values.person, t);
+    return values.first ? '' : t("Birinchi to'lov kunini tanlang.");
   };
 
   const save = async () => {
@@ -59,10 +60,12 @@ export function PlanForm({ customerId = null, lines = null, total = 0, onSaved }
 
   return (
     <Sheet title={t("Bo'lib sotish")}>
+      {customerId ? <text className="p mt"><text className="b">{customer.name}</text></text>
+        : <CustomerPicker value={values.person} onChange={(person) => change({ person })} />}
       {!lines && (
         <>
           <Field label={t('Nima sotildi')} value={values.title} onChange={set.title} maxLength={200}
-            placeholder={t('Masalan: muzlatgich')} isFocused />
+            placeholder={t('Masalan: muzlatgich')} isFocused={Boolean(customer)} />
           <MoneyField label={`${t('Narxi')}, ${t("so'm")}`} value={values.price} onChange={set.price} />
         </>
       )}
@@ -74,8 +77,6 @@ export function PlanForm({ customerId = null, lines = null, total = 0, onSaved }
       {rest > 0 && values.first && (
         <MonthTable rows={planState(makeSchedule(rest, values.months, values.first), 0, day).rows} />
       )}
-      {customerId ? <text className="p mt"><text className="b">{customer.name}</text></text>
-        : <CustomerPicker value={values.person} onChange={(person) => change({ person })} />}
       <LimitNote problem={limitProblem} />
       <ErrorText>{error}</ErrorText>
       <Tap className="btn" isOff={isBusy || limitProblem?.isBlocked} onTap={() => submit(save, check)}>

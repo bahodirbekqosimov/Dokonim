@@ -57,13 +57,6 @@ export function CreditCheckout({ cash = 0, card = 0 }) {
           {t('Jami')} {money(total, t)} · {t("To'landi")}: {number((values.paid || 0) + card)}
         </text>
       )}
-      {cash === 0 && card === 0 && (isPaidOpen ? (
-        <MoneyField label={t("Hozir to'ladi (ixtiyoriy)")} value={values.paid} onChange={set.paid} />
-      ) : (
-        <Tap className="lnk" onTap={() => setPaidOpen(true)}>
-          <text>+ {t("Hozir bir qismini to'ladi")}</text>
-        </Tap>
-      ))}
       <CustomerPicker value={values.person} onChange={choosePerson} />
       {customer && (
         <text className="p mut sm mt">
@@ -71,6 +64,13 @@ export function CreditCheckout({ cash = 0, card = 0 }) {
           {money(debtOf(debts, customer.id).debt + Math.max(0, credit), t)}
         </text>
       )}
+      {cash === 0 && card === 0 && (isPaidOpen ? (
+        <MoneyField label={t("Hozir to'ladi (ixtiyoriy)")} value={values.paid} onChange={set.paid} />
+      ) : (
+        <Tap className="lnk" onTap={() => setPaidOpen(true)}>
+          <text>+ {t("Hozir bir qismini to'ladi")}</text>
+        </Tap>
+      ))}
       <DueField value={values.due} onChange={set.due} isDateOpen={isDateOpen} onDateOpen={setDateOpen} />
       <Field label={t('Obyekt yoki izoh')} value={values.note} onChange={set.note} maxLength={300}
         placeholder={t('Masalan: Karimovlar uyi')} />
@@ -112,7 +112,7 @@ export function SplitCheckout() {
         <Tap className="chip" onTap={() => set.cash(Math.max(0, total - card))}><text>{t('Qolgani naqd')}</text></Tap>
         <Tap className="chip" onTap={() => set.card(Math.max(0, total - cash))}><text>{t('Qolgani kartada')}</text></Tap>
       </view>
-      <view className="tot"><text>{t('Qolgani nasiyaga')}</text><text className="b coral">{money(Math.max(0, rest), t)}</text></view>
+      <view className="tot"><text>{t('Qolgani nasiyaga')}</text><text className={rest > 0 ? 'b coral' : 'b'}>{money(Math.max(0, rest), t)}</text></view>
       <ErrorText>{error}</ErrorText>
       <Tap className={rest > 0 ? 'btn nasiya' : 'btn'} isOff={isBusy} onTap={() => submit(save, check)}>
         <text>{rest > 0 ? `${t('Qolganini nasiyaga yozish')} · ${money(rest, t)}` : `${t('Sotildi')} · ${money(total, t)}`}</text>

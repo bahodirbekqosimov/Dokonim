@@ -12,7 +12,8 @@ const isSame = (one, two) => one.replace(/\s/g, ' ') === two.replace(/\s/g, ' ')
  * The field itself. The phone keeps the typed text, so a text that the app changed
  * (for example 1200 -> 1 200) is written back into the field.
  * `type` chooses the keyboard: text, tel (numbers), pin (hidden numbers).
- * `isFocused` opens the keyboard at once if the field is still empty.
+ * `isFocused` opens the keyboard if the field is still empty: at once, or when it becomes true later, for
+ * example after the customer is chosen.
  */
 export function Input({ value, onChange, className = 'fld', type = 'text', placeholder, maxLength = 200,
   isLong = false, isFocused = false, onDone }) {
@@ -29,7 +30,7 @@ export function Input({ value, onChange, className = 'fld', type = 'text', place
     // The window comes up first, then the keyboard.
     const timer = setTimeout(() => field.current?.invoke({ method: 'focus' }).exec(), 250);
     return () => clearTimeout(timer);
-  }, []);
+  }, [isFocused]);
   const typed = (event) => {
     const text = event.detail.value;
     // Lynx also tells about a text that the app itself has written. Nobody typed it.

@@ -1,7 +1,14 @@
 // State of a form: its values, an error text and the "saving now" mark.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorText } from '../core/texts/errors.js';
 import { useShop } from './context.jsx';
+
+/** Ref for a field that gets the cursor as soon as `isReady` is true, for example after the customer is chosen. */
+export function useFocusWhen(isReady) {
+  const field = useRef(null);
+  useEffect(() => { if (isReady) field.current?.focus(); }, [isReady]);
+  return field;
+}
 
 /**
  * Creates the state of a form. `set.name(value)` changes one field.

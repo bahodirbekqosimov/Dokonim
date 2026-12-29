@@ -9,18 +9,32 @@ import { Tap } from './Tap.jsx';
 
 const SHOWN = 6;
 
+/** The chosen customer in one row, so the rest of the form stays near. A tap opens the list again. */
+function Chosen({ customer, onTap }) {
+  const { t } = useShop();
+  return (
+    <>
+      <text className="label">{t('Mijoz')}</text>
+      <Tap className="copt" isOn onTap={onTap}>
+        <text className="av">{initials(customer.name)}</text>
+        <view><text className="b">{customer.name}</text><text className="small">{phoneText(customer.phone) || customer.note}</text></view>
+        <text className="mut sm">{t("O'zgartirish")}</text>
+      </Tap>
+    </>
+  );
+}
+
 /**
  * The picker. The value is null, {id} for a known customer or {isNew, name, phone} for a new one.
  */
 export function CustomerPicker({ value, onChange }) {
   const { t, tables, debts, day, settings } = useShop();
   const [search, setSearch] = useState('');
-  const rows = listCustomers(tables, debts,
-    { search, day, reminderDays: settings.reminder_days }).filter((row) => !row.customer.is_archived || search);
-  const chosen = value?.id ? rows.filter((row) => row.customer.id === value.id) : [];
-  const others = rows.filter((row) => row.customer.id !== value?.id);
-  const shown = [...chosen, ...others].slice(0, SHOWN);
+  const shown = listCustomers(tables, debts, { search, day, reminderDays: settings.reminder_days })
+    .filter((row) => !row.customer.is_archived || search).slice(0, SHOWN);
 
+  const chosen = value?.id && tables.customers.get(value.id);
+  if (chosen) return <Chosen customer={chosen} onTap={() => onChange(null)} />;
   if (value?.isNew) {
     return (
       <view className="newc">
@@ -40,8 +54,7 @@ export function CustomerPicker({ value, onChange }) {
         placeholder={t('Ism yoki telefon')} />
       <view className="clist">
         {shown.map(({ customer, debt }) => (
-          <Tap key={customer.id} className="copt" isOn={customer.id === value?.id}
-            onTap={() => onChange({ id: customer.id })}>
+          <Tap key={customer.id} className="copt" onTap={() => onChange({ id: customer.id })}>
             <text className="av">{initials(customer.name)}</text>
             <view><text className="b">{customer.name}</text><text className="small">{phoneText(customer.phone) || customer.note}</text></view>
             <text className={debt > 0 ? 'coral' : 'mut'}>{number(debt)}</text>

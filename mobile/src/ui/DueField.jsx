@@ -1,10 +1,11 @@
 // When the customer will pay: quick choices or a date.
 import { addDays, addMonths, today } from 'core/dates.js';
+import { dayName } from 'core/texts/format.js';
 import { useShop } from './context.jsx';
 import { DateField } from './fields.jsx';
 import { Tap } from './Tap.jsx';
 
-/** Buttons "1 hafta", "1 oy" and a calendar. The value is a day text or null. */
+/** Buttons "1 hafta", "1 oy" and a calendar, with the chosen day above them. The value is a day text or null. */
 export function DueField({ value, onChange, isDateOpen, onDateOpen }) {
   const { t } = useShop();
   const day = today();
@@ -18,7 +19,7 @@ export function DueField({ value, onChange, isDateOpen, onDateOpen }) {
   };
   return (
     <>
-      <text className="p lbl">{t('Qaytarish sanasi')}</text>
+      <text className="p lbl">{t('Qaytarish sanasi')}{value && <text>: <text className="ink">{dayName(value, t)}</text></text>}</text>
       <view className="chips">
         {choices.map(({ label, due }) => (
           <Tap key={label} className="chip" onTap={() => choose(due)}

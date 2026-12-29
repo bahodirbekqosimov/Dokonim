@@ -8,18 +8,32 @@ import { Field, PhoneField } from './fields.jsx';
 
 const SHOWN = 6;
 
+/** The chosen customer in one row, so the rest of the form stays near. A tap opens the list again. */
+function Chosen({ customer, onClick }) {
+  const { t } = useShop();
+  return (
+    <>
+      <p className="lbl">{t('Mijoz')}</p>
+      <button type="button" className="copt" aria-pressed onClick={onClick}>
+        <span className="av">{initials(customer.name)}</span>
+        <span><b>{customer.name}</b><small>{phoneText(customer.phone) || customer.note}</small></span>
+        <span className="mut sm">{t("O'zgartirish")}</span>
+      </button>
+    </>
+  );
+}
+
 /**
  * The picker. The value is null, {id} for a known customer or {isNew, name, phone} for a new one.
  */
 export function CustomerPicker({ value, onChange }) {
   const { t, tables, debts, day, settings } = useShop();
   const [search, setSearch] = useState('');
-  const rows = listCustomers(tables, debts,
-    { search, day, reminderDays: settings.reminder_days }).filter((row) => !row.customer.is_archived || search);
-  const chosen = value?.id ? rows.filter((row) => row.customer.id === value.id) : [];
-  const others = rows.filter((row) => row.customer.id !== value?.id);
-  const shown = [...chosen, ...others].slice(0, SHOWN);
+  const shown = listCustomers(tables, debts, { search, day, reminderDays: settings.reminder_days })
+    .filter((row) => !row.customer.is_archived || search).slice(0, SHOWN);
 
+  const chosen = value?.id && tables.customers.get(value.id);
+  if (chosen) return <Chosen customer={chosen} onClick={() => onChange(null)} />;
   if (value?.isNew) {
     return (
       <div className="newc">
@@ -39,8 +53,7 @@ export function CustomerPicker({ value, onChange }) {
         placeholder={t('Ism yoki telefon')} />
       <div className="clist">
         {shown.map(({ customer, debt }) => (
-          <button key={customer.id} type="button" className="copt" aria-pressed={customer.id === value?.id}
-            onClick={() => onChange({ id: customer.id })}>
+          <button key={customer.id} type="button" className="copt" onClick={() => onChange({ id: customer.id })}>
             <span className="av">{initials(customer.name)}</span>
             <span><b>{customer.name}</b><small>{phoneText(customer.phone) || customer.note}</small></span>
             <span className={debt > 0 ? 'coral' : 'mut'}>{number(debt)}</span>

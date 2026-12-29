@@ -19,6 +19,8 @@ button.demo{display:block;width:100%;border:0;font-weight:600}
 .gone>:not(.hh):not(.why),.gone .hh b{text-decoration:line-through}
 .why{color:var(--coral);font-size:14px;font-weight:600;margin-top:4px}
 .mt{margin-top:14px}
+.ink{color:var(--ink)}
+.sheet .box:focus{outline:none}
 .btn.blue{background:#25508f}
 .center{text-align:center}
 .inline{display:flex;gap:12px;align-items:center}
