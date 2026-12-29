@@ -11,6 +11,7 @@ from app.core.logs import audit, setup_logging
 from app.core.security import hash_pin
 from app.jobs import nightly, scheduler
 from app.models import Account, Admin
+from app.schemas.admin import MIN_PASSWORD
 from app.schemas.common import clean_phone
 from app.services import lockout
 from app.services.admin.invites import create_invite
@@ -37,8 +38,8 @@ def reset_pin(phone: str, pin: str) -> None:
 
 def create_admin(login: str, password: str) -> None:
     """Create a main administrator, or give an existing one a new password and open the access."""
-    if len(password) < 10:
-        raise SystemExit("The password must have at least 10 characters")
+    if len(password) < MIN_PASSWORD:
+        raise SystemExit(f"The password must have at least {MIN_PASSWORD} characters")
     with SessionLocal() as db:
         admin = find_by_login(db, login) or Admin(login=login)
         admin.password_hash = hash_pin(password)
@@ -91,7 +92,8 @@ def main() -> None:
         with SessionLocal() as db:
             print(create_invite(db, args.note).code)
     elif args.command == "admin":
-        create_admin(args.login, getpass.getpass("New password: "))
+        question = f"New password (at least {MIN_PASSWORD} characters): "
+        create_admin(args.login, getpass.getpass(question))
         print("Saved")
     elif args.command == "schedule":
         scheduler.run_forever()

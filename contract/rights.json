@@ -1,3 +1,4 @@
 {
-  "undo_minutes": 15
+  "undo_minutes": 15,
+  "admin_password_length": 8
 }

@@ -5,7 +5,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ## 1. Where the project stands
 
-- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses for shops, 144 tests pass.
+- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses for shops, 145 tests pass.
   It covers login and roles, customers, credit, payments, instalments, goods, sales, returns, deliveries,
   suppliers, cash desk, reports, Excel, offline sync, backups, subscriptions and the administrator.
   Do not write it again.

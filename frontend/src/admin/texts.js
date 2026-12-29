@@ -9,6 +9,9 @@ import { asksPin, quietDays, stateOf } from './states.js';
 /** The panel is only in Uzbek: nobody but the owner of the service and helpers use it. */
 export const t = createTranslator('uz');
 
+/** The shortest password. The server has the same number, contract/rights.json keeps them equal. */
+export const MIN_PASSWORD = 8;
+
 const ERRORS = {
   wrong_password: "Eski parol noto'g'ri.",
   login_taken: 'Bu login band.',

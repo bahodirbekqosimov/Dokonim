@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Field } from '../ui/fields.jsx';
 import { Logo } from '../ui/icons.jsx';
 import { useWork } from './panel.jsx';
-import { t } from './texts.js';
+import { MIN_PASSWORD, t } from './texts.js';
 
 /** Asks for the login and the password. */
 export function LoginPage({ api, onEnter }) {
@@ -14,7 +14,9 @@ export function LoginPage({ api, onEnter }) {
     event.preventDefault();
     if (login.trim().length < 3) return setError(t('Loginni yozing.'));
     // The server refuses shorter ones too, because no password is that short.
-    if (password.length < 10) return setError(t("Parol kamida 10 ta belgidan iborat."));
+    if (password.length < MIN_PASSWORD) {
+      return setError(t('Parol kamida {count} ta belgidan iborat.', { count: MIN_PASSWORD }));
+    }
     return run(async () => {
       const answer = await api.post('/admin/login', { login: login.trim(), password });
       onEnter(answer.access_token);

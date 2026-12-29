@@ -1,6 +1,10 @@
 """The administrator's panel: shops, payments, invite codes, helpers and the log."""
+import json
 import uuid
 from datetime import timedelta
+from pathlib import Path
+
+import pytest
 
 from app.cli import create_admin
 from app.core.clock import today
@@ -233,6 +237,19 @@ def test_own_password(client, admin):
     admin.get("/admin/me", 401)
     assert Phone(client, {**answer, "user": None}).get("/admin/me")["login"] == "boss"
     log_in_admin(client, "boss", "another-password")
+
+
+def test_password_length(client, admin):
+    """The server's own command and the panel want the length from contract/rights.json."""
+    contract = Path(__file__).resolve().parents[2] / "contract" / "rights.json"
+    limit = json.loads(contract.read_text())["admin_password_length"]
+    with pytest.raises(SystemExit, match=str(limit)):
+        create_admin("second", "a" * (limit - 1))
+    create_admin("second", "a" * limit)
+    second = log_in_admin(client, "second", "a" * limit)
+    path = "/admin/me/password"
+    second.post(path, 422, old_password="a" * limit, new_password="b" * (limit - 1))
+    second.post(path, old_password="a" * limit, new_password="b" * limit)
 
 
 def test_log(admin):

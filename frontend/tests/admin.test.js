@@ -1,7 +1,8 @@
 // The administrator's panel: states of shops, and a blocked shop together with the real server.
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { isQuiet, lacksBackup, shopsToCall, sortShops, stateOf } from '../src/admin/states.js';
-import { actionText, endText, errorText, reasonText, untilText } from '../src/admin/texts.js';
+import { actionText, endText, errorText, MIN_PASSWORD, reasonText, untilText } from '../src/admin/texts.js';
 import { ApiError } from '../src/core/api.js';
 import { activeRows } from '../src/core/data/tables.js';
 import { createPhone } from './phone.js';
@@ -15,6 +16,11 @@ function shop(name, state, days, more = {}) {
     last_backup_at: '2026-12-27T21:00:00Z', is_blocked: false, has_paid: true,
     subscription: { state, days, paid_until: until === undefined ? '2026-12-24' : until }, ...more };
 }
+
+test('the panel wants the same length of a password as the server', () => {
+  const rights = JSON.parse(readFileSync(new URL('../../contract/rights.json', import.meta.url)));
+  expect(MIN_PASSWORD).toBe(rights.admin_password_length);
+});
 
 describe('states of a shop', () => {
   test('a shop that has never paid is a trial, and blocking is stronger than everything', () => {

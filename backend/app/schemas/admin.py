@@ -8,7 +8,9 @@ from pydantic import Field, StringConstraints, model_validator
 from app.schemas.auth import PersonName, ShopName, SubscriptionOut, TradeType
 from app.schemas.common import Input, Money, Output, Phone
 
-Password = Annotated[str, Field(min_length=10, max_length=200)]
+# The panel has the same number, contract/rights.json keeps them equal.
+MIN_PASSWORD = 8
+Password = Annotated[str, Field(min_length=MIN_PASSWORD, max_length=200)]
 # How many free days a new shop gets. None = free of charge for ever.
 TrialDays = Annotated[int, Field(ge=1, le=365)] | None
 Method = Literal["cash", "card", "transfer", "gift"]

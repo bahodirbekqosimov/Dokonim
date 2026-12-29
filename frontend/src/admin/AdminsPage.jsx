@@ -6,7 +6,7 @@ import { Icon } from '../ui/icons.jsx';
 import { AddHelper, NewPassword } from './HelperWindows.jsx';
 import { useLoad, usePanel, useWork } from './panel.jsx';
 import { Confirm, Dialog, Head, Link, Wait } from './parts.jsx';
-import { actionText, t } from './texts.js';
+import { actionText, MIN_PASSWORD, t } from './texts.js';
 
 const FIRST_LINES = 20;
 
@@ -19,8 +19,10 @@ function OwnPassword({ onClose }) {
   const [again, setAgain] = useState('');
   const save = (event) => {
     event.preventDefault();
-    if (old.length < 10) return setError(t('Eski parolni yozing.'));
-    if (fresh.length < 10) return setError(t("Yangi parol kamida 10 ta belgidan iborat bo'lsin."));
+    if (old.length < MIN_PASSWORD) return setError(t('Eski parolni yozing.'));
+    if (fresh.length < MIN_PASSWORD) {
+      return setError(t("Yangi parol kamida {count} ta belgidan iborat bo'lsin.", { count: MIN_PASSWORD }));
+    }
     if (fresh !== again) return setError(t('Yangi parol ikki joyda har xil yozilgan.'));
     return run(async () => {
       const answer = await api.post('/admin/me/password', { old_password: old, new_password: fresh });
