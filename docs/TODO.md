@@ -13,7 +13,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 - **Ready:** the administrator's panel at `/admin` (`frontend/src/admin/`). It is only in Uzbek and does not use the shop's core.
 - **Ready, tried only in the emulator:** the Android app in `mobile/`.
 - **Not started:** the Telegram service (`notifier/`).
-- The backend also runs on the user's server: https://api.dokonim.bahodirbek.uz (updated on 2026-12-28 to ed9e7f7).
+- The backend also runs on the user's server: https://api.dokonim.bahodirbek.uz (updated on 2026-12-29 to 189fc1b).
 - Order given by the user: website on this computer first, then Vercel, then the Android app.
 
 ## 2. Rules set by the user
@@ -49,7 +49,7 @@ basket, returns and corrections, goods with sizes and units, deliveries, supplie
 sellers, branches, estimates, baskets put aside, dollar prices, groups, collecting list with a map, import of customers,
 barcode scanner, receipt printer, dark mode, large text, guide, administrator's panel (`/admin`), customer's page (`/q/CODE`).
 
-- [x] The user's server has the same version as the website (5a96e8a, migration 0008, updated on 2026-12-28).
+- [x] The user's server has version 189fc1b (migration 0008, updated on 2026-12-29) and allows the website to call it directly.
 - [x] The published website has a globe button for the language, a toothed wheel for the settings and "forgot PIN" on the login page.
 - [x] The same three things are in the Android app since version 0.1.3.
 - [x] Uzbek in the old Latin alphabet (o', g', sh, ch) is in the list of languages. The list is in `core/`, so the Android app has it too (since version 0.1.3).
