@@ -28,7 +28,9 @@ http://localhost:5173. Requests to `/api` go to the API on this computer.
 
 - The page of the administrator is `/admin`. A customer's own page is `/q/CODE`.
 - `npm run build` makes the files for a real website in `frontend/dist/`.
-- `VITE_API_URL` is the address of the API if it is not on the same address as the website.
+- `VITE_API_URL` is the address of the API if it is not on the same address as the website. The published
+  website gets it from `buildCommand` in `frontend/vercel.json`, and the server must have the address of the
+  website in `FRONTEND_ORIGINS`. Without that the browser does not let the website read the answers.
 
 ### Android app
 

@@ -43,7 +43,10 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Dokonim API", version="0.1.0", docs_url=None, redoc_url=None)
     register_error_handlers(app)
     register_request_log(app)
-    app.add_middleware(CORSMiddleware, allow_origins=settings.frontend_origins,
+    # The website calls the API from the browser of the visitor, not through its own server. So every
+    # visitor has their own address, and wrong PINs of one do not lock the others (services/lockout.py).
+    # This layer is added last, so it also marks the error answers. The browser remembers it for 2 hours.
+    app.add_middleware(CORSMiddleware, allow_origins=settings.frontend_origins, max_age=7200,
                        allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
     for router in ROUTERS:
         app.include_router(router, prefix="/api")

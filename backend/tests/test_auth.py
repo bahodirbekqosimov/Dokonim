@@ -205,3 +205,46 @@ def test_edit_seller_phone(client, shop):
     seller.get("/me", expect=401)
     assert try_login(client, "957778899", "2222").status_code == 401
     assert log_in(client, "958889900", "2222").get("/me")["user"]["id"] == seller_id
+
+
+# The website calls the API from the browser of a visitor, see CORSMiddleware in main.py.
+WEBSITE = {"Origin": "https://website.test"}
+ALLOWED = "access-control-allow-origin"
+
+
+def test_only_our_website_may_call(client):
+    """The browser gets a permission for our website and none for a foreign one."""
+    def ask(origin):
+        return client.options("/api/auth/login", headers={
+            "Origin": origin, "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type"})
+    ours, foreign = ask(WEBSITE["Origin"]), ask("https://foreign.test")
+    assert (ours.status_code, ours.headers[ALLOWED]) == (200, WEBSITE["Origin"])
+    assert foreign.status_code == 400 and ALLOWED not in foreign.headers
+
+
+def test_website_can_read_errors(client, shop, monkeypatch):
+    """Without the mark the browser hides an answer, and the website would say "no internet"."""
+    def log_in(pin):
+        return client.post("/api/auth/login", headers=WEBSITE,
+                           json={"phone": "901112233", "pin": pin})
+    wrong = log_in("0000")
+    assert (wrong.status_code, wrong.headers[ALLOWED]) == (401, WEBSITE["Origin"])
+
+    def break_down(*_):
+        raise RuntimeError("a mistake in our code")
+    monkeypatch.setattr("app.routers.auth.auth.login", break_down)
+    broken = log_in("4321")
+    assert (broken.status_code, broken.json()) == (500, {"error": "server"})
+    assert broken.headers[ALLOWED] == WEBSITE["Origin"]
+
+
+def test_wrong_pins_lock_only_their_own_address(app, client, shop):
+    """A stranger who types 30 wrong PINs closes the login for themselves, not for other visitors."""
+    from fastapi.testclient import TestClient
+    stranger = TestClient(app, client=("203.0.113.5", 50000))
+    visitor = TestClient(app, client=("198.51.100.7", 50000))
+    for number in range(30):
+        try_login(stranger, f"90000{number:04d}", "0000")
+    assert try_login(stranger, "901112233", "4321").status_code == 429
+    assert try_login(visitor, "901112233", "4321").status_code == 200

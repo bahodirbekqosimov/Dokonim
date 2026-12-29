@@ -45,8 +45,15 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse({"error": "bad_input", "fields": _wrong_fields(error)},
                             status_code=422)
 
-    @app.exception_handler(Exception)
-    def handle_unexpected(request: Request, error: Exception):
-        """A mistake in our code. Details go only to the log."""
-        log.error("unexpected error path=%s", safe_path(request), exc_info=error)
-        return JSONResponse({"error": "server"}, status_code=500)
+    @app.middleware("http")
+    async def catch_unexpected(request: Request, call_next):
+        """A mistake in our code. Details go only to the log.
+
+        This is a layer, not an exception handler: such a handler works outside the layer that lets
+        the website read an answer, so the website would say "no internet" instead of "server error".
+        """
+        try:
+            return await call_next(request)
+        except Exception as error:
+            log.error("unexpected error path=%s", safe_path(request), exc_info=error)
+            return JSONResponse({"error": "server"}, status_code=500)

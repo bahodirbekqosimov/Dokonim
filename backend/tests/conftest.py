@@ -24,6 +24,7 @@ os.environ["PIN_ITERATIONS"] = "1000"
 os.environ["LOG_DIR"] = ""
 os.environ["BACKUP_DIR"] = tempfile.mkdtemp(prefix="dokonim-test-")
 os.environ["BACKUP_COPY_DIR"] = ""
+os.environ["FRONTEND_ORIGINS"] = "https://website.test"
 
 
 def _recreate_database() -> None:
