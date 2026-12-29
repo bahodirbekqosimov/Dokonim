@@ -106,9 +106,9 @@
   border-radius: 14px; font-size: 13px; line-height: 17px; color: var(--mut); display: flex;
   flex-direction: column; justify-content: space-between; gap: 4px; flex: 1; }
 .tile .b { font-size: 15px; line-height: 19px; font-weight: 600; color: var(--ink); }
+.tile .unit { padding-right: 26px; }
 .tile.on { border: 2px solid var(--menu-on); }
 .tile .i { position: absolute; top: -9px; right: -6px; min-width: 26px; background-color: var(--btn);
-.tile .unit { padding-right: 26px; }
   color: #ffffff; font-weight: 700; border-radius: 12px; padding: 3px 8px; text-align: center; }
 .tw { display: flex; flex-direction: column; }
 .tw, .tiles, .tile { overflow: visible; }
