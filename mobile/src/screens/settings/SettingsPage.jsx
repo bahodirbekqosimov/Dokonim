@@ -1,7 +1,7 @@
 // Settings of this phone and of the shop.
 import { useState } from '@lynx-js/react';
 import { errorText } from 'core/texts/errors.js';
-import { number, phoneText } from 'core/texts/format.js';
+import { momentLabel, number, phoneText } from 'core/texts/format.js';
 import { LANGUAGES } from 'core/texts/translate.js';
 import { shareFile } from '../../platform/links.js';
 import { useShop } from '../../ui/context.jsx';
@@ -154,7 +154,7 @@ function CopyOfNotebook() {
     <view className="set">
       <text className="h2">{t('Zaxira nusxa')}</text>
       <text className="p mut sm">
-        {backup ? `${t('Serverdagi oxirgi nusxa')}: ${backup.slice(0, 10).split('-').reverse().join('.')}`
+        {backup ? `${t('Serverdagi oxirgi nusxa')}: ${momentLabel(backup, t)}`
           : t("Yozuvlar serverda saqlanadi: telefon yo'qolsa ham daftar qoladi.")}
       </text>
       <Tap className="btn ghost" isOff={isBusy} onTap={save}>

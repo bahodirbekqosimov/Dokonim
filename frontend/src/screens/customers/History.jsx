@@ -1,5 +1,5 @@
 // All records of a customer, newest first: purchases, payments and returns, also the cancelled ones.
-import { money, momentLabel, number, quantity } from '../../core/texts/format.js';
+import { dayName, money, momentLabel, number, quantity } from '../../core/texts/format.js';
 import { paymentOfSale } from '../../core/texts/messages.js';
 import { useShop } from '../../ui/context.jsx';
 import { Empty } from '../../ui/rows.jsx';
@@ -61,7 +61,7 @@ function SaleRecord({ sale }) {
       <ul>{sale.lines.map((line) => <li key={line.id}>{lineText(line, t)}</li>)}</ul>
       <div className="mut sm">
         {t('jami')} {money(sale.total, t)} · {paymentOfSale(sale, t)}
-        {sale.due_date && ` · ${t('Qaytarish sanasi')}: ${sale.due_date.split('-').reverse().join('.')}`}
+        {sale.due_date && ` · ${t('Qaytarish sanasi')}: ${dayName(sale.due_date, t)}`}
         {sale.note && ` · ${sale.note}`}
       </div>
     </RecordBox>

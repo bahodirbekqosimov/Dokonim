@@ -1,7 +1,7 @@
 // Settings of this phone and of the shop.
 import { useState } from 'react';
 import { errorText } from '../../core/texts/errors.js';
-import { number, phoneText } from '../../core/texts/format.js';
+import { momentLabel, number, phoneText } from '../../core/texts/format.js';
 import { LANGUAGES } from '../../core/texts/translate.js';
 import { shareFile } from '../../platform/share.js';
 import { useShop } from '../../ui/context.jsx';
@@ -151,7 +151,7 @@ function CopyOfNotebook() {
     <section className="set">
       <h2>{t('Zaxira nusxa')}</h2>
       <p className="mut sm">
-        {backup ? `${t('Serverdagi oxirgi nusxa')}: ${backup.slice(0, 10).split('-').reverse().join('.')}`
+        {backup ? `${t('Serverdagi oxirgi nusxa')}: ${momentLabel(backup, t)}`
           : t("Yozuvlar serverda saqlanadi: telefon yo'qolsa ham daftar qoladi.")}
       </p>
       <button className="btn ghost" disabled={isBusy} onClick={save}>
