@@ -57,7 +57,7 @@ export function Tiles() {
           return (
             <div className="tw" key={item.id}>
               <button className={amount > 0 ? 'tile on' : 'tile'} onClick={() => tap(item)}>
-                <b>{item.name}</b><span>{price} / {t(item.unit)}</span>
+                <b>{item.name}</b><span>{price}<small>/ {t(item.unit)}</small></span>
                 {amount > 0 && <i>{quantity(amount)}</i>}
               </button>
               {amount > 0 && (

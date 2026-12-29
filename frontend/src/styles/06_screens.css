@@ -37,7 +37,6 @@
 .pft .kpi{padding:10px 12px}.pft .kpi b{font-size:19px}
 .pnote{margin:0 0 6px;line-height:1.45}
 .pft small{display:block;font-size:12px;color:var(--mut);margin-top:4px;line-height:1.35}
-.splt{display:block;width:100%;text-align:center;margin:8px 0 0;font-size:15px}
 .erow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr) auto;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .erow>b{grid-column:1/-1}.erow .fld{margin:0;min-width:0}
 .ehist{margin:6px 0 8px;line-height:1.5}

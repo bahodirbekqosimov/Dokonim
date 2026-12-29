@@ -9,7 +9,7 @@ import { Empty } from '../../ui/rows.jsx';
 import { useBasket } from './use_basket.js';
 import { useCheckout } from './use_checkout.js';
 
-/** Cash, card and credit buttons. */
+/** Everything that can be done with a full basket: three big ways of payment and small buttons for the rest. */
 function PayButtons() {
   const { t, nav } = useShop();
   const { sellNow } = useCheckout();
@@ -20,9 +20,16 @@ function PayButtons() {
         <button className="btn kart" onClick={() => sellNow('card')}>{t('Karta')}</button>
         <button className="btn nasiya" onClick={() => nav.open('creditCheckout')}>{t('Nasiya')}</button>
       </div>
-      <button className="lnk splt" onClick={() => nav.open('splitCheckout')}>
-        {t("Aralash to'lov")}: {t('naqd + karta + nasiya')}
-      </button>
+      <div className="cact">
+        <button className="btn sm ghost" onClick={() => nav.open('splitCheckout')}>{t("Aralash to'lov")}</button>
+        <button className="btn sm ghost" onClick={() => nav.open('change')}>{t('Qaytim')}</button>
+        <button className="btn sm ghost" onClick={() => nav.open('saveBasket', { kind: 'cart' })}>
+          {t('Kutib turish')}
+        </button>
+        <button className="btn sm ghost" onClick={() => nav.open('saveBasket', { kind: 'quote' })}>
+          {t('Smeta')}
+        </button>
+      </div>
     </>
   );
 }
@@ -90,7 +97,7 @@ export function SavedBaskets() {
 
 /** The panel with the lines. */
 export function BasketPanel() {
-  const { t, nav, tables, seesCost } = useShop();
+  const { t, tables, seesCost } = useShop();
   const { lines, total, clear } = useBasket();
   if (lines.length === 0) {
     return (
@@ -109,15 +116,6 @@ export function BasketPanel() {
       </div>
       {lines.map((line) => <BasketLine key={line.id} line={line} isLoss={lossNames.includes(line.name)} />)}
       <div className="tot"><span>{t('Jami')}</span><b>{money(total, t)}</b></div>
-      <div className="cact">
-        <button className="btn sm ghost" onClick={() => nav.open('saveBasket', { kind: 'cart' })}>
-          {t('Kutib turish')}
-        </button>
-        <button className="btn sm ghost" onClick={() => nav.open('saveBasket', { kind: 'quote' })}>
-          {t('Smeta')}
-        </button>
-        <button className="btn sm ghost" onClick={() => nav.open('change')}>{t('Qaytim')}</button>
-      </div>
       <div className="pay"><PayButtons /></div>
     </div>
   );

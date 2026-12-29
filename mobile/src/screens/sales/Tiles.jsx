@@ -58,7 +58,8 @@ export function Tiles() {
           return (
             <view className="tw" key={item.id}>
               <Tap className={amount > 0 ? 'tile on' : 'tile'} onTap={() => tap(item)}>
-                <text className="b">{item.name}</text><text>{price} / {t(item.unit)}</text>
+                <text className="b">{item.name}</text>
+                <view><text>{price}</text><text className="unit">/ {t(item.unit)}</text></view>
                 {amount > 0 && <text className="i">{quantity(amount)}</text>}
               </Tap>
               {amount > 0 && (

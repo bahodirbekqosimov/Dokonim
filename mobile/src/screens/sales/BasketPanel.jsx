@@ -10,7 +10,7 @@ import { useBasket } from './use_basket.js';
 import { useCheckout } from './use_checkout.js';
 import { Tap } from '../../ui/Tap.jsx';
 
-/** Cash, card and credit buttons. */
+/** Everything that can be done with a full basket: three big ways of payment and small buttons for the rest. */
 function PayButtons() {
   const { t, nav } = useShop();
   const { sellNow } = useCheckout();
@@ -21,9 +21,16 @@ function PayButtons() {
         <Tap className="btn kart" onTap={() => sellNow('card')}><text>{t('Karta')}</text></Tap>
         <Tap className="btn nasiya" onTap={() => nav.open('creditCheckout')}><text>{t('Nasiya')}</text></Tap>
       </view>
-      <Tap className="lnk splt" onTap={() => nav.open('splitCheckout')}>
-        <text>{t("Aralash to'lov")}: {t('naqd + karta + nasiya')}</text>
-      </Tap>
+      <view className="cact">
+        <Tap className="btn sm ghost" onTap={() => nav.open('splitCheckout')}><text>{t("Aralash to'lov")}</text></Tap>
+        <Tap className="btn sm ghost" onTap={() => nav.open('change')}><text>{t('Qaytim')}</text></Tap>
+        <Tap className="btn sm ghost" onTap={() => nav.open('saveBasket', { kind: 'cart' })}>
+          <text>{t('Kutib turish')}</text>
+        </Tap>
+        <Tap className="btn sm ghost" onTap={() => nav.open('saveBasket', { kind: 'quote' })}>
+          <text>{t('Smeta')}</text>
+        </Tap>
+      </view>
     </>
   );
 }
@@ -91,7 +98,7 @@ export function SavedBaskets() {
 
 /** The panel with the lines. */
 export function BasketPanel() {
-  const { t, nav, tables, seesCost } = useShop();
+  const { t, tables, seesCost } = useShop();
   const { lines, total, clear } = useBasket();
   if (lines.length === 0) {
     return (
@@ -110,15 +117,6 @@ export function BasketPanel() {
       </view>
       {lines.map((line) => <BasketLine key={line.id} line={line} isLoss={lossNames.includes(line.name)} />)}
       <view className="tot"><text>{t('Jami')}</text><text className="b">{money(total, t)}</text></view>
-      <view className="cact">
-        <Tap className="btn sm ghost" onTap={() => nav.open('saveBasket', { kind: 'cart' })}>
-          <text>{t('Kutib turish')}</text>
-        </Tap>
-        <Tap className="btn sm ghost" onTap={() => nav.open('saveBasket', { kind: 'quote' })}>
-          <text>{t('Smeta')}</text>
-        </Tap>
-        <Tap className="btn sm ghost" onTap={() => nav.open('change')}><text>{t('Qaytim')}</text></Tap>
-      </view>
     </view>
   );
 }
