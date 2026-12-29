@@ -5,7 +5,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ## 1. Where the project stands
 
-- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses for shops, 145 tests pass.
+- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses for shops, 154 tests pass.
   It covers login and roles, customers, credit, payments, instalments, goods, sales, returns, deliveries,
   suppliers, cash desk, reports, Excel, offline sync, backups, subscriptions and the administrator.
   Do not write it again.
@@ -134,6 +134,13 @@ Done after the second look of the same person on the evening of 29 December 2026
 - [x] The product form warns when a price is below the cost, also for sizes and bigger units.
 - [x] The message for screen readers goes away together with the message on the screen.
 - [x] Records in the history of a customer have no dark frame of the browser any more.
+- [x] A customer with records, also cancelled ones, is never deleted: the archive is offered. The server refuses too. The question
+      before a supplier is deleted says that the history goes away too, because suppliers have no archive.
+
+Asked by the user on 2026-12-29:
+
+- [x] The main administrator can delete a shop in the panel and bring it back. Records stay, a backup is made first, the phone
+      numbers become free. Only people who left together with the shop come back.
 
 ### J. Last check
 
