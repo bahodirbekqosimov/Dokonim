@@ -14,6 +14,10 @@ button.demo{display:block;width:100%;border:0;font-weight:600}
 .langb svg{width:22px;height:22px;color:var(--g)}
 :root[data-theme=dark] .langb svg{color:var(--lime)}
 .waiting{color:var(--mut);font-size:12px;font-weight:600}
+/* A cancelled record of a customer: crossed out, with who cancelled it and when. */
+.h.gone{border-left-color:var(--line);color:var(--mut)}
+.gone>:not(.hh):not(.why),.gone .hh b{text-decoration:line-through}
+.why{color:var(--coral);font-size:14px;font-weight:600;margin-top:4px}
 .mt{margin-top:14px}
 .btn.blue{background:#25508f}
 .center{text-align:center}

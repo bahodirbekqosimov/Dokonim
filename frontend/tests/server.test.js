@@ -145,6 +145,26 @@ test.runIf(API_URL)('a day without internet gives the same numbers as the server
   await app.syncNow();
   const lossSales = activeRows(owner.state().tables, 'sales').filter((row) => row.at_loss);
   expect(lossSales.length).toBeGreaterThanOrEqual(2);
+
+  // A cancelled payment stays on the phone with the person who did it, before and after sending.
+  const [payment] = activeRows(owner.state().tables, 'payments');
+  const cancelled = (phone) => {
+    const { is_deleted: isDeleted, deleted_by: person } = phone.state().tables.payments.get(payment.id);
+    return { isDeleted, person };
+  };
+  const byOwner = { isDeleted: true, person: owner.state().session.user.id };
+  expect(cancelled(owner)).toEqual({ isDeleted: false, person: null });
+  owner.isOnline = false;
+  await app.act('payment.cancel', { id: payment.id });
+  expect(cancelled(owner)).toEqual(byOwner);
+  owner.isOnline = true;
+  await app.syncNow();
+  await seller.app.syncNow();
+  expect([cancelled(owner), cancelled(seller)]).toEqual([byOwner, byOwner]);
+
+  // The correction of the stock made at the beginning can be seen with both numbers.
+  const [correction] = await app.api.get(`/items/${sugar}/corrections`);
+  expect(correction.after - correction.before).toBe(-0.25);
 }, 60000);
 
 test.runIf(API_URL)('a renewed login, a restart and the PIN lock', async () => {
@@ -164,4 +184,17 @@ test.runIf(API_URL)('a renewed login, a restart and the PIN lock', async () => {
   expect(await again.app.session.unlock('4321')).toEqual({ ok: true });
   expect(again.state().queue).toHaveLength(0);
   expect((await again.app.api.get('/customers')).map((row) => row.name)).toEqual(['Kept']);
+
+  // When the server gives rows a new field, the phone downloads everything again and loses nothing.
+  again.isOnline = false;
+  await again.app.act('customer.save', { id: again.app.newId(), name: 'Waiting' });
+  const { position } = (await again.storage.load()).values;
+  await again.storage.setValue('position', { ...position, key: position.key.replace(/:\d+$/, '') });
+  const updated = await createPhone(API_URL, again.storage);
+  await updated.app.session.unlock('4321');
+  await updated.app.syncNow();
+  const { tables, queue } = updated.state();
+  expect(activeRows(tables, 'customers').map((row) => row.name).sort()).toEqual(['Kept', 'Waiting']);
+  expect([queue.length, activeRows(tables, 'branches').length]).toEqual([0, 1]);
+  expect((await again.storage.load()).values.position.key).toBe(position.key);
 }, 60000);

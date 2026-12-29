@@ -181,6 +181,24 @@ def test_changed_rights_reset_the_phone(shop):
     assert seller.get("/sync/pull", since=first["rev"], key=first["key"])["reset"] is True
 
 
+def test_phones_learn_who_cancelled_a_record(shop):
+    """The owner sees which person cancelled a payment, also one of the time before this field."""
+    seller = add_seller(shop)
+    ali = shop.post("/customers", name="Ali")["id"]
+    push(shop, sale(shop, ali, 9000))
+    paid = seller.post("/payments", branch_id=shop.branch, customer_id=ali, amount=4000)
+    first = shop.get("/sync/pull")
+    assert first["rows"]["payments"][0]["deleted_by"] is None
+    seller.delete(f"/payments/{paid['id']}")
+    changed = shop.get("/sync/pull", since=first["rev"], key=first["key"])["rows"]
+    row = changed["payments"][0]
+    assert (row["is_deleted"], row["deleted_by"]) == (True, seller.user["id"])
+    assert row["deleted_at"] is not None
+    # A phone that downloaded its rows before the field existed gets all of them again.
+    old_key = first["key"].rsplit(":", 1)[0]
+    assert shop.get("/sync/pull", since=first["rev"], key=old_key)["reset"] is True
+
+
 def test_ids_of_another_shop(client, shop):
     """Ensures actions with another shop's IDs are rejected."""
     other = open_shop(client, "934445566")

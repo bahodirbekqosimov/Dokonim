@@ -1,5 +1,4 @@
-// All records of a customer, newest first: purchases, payments and returns.
-import { activeRows } from 'core/data/tables.js';
+// All records of a customer, newest first: purchases, payments and returns, also the cancelled ones.
 import { money, momentLabel, number, quantity } from 'core/texts/format.js';
 import { paymentOfSale } from 'core/texts/messages.js';
 import { useShop } from '../../ui/context.jsx';
@@ -29,20 +28,45 @@ export function RecordHead({ record, sum, tone = '' }) {
   );
 }
 
+/**
+ * The frame of a record. A cancelled one stays in the list, crossed out, and says who cancelled it
+ * and when, so nothing disappears silently. It cannot be opened: nothing can be done with it.
+ */
+function RecordBox({ record, kind = '', sum, tone, onTap, children }) {
+  const { t, personName } = useShop();
+  if (record.is_deleted) {
+    const about = [t('Bekor qilindi'), personName(record.deleted_by), momentLabel(record.deleted_at, t)];
+    return (
+      <view className="h gone">
+        <RecordHead record={record} sum={sum} />
+        {children}
+        <text className="why">{about.filter(Boolean).join(' · ')}</text>
+      </view>
+    );
+  }
+  return (
+    <Tap className={`h ${kind}`} onTap={onTap}>
+      <RecordHead record={record} tone={tone} sum={sum} />
+      {children}
+    </Tap>
+  );
+}
+
 /** A purchase. Tapping it opens the sale with returns and changes. */
 function SaleRecord({ sale }) {
   const { t, nav } = useShop();
+  const isCredit = sale.credit > 0;
   return (
-    <Tap className={sale.credit > 0 ? 'h' : 'h n'} onTap={() => nav.open('saleView', { id: sale.id })}>
-      <RecordHead record={sale} tone={sale.credit > 0 ? 'coral' : ''}
-        sum={sale.credit > 0 ? `+${number(sale.credit)}` : number(sale.total)} />
+    <RecordBox record={sale} kind={isCredit ? '' : 'n'} tone={isCredit ? 'coral' : ''}
+      sum={isCredit ? `+${number(sale.credit)}` : number(sale.total)}
+      onTap={() => nav.open('saleView', { id: sale.id })}>
       <view className="ul">{sale.lines.map((line) => <text className="li" key={line.id}>{lineText(line, t)}</text>)}</view>
-      <text className="mut sm">
+      <text className="mut sm body">
         {t('jami')} {money(sale.total, t)} · {paymentOfSale(sale, t)}
         {sale.due_date && ` · ${t('Qaytarish sanasi')}: ${sale.due_date.split('-').reverse().join('.')}`}
         {sale.note && ` · ${sale.note}`}
       </text>
-    </Tap>
+    </RecordBox>
   );
 }
 
@@ -51,14 +75,14 @@ function PaymentRecord({ payment }) {
   const { t, nav, tables } = useShop();
   const plan = tables.plans.get(payment.plan_id);
   return (
-    <Tap className="h p" onTap={() => nav.open('paymentView', { id: payment.id })}>
-      <RecordHead record={payment} tone="green" sum={`−${number(payment.amount)}`} />
-      <text>
+    <RecordBox record={payment} kind="p" tone="green" sum={`−${number(payment.amount)}`}
+      onTap={() => nav.open('paymentView', { id: payment.id })}>
+      <text className="body">
         {t("To'lov qabul qilindi")} · {payment.method === 'card' ? t('Karta') : t('Naqd')}
         {plan && ` · ${plan.number ?? plan.title}`}
       </text>
       {payment.over_debt && <text className="losst">{t("Qarzdan ortiq to'langan")}</text>}
-    </Tap>
+    </RecordBox>
   );
 }
 
@@ -66,17 +90,17 @@ function PaymentRecord({ payment }) {
 function ReturnRecord({ returned }) {
   const { t, nav } = useShop();
   return (
-    <Tap className="h r" onTap={() => nav.open('saleView', { id: returned.sale_id })}>
-      <RecordHead record={returned} tone="green" sum={`−${number(returned.total)}`} />
-      <text>↩ {t('Tovar qaytarildi')}</text>
-    </Tap>
+    <RecordBox record={returned} kind="r" tone="green" sum={`−${number(returned.total)}`}
+      onTap={() => nav.open('saleView', { id: returned.sale_id })}>
+      <text className="body">↩ {t('Tovar qaytarildi')}</text>
+    </RecordBox>
   );
 }
 
 /** The list. */
 export function History({ customerId }) {
   const { t, tables } = useShop();
-  const ofCustomer = (name) => activeRows(tables, name).filter((row) => row.customer_id === customerId);
+  const ofCustomer = (name) => [...tables[name].values()].filter((row) => row.customer_id === customerId);
   const records = [
     ...ofCustomer('sales').map((sale) => ({ record: sale, view: <SaleRecord sale={sale} /> })),
     ...ofCustomer('payments').map((payment) => ({ record: payment, view: <PaymentRecord payment={payment} /> })),

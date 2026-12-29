@@ -43,13 +43,14 @@ class View {
   add(name, action, fields) {
     this.put(name, {
       id: action.data.id, rev: 0, created_at: action.made_at, created_by: this.info.userId,
-      changed_at: action.made_at, is_deleted: false, deleted_at: null, is_waiting: true, ...fields,
+      changed_at: action.made_at, is_deleted: false, deleted_at: null, deleted_by: null,
+      is_waiting: true, ...fields,
     });
   }
 
-  /** Marks a row as deleted. */
+  /** Marks a row as deleted by the person of this phone. */
   remove(name, id, action) {
-    this.change(name, id, { is_deleted: true, deleted_at: action.made_at });
+    this.change(name, id, { is_deleted: true, deleted_at: action.made_at, deleted_by: this.info.userId });
   }
 }
 

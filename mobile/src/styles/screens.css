@@ -69,6 +69,10 @@
 .h.p { border-left-color: var(--ok); }
 .h.r { border-left-color: var(--ok); }
 .h.n { border-left-color: var(--line); }
+/* A cancelled record: crossed out, with who cancelled it and when. */
+.h.gone { border-left-color: var(--line); color: var(--mut); }
+.gone .li, .gone .body, .gone .hh > .b { text-decoration: line-through; }
+.why { color: var(--coral); font-size: 14px; line-height: 19px; font-weight: 600; margin-top: 4px; }
 .hh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
 .hh > .b { margin-left: auto; }
 .ul { margin: 6px 0 2px; }

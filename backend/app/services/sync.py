@@ -28,6 +28,9 @@ PAGE = 500
 # Phones keep cash records of the last 3 months. This is which older ones they still need.
 PHONE_DAYS = 92
 SMALL_MONEY = {Sale: Sale.credit > 0, Return: Return.off_debt > 0, CashRecord: false()}
+# Raise it when rows get a new field: then every phone downloads all its rows once more.
+# 2 = rows say who deleted them.
+ROWS_VERSION = 2
 log = logging.getLogger("app.sync")
 
 
@@ -67,14 +70,15 @@ def _changed(ctx: Context, model: type[SyncRow], since: int, newest: int) -> Sel
 
 
 def _data_key(ctx: Context, account: Account) -> str:
-    """Mark of the data a phone holds. It changes after a restore and when rights change."""
+    """Mark of the data a phone holds. It changes after a restore, when rights change and when
+    rows get a new field."""
     if ctx.user.is_owner:
         rights = "owner"
     elif ctx.user.can_see_cost:
         rights = "cost"
     else:
         rights = "seller"
-    return f"{account.epoch}:{rights}"
+    return f"{account.epoch}:{rights}:{ROWS_VERSION}"
 
 
 def pull(ctx: Context, since: int, key: str) -> dict:

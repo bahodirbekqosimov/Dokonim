@@ -65,3 +65,5 @@ class SyncOutput(Output):
     changed_at: datetime
     is_deleted: bool
     deleted_at: datetime | None
+    # Who deleted or cancelled it, so a cancelled record does not disappear silently.
+    deleted_by: uuid.UUID | None
