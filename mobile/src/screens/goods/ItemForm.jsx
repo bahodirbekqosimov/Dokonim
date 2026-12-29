@@ -14,6 +14,7 @@ import { Icon } from '../../ui/icons.jsx';
 import { ErrorText, Sheet } from '../../ui/Sheet.jsx';
 import { SizeRows, UnitRows } from './ItemRows.jsx';
 import { saveItem } from './save_item.js';
+import { StockFixes } from './StockFixes.jsx';
 import { Tap } from '../../ui/Tap.jsx';
 
 export const NO_CATEGORY = mark("Bo'limsiz");
@@ -103,6 +104,7 @@ export function ItemForm({ id, name = '' }) {
             placeholder="0" />
         </view>
       )}
+      {id && <StockFixes item={item} />}
       <view className="sumrow">
         <Field label={t('Shtrix-kod')} value={values.barcode} onChange={set.barcode} maxLength={40} />
         <Tap className="btn ghost scan" onTap={scan}><Icon name="scan" /></Tap>

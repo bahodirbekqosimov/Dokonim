@@ -56,6 +56,26 @@ def test_goods_sent_back_to_supplier(shop):
     assert state() == (20, 1500, 20000)
 
 
+def test_stock_corrections_leave_a_trace(client, shop):
+    """The owner sees every correction with the stock before and after it, also of a size."""
+    shoe = shop.post("/items", branch_id=shop.branch, name="Tufli")["id"]
+    size = shop.post("/items", branch_id=shop.branch, name="42", parent_id=shoe, price=100,
+                     opening_stock=5)["id"]
+    sale = shop.post("/sales", branch_id=shop.branch, paid_cash=100,
+                     lines=[{"item_id": size, "name": "42", "price": 100}])
+    shop.post("/stock-corrections", item_id=size, change=-1)
+    # A sale cancelled later must not change what the first correction says.
+    shop.delete(f"/sales/{sale['id']}")
+    shop.post("/stock-corrections", item_id=size, change=2.5, note="Sanoq")
+    rows = shop.get(f"/items/{shoe}/corrections")
+    assert [(row["before"], row["after"], row["note"]) for row in rows] == [
+        (4, 6.5, "Sanoq"), (4, 3, "")]
+    assert {(row["item_id"], row["created_by"]) for row in rows} == {(size, shop.user["id"])}
+    assert shop.get(f"/items/{size}/corrections") == rows
+    add_seller(shop).get(f"/items/{shoe}/corrections", expect=403)
+    open_shop(client, "934445566").get(f"/items/{shoe}/corrections", expect=404)
+
+
 def test_baskets(shop):
     """Ensures basket creation, update, total calculation and deletion work."""
     line = {"name": "Mix", "qty": 1.5, "price": 1000}

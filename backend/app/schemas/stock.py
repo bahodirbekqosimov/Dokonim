@@ -59,6 +59,18 @@ class CorrectionIn(NewRecord):
     note: Note = ""
 
 
+class CorrectionOut(Output):
+    """One correction made by hand: who changed the stock, when, from what and to what."""
+
+    id: uuid.UUID
+    item_id: uuid.UUID
+    happened_at: datetime
+    created_by: uuid.UUID | None
+    before: float
+    after: float
+    note: str
+
+
 class StockInLineIn(NewRecord):
     """One product of a delivery. A seller sends it without a price."""
 

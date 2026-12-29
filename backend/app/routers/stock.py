@@ -4,9 +4,9 @@ import uuid
 from fastapi import APIRouter
 
 from app.routers.deps import Ctx
-from app.schemas.stock import (CorrectionIn, CostIn, ItemCostOut, ItemIn, ItemOut, LowItemOut,
-                               ReturnCostOut, ReturnIn, ReturnOut, StockInAnswer, StockInIn,
-                               StockInPricesIn)
+from app.schemas.stock import (CorrectionIn, CorrectionOut, CostIn, ItemCostOut, ItemIn, ItemOut,
+                               LowItemOut, ReturnCostOut, ReturnIn, ReturnOut, StockInAnswer,
+                               StockInIn, StockInPricesIn)
 from app.services import items, returns, stock_ins
 from app.services.visible import show
 
@@ -49,6 +49,12 @@ def correct_stock(data: CorrectionIn, ctx: Ctx):
     with ctx.write():
         item = items.correct_stock(ctx, data)
     return show(ctx, item)
+
+
+@router.get("/items/{item_id}/corrections", response_model=list[CorrectionOut])
+def list_corrections(item_id: uuid.UUID, ctx: Ctx):
+    """Who corrected the stock of an item, from what and to what (owner only)."""
+    return items.list_corrections(ctx, item_id)
 
 
 @router.get("/items/low", response_model=list[LowItemOut])

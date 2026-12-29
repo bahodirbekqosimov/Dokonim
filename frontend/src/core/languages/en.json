@@ -533,6 +533,8 @@
  "Qoldi": "Left",
  "Qoldig'i hisoblansin": "Count stock",
  "Qoldiq": "Stock",
+ "Qoldiq tuzatildi": "Stock corrected",
+ "Qoldiq tuzatishlarini ko'rish uchun internet kerak.": "Internet is needed to see the stock corrections.",
  "Qoldiq va qarz oldingi holiga qaytadi.": "The stock and the debt go back to what they were.",
  "Qoldiqni to'g'rilash": "Adjust stock",
  "Qolgan qarzi": "Remaining debt",

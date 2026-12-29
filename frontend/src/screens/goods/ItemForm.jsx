@@ -13,6 +13,7 @@ import { useForm } from '../../ui/form.js';
 import { ErrorText, Sheet } from '../../ui/Sheet.jsx';
 import { SizeRows, UnitRows } from './ItemRows.jsx';
 import { saveItem } from './save_item.js';
+import { StockFixes } from './StockFixes.jsx';
 
 export const NO_CATEGORY = mark("Bo'limsiz");
 
@@ -92,6 +93,7 @@ export function ItemForm({ id, name = '' }) {
             placeholder="0" />
         </div>
       )}
+      {id && <StockFixes item={item} />}
       <div className="sumrow mt">
         <Field label={t('Shtrix-kod')} value={values.barcode} onChange={set.barcode} maxLength={40} />
         {canScan() && (
