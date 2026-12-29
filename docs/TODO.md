@@ -125,15 +125,15 @@ Not decided by the user:
 
 - [ ] A cancelled cash sale without a customer is still not seen anywhere, only counted in the report of sellers.
 
-Not started (about the look and small things):
+Done after the second look of the same person on the evening of 29 December 2026 (website and Android app):
 
-- [ ] The customer should be the first field when a credit is written. The buttons "1 week / 2 weeks / 1 month" should show the day.
-- [ ] One form of the date everywhere: the history of a customer writes 05.01.2027, the sale 5-yanvar 2027.
-- [ ] Quick sale: the "−" button covers the price on a tile, the payment bar covers the buttons under the basket.
-- [ ] The page of a customer should mark "Customers" in the menu, not "Home". A debt of 0 should not be red.
-- [ ] Warn when a new product gets a sale price below its cost.
-- [ ] The message for screen readers stays old after the next action.
-- [ ] Records in the history of a customer have a dark frame of the browser on the website (`button.h` has no `border`).
+- [x] The customer is the first field when a credit is written. The buttons "1 week / 2 weeks / 1 month" show the day.
+- [x] One form of the date everywhere: 5-yanvar 2027. The settings show the right time of the last backup.
+- [x] Quick sale: the price on a tile has its own line, and all buttons of the basket stand in the bar at the bottom.
+- [x] Every page marks its own button of the menu. A debt of 0 is green, not red.
+- [x] The product form warns when a price is below the cost, also for sizes and bigger units.
+- [x] The message for screen readers goes away together with the message on the screen.
+- [x] Records in the history of a customer have no dark frame of the browser any more.
 
 ### J. Last check
 
