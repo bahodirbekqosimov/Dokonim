@@ -21,7 +21,7 @@ export function PaymentView({ id }) {
       <text className="bigsum green">{money(payment.amount, t)}</text>
       <text className="p">{customer.name} · {payment.method === 'card' ? t('Karta') : t('Naqd')}</text>
       <text className="p mut sm">{momentLabel(payment.happened_at, t)} · {personName(payment.created_by)}</text>
-      <SendButtons phone={customer.phone} text={text} />
+      <SendButtons name={customer.name} phone={customer.phone} text={text} />
       {canUndo(payment, user) && (
         <Tap className="btn danger" onTap={() => nav.replace('confirm', {
           question: t("To'lov bekor qilinsinmi?"), note: t("Qarz yana ko'payadi."),

@@ -100,7 +100,7 @@ export function SupplierPage({ id }) {
         </view>
         <Tap className="lnk" onTap={() => nav.open('supplierForm', { id })}><text>{t('Tahrirlash')}</text></Tap>
       </view>
-      <ContactButtons phone={supplier.phone} />
+      <ContactButtons name={supplier.name} phone={supplier.phone} />
       <view className={debt > 0 ? 'debtbox' : 'debtbox clear'}>
         <text>{debt < 0 ? t("Ortiqcha to'laganman") : t('Qarzim')}</text><text className="b">{money(Math.abs(debt), t)}</text>
       </view>

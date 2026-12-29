@@ -91,10 +91,15 @@ the server once. With 2000 customers, 1000 goods and 2500 debts the pages open i
 - [ ] Android 7.0 (only this version) cannot connect: the server's certificate has a P-384 key. On the server:
       `sudo certbot renew --cert-name api.dokonim.bahodirbek.uz --key-type ecdsa --elliptic-curve secp256r1 --force-renewal`.
       Android 5 and 6 cannot install the app (`minSdk` 24). They would need their own trust of the certificate and a test on such a phone.
-- [ ] Try on a real, cheap phone with the real server.
+- [x] The SMS button sends the SMS from the SIM card of the phone after a confirmation (`SmsModule.kt`, `SmsSheet.jsx`). If the phone does
+      not allow it or has no SIM card, the SMS app of the phone opens with the ready text. Android 15 and newer refuse at first when the
+      APK was downloaded; the window explains what to press in the settings.
+- [ ] Try on a real, cheap phone with the real server. Send a real SMS there: the emulator has only an imitation of a SIM card.
 - [ ] Try a real Bluetooth receipt printer. The emulator has none, so this part was never run with a printer.
 - [ ] A release for everybody (Play Store) signed with the owner's own key. Now the file is signed with the developer key of this
       computer. The own key must never be in git, and must not be lost. A phone must remove the old version once when the key changes.
+      Google Play does not accept `SEND_SMS` for such an app: take that line out of `AndroidManifest.xml` for the Play version, then the
+      SMS button opens the SMS app of the phone.
 - [ ] If the website gets its own address, change `SITE_URL` in `mobile/android/app/build.gradle.kts` (customers' QR links).
 
 ### J. Last check

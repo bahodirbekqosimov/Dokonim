@@ -100,7 +100,7 @@ export function SaleView({ id }) {
           </view>
         </view>
       ))}
-      <SendButtons phone={customer?.phone} text={text}><PrintButton text={text} /></SendButtons>
+      <SendButtons name={customer?.name} phone={customer?.phone} text={text}><PrintButton text={text} /></SendButtons>
       {canReturn && (
         <Tap className="btn ghost" onTap={() => nav.replace('returnGoods', { id })}><text>↩ {t('Tovar qaytarish')}</text></Tap>
       )}

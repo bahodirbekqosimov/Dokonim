@@ -43,7 +43,7 @@ export function CustomerLink({ id }) {
         <>
           <QrCode text={link} />
           <text className="p center sm link">{link}</text>
-          <SendButtons phone={customer.phone} text={`${customer.name}, ${t("qarzingizni shu yerda ko'ring")}: ${link}`} />
+          <SendButtons name={customer.name} phone={customer.phone} text={`${customer.name}, ${t("qarzingizni shu yerda ko'ring")}: ${link}`} />
           <Tap className="btn danger" onTap={() => change(false)}><text>{t('Sahifani yopish')}</text></Tap>
         </>
       ) : (

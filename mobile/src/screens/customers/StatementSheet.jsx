@@ -42,7 +42,7 @@ export function StatementSheet({ id }) {
       <text className="p mut sm">{shop} · {dayName(day, t)}</text>
       {rows.length > 0 ? <StatementTable rows={rows} /> : <text className="p mut">{t("Hali yozuv yo'q.")}</text>}
       <view className="tot"><text>{t('Qolgan qarzi')}</text><text className="b coral">{money(debt, t)}</text></view>
-      <SendButtons phone={customer.phone} text={text}><PrintButton text={text} /></SendButtons>
+      <SendButtons name={customer.name} phone={customer.phone} text={text}><PrintButton text={text} /></SendButtons>
     </Sheet>
   );
 }

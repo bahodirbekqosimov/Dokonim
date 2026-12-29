@@ -39,6 +39,7 @@ import { BranchForm, GroupsSheet, LanguageSheet, PinForm, ProfileForm, ShopForm,
 import { SettingsPage } from './settings/SettingsPage.jsx';
 import { WipeSheet } from './settings/ShopData.jsx';
 import { RejectsPage, SyncPage } from './settings/SyncPages.jsx';
+import { SmsSheet } from './SmsSheet.jsx';
 
 const PAGES = {
   home: Home, customers: CustomersPage, customer: CustomerPage, reminders: RemindersPage, collect: CollectPage,
@@ -58,7 +59,7 @@ const WINDOWS = {
   stockInPrices: StockInPrices, priceIdeas: PriceIdeas, supplierForm: SupplierForm,
   supplierPayment: SupplierPaymentForm, cashForm: CashForm, staffForm: StaffForm, profileForm: ProfileForm,
   pinForm: PinForm, shopForm: ShopForm, branchForm: BranchForm, groups: GroupsSheet, language: LanguageSheet,
-  printer: PrinterSheet, wipe: WipeSheet, guide: Guide,
+  printer: PrinterSheet, wipe: WipeSheet, guide: Guide, sms: SmsSheet,
 };
 
 /** What stays between a page and the menu when the page is scrolled. */

@@ -110,7 +110,7 @@ export function CustomerPage({ id }) {
       <Head customer={customer} />
       {customer.is_archived && <text className="p"><text className="tag">{t('Arxivda')}</text></text>}
       <Details customer={customer} rating={rating} debt={money_.debt} />
-      <ContactButtons phone={customer.phone} text={text} />
+      <ContactButtons name={customer.name} phone={customer.phone} text={text} />
       <DebtBox money={money_} />
       <view className="threebtn">
         <Tap className="btn" isOff={money_.debt === 0} onTap={() => nav.open('payment', { id })}>

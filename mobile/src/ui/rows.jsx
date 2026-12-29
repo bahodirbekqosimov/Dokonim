@@ -5,7 +5,7 @@ import { dayName, initials, money, number, phoneText } from 'core/texts/format.j
 import { reminderText, shopTitle } from 'core/texts/messages.js';
 import { mark } from 'core/texts/translate.js';
 import { nowIso } from 'core/dates.js';
-import { callLink, openLink, smsLink, telegramChat, telegramShare } from '../platform/links.js';
+import { callLink, openLink, telegramChat, telegramShare } from '../platform/links.js';
 import { useShop } from './context.jsx';
 import { Icon } from './icons.jsx';
 import { Tap, Words } from './Tap.jsx';
@@ -69,8 +69,8 @@ export function ReminderRow({ reminder }) {
     shop: shopTitle(state.session.account, branch, branches) }, t);
   const markDone = () =>
     act('customer.reminded', { id: customer.id, happened_at: nowIso() });
-  const send = (link) => {
-    openLink(link);
+  const openTelegram = () => {
+    openLink(telegramShare(text));
     markDone();
   };
   return (
@@ -82,11 +82,11 @@ export function ReminderRow({ reminder }) {
       <text className="b ra">{number(amount)}</text>
       <view className="remb">
         {customer.phone && (
-          <Tap className="btn sm" onTap={() => send(smsLink(customer.phone, text))}>
+          <Tap className="btn sm" onTap={() => nav.open('sms', { name: customer.name, phone: customer.phone, text, onSent: markDone })}>
             <Icon name="sms" /><text>SMS</text>
           </Tap>
         )}
-        <Tap className="btn sm ghost" onTap={() => send(telegramShare(text))}>
+        <Tap className="btn sm ghost" onTap={openTelegram}>
           <Icon name="telegram" /><text>Telegram</text>
         </Tap>
         <Tap className="btn sm ghost" onTap={markDone}><text>{t('Eslatildi')}</text></Tap>
@@ -96,8 +96,8 @@ export function ReminderRow({ reminder }) {
 }
 
 /** Buttons to call, write an SMS or open Telegram. */
-export function ContactButtons({ phone, text }) {
-  const { t } = useShop();
+export function ContactButtons({ name, phone, text }) {
+  const { t, nav } = useShop();
   if (!phone) {
     return (
       <text className="p mut sm mt">
@@ -108,7 +108,7 @@ export function ContactButtons({ phone, text }) {
   return (
     <view className="cbtns">
       <Tap className="cb" onTap={() => openLink(callLink(phone))}><Icon name="phone" /><text>{t("Qo'ng'iroq")}</text></Tap>
-      <Tap className="cb" onTap={() => openLink(smsLink(phone, text))}><Icon name="sms" /><text>SMS</text></Tap>
+      <Tap className="cb" onTap={() => nav.open('sms', { name, phone, text })}><Icon name="sms" /><text>SMS</text></Tap>
       <Tap className="cb" onTap={() => openLink(telegramChat(phone))}>
         <Icon name="telegram" /><text>Telegram</text>
       </Tap>

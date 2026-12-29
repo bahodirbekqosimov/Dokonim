@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { addLine, basketTotal, lineForSum, lossLines, productLine, stepLine } from '../src/core/basket.js';
 import { unitsOf } from '../src/core/catalog/units.js';
 import { mostSold, namesWithSizes } from '../src/core/data/goods.js';
+import { smsText, toCyrillicFree } from '../src/core/texts/receipt.js';
 import { findByName, searchKey, uniqueNames } from '../src/core/texts/search.js';
 import { createTranslator, LANGUAGES, loadDictionary } from '../src/core/texts/translate.js';
 import { toCyrillic, toNewLatin } from '../src/core/texts/uzbek.js';
@@ -91,6 +92,10 @@ describe('texts', () => {
       if (Object.keys(await loadDictionary(code)).length === 0) withoutDictionary.push(code);
     }
     expect(withoutDictionary).toEqual(['uz', 'uzo', 'uzc']);
+  });
+  test('an SMS gets plain signs but keeps its letters, a printer gets plain letters too', () => {
+    expect(smsText('«Барака» do’koni · 2 × 3\u00a0000 → qarz… − 5')).toBe('"Барака" do\'koni - 2 x 3 000 -> qarz... - 5');
+    expect(toCyrillicFree('«Барака» dökoni · 2 × 3')).toBe('"Baraka" do\'koni - 2 x 3');
   });
   test('takes away signs and emoji but keeps the letters of every alphabet', () => {
     expect(searchKey('☎️ Ali 📱 aka!')).toBe(searchKey('ali aka'));

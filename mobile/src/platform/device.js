@@ -1,5 +1,5 @@
-// The camera, files, contacts, place and printers of the phone.
-// The Kotlin part is in android/.../DeviceModule.kt and PrintModule.kt.
+// The camera, files, contacts, place, printers and SMS of the phone.
+// The Kotlin part is in android/.../DeviceModule.kt, PrintModule.kt and SmsModule.kt.
 
 /** Calls a function of the phone and waits for its answer. */
 const ask = (module, name, ...values) =>
@@ -22,6 +22,15 @@ export async function readContacts() {
 
 /** Where the phone is now: "40.383100, 71.783200", or ''. */
 export const findPlace = async () => (await ask('Device', 'findPlace'))[0];
+
+/** How many SMS the operator counts for this text. */
+export const countSms = (text) => NativeModules.Sms.countParts(text);
+
+/** Sends an SMS from the SIM card of this phone. Returns 'sent' or a reason, see SmsModule.kt. */
+export const sendSms = async (phone, text) => (await ask('Sms', 'send', `+${phone}`, text))[0];
+
+/** Opens the page of this app in the phone's settings. */
+export const openAppSettings = () => NativeModules.Sms.openSettings();
 
 /** Bluetooth devices the phone knows: [{name, address}]. */
 export const listPrinters = async () => JSON.parse((await ask('Printer', 'listPrinters'))[0]);

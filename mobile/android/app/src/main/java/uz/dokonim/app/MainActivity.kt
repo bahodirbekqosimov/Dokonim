@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
         builder.registerModule("Phone", PhoneModule::class.java, this)
         builder.registerModule("Device", DeviceModule::class.java, this)
         builder.registerModule("Printer", PrintModule::class.java, this)
+        builder.registerModule("Sms", SmsModule::class.java, this)
         builder.addBehaviors(BehaviorGenerator.getBehaviors()) // <svg>
         builder.addBehavior(object : Behavior("input") {
             override fun createUI(context: LynxContext) = LynxUIInput(context)

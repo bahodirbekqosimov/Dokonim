@@ -122,7 +122,7 @@ export function PaymentDone({ id, amount, time }) {
       <text className="p mut">{t('Qolgan qarzi')}</text>
       <text className={debt > 0 ? 'bigsum' : 'bigsum green'}>{money(debt, t)}</text>
       <text className="h3 lbl">{t('Kvitansiya yuborish')}</text>
-      <SendButtons phone={customer.phone} text={text} />
+      <SendButtons name={customer.name} phone={customer.phone} text={text} />
       <Tap className="btn ghost" onTap={() => nav.back()}><text>{t('Yopish')}</text></Tap>
     </Sheet>
   );

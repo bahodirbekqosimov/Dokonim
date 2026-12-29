@@ -27,6 +27,7 @@
 .dark .fld::placeholder, .dark .search-field::placeholder { color: #6f807a; }
 .fld.big { font-size: 25px; font-weight: 700; text-align: center; }
 .fld.long { height: 120px; padding: 12px 14px; }
+.fld.tall { height: 180px; }
 .fld.select { display: flex; align-items: center; gap: 8px; }
 .options { border: 1px solid var(--line); border-radius: 13px; margin-top: 6px; overflow: hidden; }
 .option { min-height: 46px; padding: 10px 14px; display: flex; align-items: center; }

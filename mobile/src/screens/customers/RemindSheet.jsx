@@ -20,7 +20,7 @@ export function RemindSheet({ id, text }) {
   return (
     <Sheet title={t('Eslatish')}>
       <TextField label={customer.name} value={message} onChange={setMessage} rows={6} />
-      <SendButtons phone={customer.phone} text={message} />
+      <SendButtons name={customer.name} phone={customer.phone} text={message} onSent={markDone} />
       <Tap className="btn" onTap={markDone}><text>{t('Eslatildi deb belgilash')}</text></Tap>
     </Sheet>
   );
