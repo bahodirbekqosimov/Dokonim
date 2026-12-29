@@ -1,9 +1,10 @@
 // Adding and changing a product: price, unit, stock, sizes, bigger units and barcode.
+import { useState } from 'react';
 import { UNITS } from '../../core/catalog/units.js';
 import tradeTypes from '../../core/catalog/trade_types.json';
-import { categoriesOf, listItems, sizesOf } from '../../core/data/goods.js';
+import { belowCost, categoriesOf, listItems, sizesOf } from '../../core/data/goods.js';
 import { nowIso } from '../../core/dates.js';
-import { quantity, readNumber } from '../../core/texts/format.js';
+import { number, quantity, readNumber } from '../../core/texts/format.js';
 import { mark } from '../../core/texts/translate.js';
 import { uniqueNames } from '../../core/texts/search.js';
 import { canScan } from '../../platform/scanner.js';
@@ -37,6 +38,24 @@ function startValues(item, sizes, name, units) {
   };
 }
 
+/** Prices that are below the cost, so a mistake is seen before the goods are sold. */
+function LossNote({ rows }) {
+  const { t } = useShop();
+  return (
+    <div className="lossw in" role="alert">
+      <b>{t('Olish narxidan arzon')}</b>
+      <ul className="lossl">
+        {rows.map((row) => (
+          <li key={row.name}>
+            <b>{row.name}</b><span>{t('Narxi')}: {number(row.price)} · {t('Olish narxi')}: {number(row.cost)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="sm">{t("Baribir yozish uchun tugmani yana bir marta bosing.")}</p>
+    </div>
+  );
+}
+
 /** The form. Only the owner opens it. */
 export function ItemForm({ id, name = '' }) {
   const shop = useShop();
@@ -49,6 +68,8 @@ export function ItemForm({ id, name = '' }) {
   const categories = uniqueNames([...categoriesOf(items), ...tradeTypes
     .filter((type) => branch.trade_types.includes(type.key)).flatMap((type) => type.categories.map(t))]);
   const hasSizes = values.sizes.length > 0;
+  const loss = belowCost(values, (sizeId) => tables.items.get(sizeId)?.cost);
+  const [isWarned, setWarned] = useState(false);
 
   const check = () => {
     if (!values.name.trim()) return t('Nomini yozing.');
@@ -60,6 +81,12 @@ export function ItemForm({ id, name = '' }) {
     return '';
   };
   const save = async () => {
+    // The first press shows the warning, the second one saves.
+    if (loss.length > 0 && !isWarned) {
+      setWarned(true);
+      nav.setUnsaved(true);
+      return;
+    }
     await saveItem(shop, { id, item, oldSizes, values, time: nowIso() });
     show(t('Saqlandi'));
     nav.back();
@@ -103,8 +130,11 @@ export function ItemForm({ id, name = '' }) {
       </div>
       <SizeRows sizes={values.sizes} price={values.price} isCounted={values.isCounted} onChange={set.sizes} />
       <UnitRows rows={values.units} base={values.unit} choices={units} onChange={set.units} />
+      {isWarned && loss.length > 0 && <LossNote rows={loss} />}
       <ErrorText>{error}</ErrorText>
-      <button className="btn" disabled={isBusy} onClick={() => submit(save, check)}>{t('Saqlash')}</button>
+      <button className="btn" disabled={isBusy} onClick={() => submit(save, check)}>
+        {isWarned && loss.length > 0 ? t('Baribir yozish') : t('Saqlash')}
+      </button>
       {id && (
         <button className="btn danger" onClick={() => nav.replace('confirm', {
           question: t("Mol o'chirilsinmi?"), note: t('Eski savdolarda u saqlanib qoladi.'),

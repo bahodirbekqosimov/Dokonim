@@ -1,5 +1,6 @@
 // Lists of goods: what can be sold, what is running out.
-import { roundQuantity } from '../rules/money.js';
+import { roundQuantity, whole } from '../rules/money.js';
+import { readNumber } from '../texts/format.js';
 import { searchKey } from '../texts/search.js';
 import { activeRows } from './tables.js';
 
@@ -35,6 +36,22 @@ export function lowItems(tables, branchId) {
     .map(({ item, name }) => ({
       item, name, order: roundQuantity(Math.max(item.min_stock, 2 * item.min_stock - item.stock)),
     }));
+}
+
+/**
+ * What the product form would sell below its cost: [{name, price, cost}] for the product itself, its sizes
+ * and its bigger units. `costOf(sizeId)` gives the cost of an old size, because the form does not change it.
+ */
+export function belowCost({ name, price, cost, sizes, units }, costOf) {
+  const rows = [
+    ...(sizes.length === 0 ? [{ name, price, cost }] : []),
+    ...sizes.map((size) => ({ name: `${name} ${size.name}`, price: size.price,
+      cost: size.id ? costOf(size.id) : cost })),
+    // A unit without its own price costs as much as its pieces, so only a written price is compared.
+    ...units.map((unit) => ({ name: `${name}, ${unit.name}`, price: unit.price, cost: cost * readNumber(unit.size) })),
+  ];
+  return rows.map((row) => ({ ...row, cost: whole(Number(row.cost) || 0) }))
+    .filter((row) => row.price !== '' && row.price < row.cost);
 }
 
 /** Names of categories that are in use, in alphabetical order. */
