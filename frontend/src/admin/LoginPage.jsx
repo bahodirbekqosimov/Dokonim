@@ -31,7 +31,6 @@ export function LoginPage({ api, onEnter }) {
         <details className="a-forgot">
           <summary>{t('Parol esdan chiqdi')}</summary>
           <p>{t("Yordamchiga yangi parolni bosh administrator beradi: «Administratorlar» bo'limida «Yangi parol».")}</p>
-          <p>{t('Bosh administrator parolini serverda shu buyruq bilan almashtiradi:')} <code>python -m app.cli admin LOGIN</code></p>
         </details>
         <p className="mut sm">{t("Do'kon egasimisiz? Sizga")} <a href="/">{t('ilova kerak')}</a>.</p>
       </form>

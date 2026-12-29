@@ -154,7 +154,6 @@ a.a-row:hover{background:var(--a-soft)}
 .a-forgot summary{cursor:pointer;text-align:center;color:var(--ok);font-weight:600;font-size:15px;min-height:32px;list-style:none}
 .a-forgot summary::-webkit-details-marker{display:none}
 .a-forgot p{margin:8px 0 0}
-.a-forgot code{display:block;margin-top:6px;background:var(--card);border-radius:8px;padding:7px 10px;color:var(--ink);overflow-wrap:anywhere}
 
 /* Narrow computer window */
 @media (max-width:1100px){
