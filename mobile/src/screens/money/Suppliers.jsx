@@ -117,6 +117,7 @@ export function SupplierPage({ id }) {
       {debt === 0 && (
         <view className="archbar">
           <Tap className="lnk" onTap={() => nav.open('confirm', { question: t("Ta'minotchi o'chirilsinmi?"),
+            note: history.length > 0 ? t("Uning tarixi ham ko'rinmay qoladi.") : t("Hali yozuv yo'q."),
             action: 'supplier.delete', data: { id }, steps: 2 })}><text>{t("O'chirish")}</text></Tap>
         </view>
       )}

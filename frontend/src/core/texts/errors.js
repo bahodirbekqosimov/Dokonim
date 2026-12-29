@@ -18,6 +18,7 @@ const ERRORS = {
   owner_only: mark("Buni faqat do'kon egasi qila oladi."),
   cost_hidden: mark("Buni faqat do'kon egasi qila oladi."),
   customer_has_debt: mark("Mijozda qarz bor, o'chirib bo'lmaydi."),
+  customer_has_records: mark("Mijozning yozuvlari bor, o'chirib bo'lmaydi. Uni arxivga oling."),
   supplier_has_debt: mark("Ta'minotchi bilan hisob yopilmagan, o'chirib bo'lmaydi."),
   more_than_debt: mark("Summa qarzdan ko'p."),
   more_than_sold: mark("Sotilganidan ko'p qaytarib bo'lmaydi."),

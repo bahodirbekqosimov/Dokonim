@@ -37,7 +37,7 @@ function removeGroup(view, action) {
 /** A payment brings an archived customer back to the list. */
 function addPayment(view, action) {
   add('payments', { plan_id: null, method: 'cash', note: '', over_debt: false })(view, action);
-  view.change('customers', action.data.customer_id, { is_archived: false });
+  view.bringBack(action.data.customer_id);
 }
 
 /** The total of a basket is the sum of its lines. */

@@ -48,13 +48,23 @@ def save_customer(ctx: Context, data: CustomerIn, customer_id: uuid.UUID | None 
     return customer
 
 
+def _has_records(ctx: Context, customer_id: uuid.UUID) -> bool:
+    """True if anything was ever written about the customer. Cancelled records count too."""
+    return any(ctx.db.scalar(ctx.query(model, with_deleted=True)
+                             .where(model.customer_id == customer_id).limit(1))
+               for model in (Sale, Payment))
+
+
 def delete_customer(ctx: Context, customer_id: uuid.UUID) -> None:
-    """Hide a customer. Not allowed while there is debt or extra money."""
+    """Hide a customer added by mistake.
+
+    One with records can only go to the archive: the history of money, also of cancelled records,
+    would disappear from the screens together with the customer.
+    """
     ctx.require_owner()
     customer = ctx.get(Customer, customer_id)
-    money = customer_debt(ctx, customer_id)
-    if money.debt or money.overpaid:
-        raise AppError(409, "customer_has_debt", debt=money.debt, overpaid=money.overpaid)
+    if _has_records(ctx, customer_id):
+        raise AppError(409, "customer_has_records")
     customer.mark_deleted(ctx.user.id)
     audit("customer.delete", ctx.user, customer_id)
 

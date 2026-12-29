@@ -11,6 +11,8 @@ This file tells the backend what to calculate. Money is in whole so'm. Quantity 
 - A payment cannot be larger than the current debt.
 - A return can lower the debt only down to zero. The rest is returned in cash or to a card.
 - Payments and returns close the oldest debt first. Instalment plans are counted separately.
+- Only a customer added by mistake can be deleted. One with any sale or payment, also a cancelled one, goes to the
+  archive, so the history of money never disappears. A new record shows the customer in the list again.
 
 ## 2. Closing a sale
 

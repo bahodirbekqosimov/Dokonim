@@ -81,7 +81,7 @@ def _fill_sale(ctx: Context, sale: Sale, data: SaleIn, old_costs: dict) -> None:
     over_limit = False
     if data.customer_id:
         customer = ctx.get(Customer, data.customer_id, with_deleted=ctx.offline)
-        customer.is_archived = False
+        customer.bring_back()
         if credit:
             over_limit = check_limit(ctx, customer, credit, data.allow_over_limit)
     sale.at_loss = _check_loss(ctx, [fields for fields, _ in values], data.allow_loss)

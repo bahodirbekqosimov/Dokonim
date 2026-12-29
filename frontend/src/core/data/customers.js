@@ -57,6 +57,15 @@ export function customerTotals(tables, debts, branchId = null) {
 }
 
 /**
+ * True if anything was ever written about the customer. Cancelled records count too. Such a customer goes
+ * to the archive and is never deleted: the history of money would disappear together with them.
+ */
+export function hasRecords(tables, customerId) {
+  return ['sales', 'payments'].some((name) =>
+    [...tables[name].values()].some((row) => row.customer_id === customerId));
+}
+
+/**
  * Checks the credit limit before a sale. Returns null if everything is fine,
  * or {isBlocked, limit, newDebt}. The owner decides in the settings if the limit is a full stop.
  */

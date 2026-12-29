@@ -1,5 +1,5 @@
 // One customer: debt, buttons, instalment plans and the whole history.
-import { customerRow } from '../../core/data/customers.js';
+import { customerRow, hasRecords } from '../../core/data/customers.js';
 import { debtOf } from '../../core/data/ledger.js';
 import { listReminders } from '../../core/data/reminders.js';
 import { nowIso } from '../../core/dates.js';
@@ -80,10 +80,47 @@ function DebtBox({ money: customerMoney }) {
   );
 }
 
+/**
+ * The last buttons of the page: the archive and deleting. Only a customer added by mistake is deleted. One with
+ * records is offered the archive, otherwise the whole history of money would disappear with them.
+ */
+function Removal({ customer, canDelete }) {
+  const { t, nav, tables, act, show, isOwner } = useShop();
+  const keepsRecords = hasRecords(tables, customer.id);
+  const setArchived = (isArchived) => {
+    const { id, name, phone, note, group_id: groupId, debt_limit: limit, latitude, longitude,
+      guarantor_name: guarantor, guarantor_phone: guarantorPhone } = customer;
+    return act('customer.save', { id, happened_at: nowIso(), name, phone, note, group_id: groupId,
+      debt_limit: limit, latitude, longitude, guarantor_name: guarantor, guarantor_phone: guarantorPhone,
+      is_archived: isArchived });
+  };
+  const toggleArchive = async () => {
+    await setArchived(!customer.is_archived);
+    show(customer.is_archived ? t('Arxivdan chiqarildi') : t('Arxivga olindi'));
+  };
+  const remove = () => nav.open('confirm', keepsRecords ? {
+    question: t('Mijoz arxivga olinsinmi?'),
+    note: t("Bu mijozning yozuvlari bor, shuning uchun u o'chirilmaydi: tarixi yo'qolib qolmasin. Arxivda u ro'yxatda ko'rinmaydi, yozuvlari saqlanadi."),
+    work: () => setArchived(true), button: t('Arxivga olish'),
+  } : {
+    question: t("Mijoz o'chirilsinmi?"), note: t("Hali yozuv yo'q."),
+    action: 'customer.delete', data: { id: customer.id }, steps: 2,
+  });
+  return (
+    <div className="archbar">
+      <button className="btn sm ghost" onClick={toggleArchive}>
+        {customer.is_archived ? t('Arxivdan chiqarish') : t('Arxivga olish')}
+      </button>
+      {isOwner && canDelete && !(customer.is_archived && keepsRecords) && (
+        <button className="lnk" onClick={remove}>{t("O'chirish")}</button>
+      )}
+    </div>
+  );
+}
+
 /** The page. */
 export function CustomerPage({ id }) {
-  const shop = useShop();
-  const { t, nav, tables, debts, day, settings, state, branch, branches, act, show } = shop;
+  const { t, nav, tables, debts, day, settings, state, branch, branches } = useShop();
   const customer = tables.customers.get(id);
   if (!customer) return <><BackLink /><Empty title={t('Mijoz topilmadi')} /></>;
   const money_ = debtOf(debts, id);
@@ -92,15 +129,6 @@ export function CustomerPage({ id }) {
   const text = money_.debt > 0 ? reminderText({ name: customer.name, amount: money_.debt,
     due: reminder?.due, shop: shopTitle(state.session.account, branch, branches),
     template: settings.sms_template }, t) : '';
-
-  const toggleArchive = async () => {
-    const { id: customerId, name, phone, note, group_id: groupId, debt_limit: limit, latitude,
-      longitude, guarantor_name: guarantor, guarantor_phone: guarantorPhone } = customer;
-    await act('customer.save', { id: customerId, happened_at: nowIso(), name, phone, note,
-      group_id: groupId, debt_limit: limit, latitude, longitude, guarantor_name: guarantor,
-      guarantor_phone: guarantorPhone, is_archived: !customer.is_archived });
-    show(customer.is_archived ? t('Arxivdan chiqarildi') : t('Arxivga olindi'));
-  };
 
   return (
     <>
@@ -134,17 +162,7 @@ export function CustomerPage({ id }) {
       <PlanCards customerId={id} />
       <h2 className="mt">{t('Tarix')}</h2>
       <History customerId={id} />
-      <div className="archbar">
-        <button className="btn sm ghost" onClick={toggleArchive}>
-          {customer.is_archived ? t('Arxivdan chiqarish') : t('Arxivga olish')}
-        </button>
-        {shop.isOwner && money_.debt === 0 && money_.overpaid === 0 && (
-          <button className="lnk" onClick={() => nav.open('confirm', {
-            question: t("Mijoz o'chirilsinmi?"), action: 'customer.delete', data: { id }, steps: 2 })}>
-            {t("O'chirish")}
-          </button>
-        )}
-      </div>
+      <Removal customer={customer} canDelete={money_.debt === 0 && money_.overpaid === 0} />
     </>
   );
 }

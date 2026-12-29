@@ -33,7 +33,7 @@ def add_payment(ctx: Context, data: PaymentIn) -> Payment:
     over_debt = data.amount > debt
     if over_debt and not ctx.offline:
         raise AppError(409, "more_than_debt", debt=debt)
-    customer.is_archived = False
+    customer.bring_back()
     payment = new_row(ctx, Payment, data, branch_id=data.branch_id, customer_id=data.customer_id,
                       plan_id=data.plan_id, happened_at=safe_time(data.happened_at),
                       amount=data.amount, method=data.method, note=data.note,

@@ -139,17 +139,39 @@ def test_cancel_rights(shop, ali):
     assert shop.get(f"/sales/{own['id']}")["is_deleted"] is True
 
 
-def test_delete_customer(shop, ali):
-    """Customers with unpaid debt cannot be deleted and sellers lack rights."""
-    lend(shop, ali, 1000)
-    shop.delete(f"/customers/{ali}", expect=409)
-    pay(shop, ali, 1000)
+def test_delete_customer_added_by_mistake(shop, ali):
+    """A customer without any records can be deleted, but only by the owner."""
     add_seller(shop).delete(f"/customers/{ali}", expect=403)
     shop.delete(f"/customers/{ali}")
     assert shop.get("/customers") == []
     lend(shop, ali, 1000, expect=404)
     # The deleted id cannot be used again.
     assert shop.post("/customers", 409, id=ali, name="Ali")["error"] == "id_taken"
+
+
+def test_customer_with_records_goes_to_the_archive(shop, ali):
+    """The history of money never disappears, so such a customer is hidden only in the archive."""
+    vali = shop.post("/customers", name="Vali")["id"]
+    lend(shop, ali, 1000)
+    shop.delete(f"/sales/{lend(shop, vali, 2000)['id']}")
+
+    def refused(customer) -> bool:
+        """True if the server does not delete the customer because of the records."""
+        return shop.delete(f"/customers/{customer}", 409)["error"] == "customer_has_records"
+
+    assert refused(ali)  # a debt
+    pay(shop, ali, 1000)
+    assert refused(ali)  # a paid debt
+    assert refused(vali)  # only a cancelled sale
+
+    shop.put(f"/customers/{ali}", name="Ali", is_archived=True)
+    assert [customer["name"] for customer in shop.get("/customers")] == ["Vali"]
+    assert [customer["name"] for customer in shop.get("/customers", archived=True)] == ["Ali"]
+    rows = shop.get(f"/customers/{ali}/statement")["rows"]
+    assert [(row["kind"], row["balance"]) for row in rows] == [("sale", 1000), ("payment", 0)]
+    # A new sale shows the customer in the usual list again.
+    lend(shop, ali, 500)
+    assert [customer["name"] for customer in shop.get("/customers")] == ["Ali", "Vali"]
 
 
 def test_other_shop_sees_nothing(client, shop, ali):

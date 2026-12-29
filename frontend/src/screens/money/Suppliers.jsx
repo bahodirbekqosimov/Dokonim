@@ -116,6 +116,7 @@ export function SupplierPage({ id }) {
       {debt === 0 && (
         <div className="archbar">
           <button className="lnk" onClick={() => nav.open('confirm', { question: t("Ta'minotchi o'chirilsinmi?"),
+            note: history.length > 0 ? t("Uning tarixi ham ko'rinmay qoladi.") : t("Hali yozuv yo'q."),
             action: 'supplier.delete', data: { id }, steps: 2 })}>{t("O'chirish")}</button>
         </div>
       )}

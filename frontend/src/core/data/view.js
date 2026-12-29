@@ -48,6 +48,12 @@ class View {
     });
   }
 
+  /** A new record shows its customer in the list again, also an archived or a deleted one. The server does the same. */
+  bringBack(customerId) {
+    this.change('customers', customerId,
+      { is_archived: false, is_deleted: false, deleted_at: null, deleted_by: null });
+  }
+
   /** Marks a row as deleted by the person of this phone. */
   remove(name, id, action) {
     this.change(name, id, { is_deleted: true, deleted_at: action.made_at, deleted_by: this.info.userId });

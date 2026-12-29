@@ -52,7 +52,7 @@ function addSale(view, action) {
   view.add('sales', action, { ...fields, number: null, over_limit: false,
     happened_at: action.data.happened_at ?? action.made_at });
   moveLines(view, fields.lines, -1);
-  view.change('customers', fields.customer_id, { is_archived: false });
+  view.bringBack(fields.customer_id);
 }
 
 /** Replaces the content of a sale. */

@@ -64,7 +64,7 @@ def test_last_edit_wins_and_older_is_kept(shop):
 
 
 def test_deleted_record_does_not_come_back(shop):
-    """Verifies deleted customer stays deleted but sales remain."""
+    """An old edit never brings a deleted customer back. A real sale to them does."""
     ali = new_id()
     push(shop, action("customer.save", id=ali, name="Ali", happened_at=ago(60)))
     shop.delete(f"/customers/{ali}")
@@ -74,6 +74,25 @@ def test_deleted_record_does_not_come_back(shop):
     # A real sale to that customer already happened, so it is saved and visible.
     assert push(shop, sale(shop, ali, 3000)) == ["ok"]
     assert shop.get("/customers")[0]["debt"] == 3000
+    # A customer with records is never deleted, so they stay in the list also without a debt.
+    assert push(shop, action("payment.add", id=new_id(), branch_id=shop.branch, customer_id=ali,
+                             amount=3000)) == ["ok"]
+    assert [(row["name"], row["debt"]) for row in shop.get("/customers")] == [("Ali", 0)]
+    row = shop.get("/sync/pull")["rows"]["customers"][0]
+    assert (row["is_deleted"], row["deleted_at"], row["deleted_by"]) == (False, None, None)
+
+
+def test_phone_cannot_delete_a_customer_with_records(shop):
+    """A phone without internet deletes customers, but others have already written about them."""
+    ali, vali = new_id(), new_id()
+    push(shop, action("customer.save", id=ali, name="Ali"),
+         action("customer.save", id=vali, name="Vali"), sale(shop, ali, 3000),
+         action("payment.add", id=new_id(), branch_id=shop.branch, customer_id=vali, amount=500))
+    assert push(shop, action("customer.delete", id=ali),
+                action("customer.delete", id=vali)) == ["customer_has_records"] * 2
+    assert [row["name"] for row in shop.get("/customers")] == ["Ali", "Vali"]
+    # The owner sees both refused records.
+    assert len(shop.get("/sync/rejects")) == 2
 
 
 def test_records_of_a_deleted_group_or_branch_are_kept(shop):

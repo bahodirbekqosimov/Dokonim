@@ -35,3 +35,12 @@ class Customer(SyncRow, Base):
     share_code: Mapped[str | None] = mapped_column(String(40), unique=True)
     is_archived: Mapped[bool] = mapped_column(default=False)
     reminded_at: Mapped[datetime | None]
+
+    def bring_back(self) -> None:
+        """Show the customer in the list again, because a new record about them was written.
+
+        A phone without internet can write a record for somebody deleted meanwhile. A customer with
+        records is never deleted, so they come back.
+        """
+        self.is_archived = self.is_deleted = False
+        self.deleted_at = self.deleted_by = None
