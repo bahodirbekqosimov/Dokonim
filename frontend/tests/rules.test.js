@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
+import { canUndo } from '../src/core/data/rights.js';
 import { sha256 } from '../src/core/hash.js';
 import { rateCustomer, splitDebt } from '../src/core/rules/debt.js';
 import { averageCost, lineTotal, suggestedPrice, whole } from '../src/core/rules/money.js';
@@ -67,6 +68,25 @@ describe('subscription', () => {
 
   test('an unpaid shop works for 5 more days', () => {
     expect([1, 4, 5, 6, 30].map(daysUntilStop)).toEqual([5, 2, 1, 0, 0]);
+  });
+});
+
+describe('cancelling a record', () => {
+  const { undo_minutes: limit } = examples('rights');
+  const owner = { id: 'owner', role: 'owner' };
+  const seller = { id: 'seller', role: 'seller' };
+  /** A record of the seller written some minutes ago. */
+  const record = (minutes, fields = {}) => ({ created_by: seller.id, is_deleted: false,
+    created_at: new Date(Date.now() - minutes * 60 * 1000).toISOString(), ...fields });
+
+  test('a seller sees the button only as long as the server accepts it', () => {
+    expect(canUndo(record(limit - 1), seller)).toBe(true);
+    expect(canUndo(record(limit + 1), seller)).toBe(false);
+    expect(canUndo(record(1, { created_by: owner.id }), seller)).toBe(false);
+  });
+  test('the owner can cancel at any time, a seller too if the owner allowed it, but nobody twice', () => {
+    expect([canUndo(record(limit * 100), owner), canUndo(record(limit * 100), seller, true)]).toEqual([true, true]);
+    expect(canUndo(record(1, { is_deleted: true }), owner)).toBe(false);
   });
 });
 

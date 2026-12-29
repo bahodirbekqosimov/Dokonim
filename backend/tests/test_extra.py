@@ -1,6 +1,8 @@
 """Settings, goods sent back, baskets, customer page, files and the subscription."""
+import json
 from datetime import datetime, timedelta
 from io import BytesIO
+from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import text
@@ -74,6 +76,27 @@ def test_stock_corrections_leave_a_trace(client, shop):
     assert shop.get(f"/items/{size}/corrections") == rows
     add_seller(shop).get(f"/items/{shoe}/corrections", expect=403)
     open_shop(client, "934445566").get(f"/items/{shoe}/corrections", expect=404)
+
+
+def test_seller_cancels_only_a_fresh_record(shop):
+    """After the time in contract/rights.json only the owner can cancel. Phones use the same time."""
+    contract = Path(__file__).resolve().parents[2] / "contract" / "rights.json"
+    limit = json.loads(contract.read_text())["undo_minutes"]
+    seller = add_seller(shop)
+    ali = shop.post("/customers", name="Ali")["id"]
+    shop.post("/sales", branch_id=shop.branch, customer_id=ali, lines=[{"name": "Un", "price": 900}])
+
+    def payment_of(minutes: int) -> str:
+        """Id of a payment that the seller took some minutes ago."""
+        paid = seller.post("/payments", branch_id=shop.branch, customer_id=ali, amount=100)["id"]
+        run_sql("UPDATE payments SET created_at = :time WHERE id = :id", id=paid,
+                time=now() - timedelta(minutes=minutes))
+        return paid
+
+    seller.delete(f"/payments/{payment_of(limit - 1)}")
+    old = payment_of(limit + 1)
+    assert seller.delete(f"/payments/{old}", expect=403)["error"] == "owner_only"
+    shop.delete(f"/payments/{old}")
 
 
 def test_baskets(shop):

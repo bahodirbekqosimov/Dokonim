@@ -5,7 +5,7 @@ Read first: `PROJECT_MAP.md` (local file, not in git), this file, `docs/MOCKUP_R
 
 ## 1. Where the project stands
 
-- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses for shops, 143 tests pass.
+- **Ready:** the backend API in `backend/` (Python, FastAPI, PostgreSQL, Redis). 79 addresses for shops, 144 tests pass.
   It covers login and roles, customers, credit, payments, instalments, goods, sales, returns, deliveries,
   suppliers, cash desk, reports, Excel, offline sync, backups, subscriptions and the administrator.
   Do not write it again.
@@ -116,11 +116,13 @@ Android app (0.1.5) and in the backend:
 - [x] The window of a product shows who corrected its stock, from what and to what (`GET /api/items/{id}/corrections`, owner only).
 - [x] The question before a sale is cancelled names only what this sale has: goods, cash, a card payment or a debt.
 
+Decided by the user on 2026-12-29:
+
+- [x] A seller may cancel an own record for 15 minutes, the owner at any time. The phone showed the button for an hour, but the server
+      refused after 15 minutes. Now both use the time of `contract/rights.json`. The Android app gets it with the version after 0.1.5.
+
 Not decided by the user:
 
-- [ ] How long may a seller cancel an own record? The server allows 15 minutes (`UNDO_TIME` in `services/records.py`), but the phone
-      shows the button for an hour (`core/data/rights.js`). After 15 minutes the server refuses and the record comes back. The report
-      asks for more: a seller may cancel only when the owner allows it.
 - [ ] A cancelled cash sale without a customer is still not seen anywhere, only counted in the report of sellers.
 
 Not started (about the look and small things):
