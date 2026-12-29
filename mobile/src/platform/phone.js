@@ -5,9 +5,14 @@ import { createStorage } from './storage.js';
 // The status that Lynx makes itself when the server cannot be reached.
 const NO_INTERNET = 499;
 
-/** Calls back on an event of the phone: "back", "wake" (opened or internet is back) or "sleep". */
+/**
+ * Calls back on an event of the phone: "back", "wake" (opened or internet is back), "sleep" or "notice" (a
+ * notification was pressed, with its kind). Returns a function that stops it.
+ */
 export function onPhone(event, callback) {
-  lynx.getJSModule('GlobalEventEmitter').addListener(event, callback);
+  const events = lynx.getJSModule('GlobalEventEmitter');
+  events.addListener(event, callback);
+  return () => events.removeListener(event, callback);
 }
 
 /** Puts a chosen file into a request in the way the server expects it. Lynx has no FormData. */

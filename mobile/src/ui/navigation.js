@@ -31,6 +31,8 @@ export function createNavigation({ onLeave }) {
     open: (name, params = {}) => show([...cards(), { name, params }]),
     /** Changes the top card, for example the form becomes its result. */
     replace: (name, params = {}) => show([...cards().slice(0, -1), { name, params }]),
+    /** Opens a screen from a notification over the home screen. An unsaved form stays, so its text is not lost. */
+    openFromNotice(name) { if (!hasUnsaved) show([HOME, { name, params: {} }]); },
     /** Opens a menu screen and removes all others. */
     goTo: (name, params = {}) => show([{ name, params }]),
     /** The same as leave(), but asks first if something is typed and not saved. */

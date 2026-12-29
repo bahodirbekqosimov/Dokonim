@@ -1,6 +1,7 @@
 // Connects the app core to the phone and opens the shop saved on it.
 import { createApp } from 'core/app.js';
 import { shopSettings } from 'core/data/tables.js';
+import { startNotices } from './notices.js';
 import { createPhonePlatform, onPhone } from './platform/phone.js';
 import { createNavigation } from './ui/navigation.js';
 
@@ -25,6 +26,11 @@ function goHomeAfterLogout(app, nav) {
   });
 }
 
+/** A pressed notification opens its page: goods that are running out, or people to remind. */
+function openPressedNotice(app, nav, kind) {
+  if (app.store.get().session) nav.openFromNotice(kind === 'goods' ? 'lowGoods' : 'reminders');
+}
+
 /** Reads the phone's memory and returns {app, nav}. The shop opens also without internet. */
 export async function startShop() {
   const app = createApp(createPhonePlatform());
@@ -37,5 +43,8 @@ export async function startShop() {
     if (session && !isLocked) nav.back();
     else nav.backBeforeLogin();
   });
+  onPhone('notice', (kind) => openPressedNotice(app, nav, kind));
+  if (lynx.__globalProps.notice) openPressedNotice(app, nav, lynx.__globalProps.notice);
+  startNotices(app);
   return { app, nav };
 }

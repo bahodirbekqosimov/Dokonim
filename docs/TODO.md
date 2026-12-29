@@ -94,7 +94,11 @@ the server once. With 2000 customers, 1000 goods and 2500 debts the pages open i
 - [x] The SMS button sends the SMS from the SIM card of the phone after a confirmation (`SmsModule.kt`, `SmsSheet.jsx`). If the phone does
       not allow it or has no SIM card, the SMS app of the phone opens with the ready text. Android 15 and newer refuse at first when the
       APK was downloaded; the window explains what to press in the settings.
-- [ ] Try on a real, cheap phone with the real server. Send a real SMS there: the emulator has only an imitation of a SIM card.
+- [x] Notifications (`core/data/notices.js`, `mobile/src/notices.js`, `Notices.kt`): at about 9 in the morning about debts whose day has come,
+      also when the app is closed; at once about goods that have reached their minimum. The phone plans them itself for 30 days, no
+      server is needed. A sale on another phone is known only after this phone has opened the app and downloaded it.
+- [ ] Try on a real, cheap phone with the real server. Send a real SMS there: the emulator has only an imitation of a SIM card. Look
+      whether the morning notification comes on phones that save battery strictly (Xiaomi, Oppo and others).
 - [ ] Try a real Bluetooth receipt printer. The emulator has none, so this part was never run with a printer.
 - [ ] A release for everybody (Play Store) signed with the owner's own key. Now the file is signed with the developer key of this
       computer. The own key must never be in git, and must not be lost. A phone must remove the old version once when the key changes.

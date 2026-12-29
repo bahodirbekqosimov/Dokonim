@@ -15,6 +15,8 @@ const FIRST_STATE = {
   isLoaded: false, session: null, me: null, isLocked: false, tables: emptyTables(), queue: [],
   sync: { isRunning: false, lastTime: null, error: null }, rejected: 0, branchId: null,
   language: null, look: { theme: 'auto', isBig: false }, baskets: {},
+  // Notifications of the Android app. `toldGoods` are the products it has already told about.
+  notices: { isOn: true, wasAsked: false, toldGoods: [] },
 };
 
 /** Small values kept in memory and on the phone at the same time. */
@@ -88,6 +90,7 @@ export function createApp(platform) {
       isLocked: Boolean(savedSession && values.get('pin')) && shopSettings(store.get().tables).pin_lock,
       language: values.get('language'), look: values.get('look') ?? FIRST_STATE.look,
       branchId: values.get('branch_id'), baskets: values.get('baskets') ?? {},
+      notices: values.get('notices') ?? FIRST_STATE.notices,
       sync: { ...FIRST_STATE.sync, lastTime: values.get('last_sync') },
     });
     onWake(syncNow);
@@ -100,9 +103,9 @@ export function createApp(platform) {
     if (store.get().session && values.get('pin')) store.change({ isLocked: true });
   }
 
-  /** Remembers a choice of this phone: language, look or branch. */
+  /** Remembers a choice of this phone: language, look, branch or notifications. */
   function choose(name, value) {
-    const names = { language: 'language', look: 'look', branchId: 'branch_id' };
+    const names = { language: 'language', look: 'look', branchId: 'branch_id', notices: 'notices' };
     store.change({ [name]: value });
     return values.set(names[name], value);
   }

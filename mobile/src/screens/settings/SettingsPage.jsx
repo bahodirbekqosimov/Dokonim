@@ -7,6 +7,7 @@ import { shareFile } from '../../platform/links.js';
 import { useShop } from '../../ui/context.jsx';
 import { Choice, MoneyField, TextField, Toggle } from '../../ui/fields.jsx';
 import { MenuRow } from '../../ui/rows.jsx';
+import { NoticeSettings } from './NoticeSettings.jsx';
 import { ShopData } from './ShopData.jsx';
 import { Tap } from '../../ui/Tap.jsx';
 
@@ -47,6 +48,7 @@ function PhoneSettings() {
         options={[{ value: 'auto', label: t('Telefondagidek') }, { value: 'light', label: t("Yorug'") },
           { value: 'dark', label: t("Qorong'i") }]} />
       <Toggle label={t('Katta harflar')} value={look.isBig} onChange={(isBig) => app.choose('look', { ...look, isBig })} />
+      <NoticeSettings />
     </view>
   );
 }

@@ -1,5 +1,5 @@
-// The camera, files, contacts, place, printers and SMS of the phone.
-// The Kotlin part is in android/.../DeviceModule.kt, PrintModule.kt and SmsModule.kt.
+// The camera, files, contacts, place, printers, SMS and notifications of the phone.
+// The Kotlin part is in android/.../DeviceModule.kt, PrintModule.kt, SmsModule.kt and NoticeModule.kt.
 
 /** Calls a function of the phone and waits for its answer. */
 const ask = (module, name, ...values) =>
@@ -31,6 +31,19 @@ export const sendSms = async (phone, text) => (await ask('Sms', 'send', `+${phon
 
 /** Opens the page of this app in the phone's settings. */
 export const openAppSettings = () => NativeModules.Sms.openSettings();
+
+/** Gives the phone the notifications of the next days: [{at, kind, title, text}]. The old ones are forgotten. */
+export const planNotices = (notices, names) =>
+  NativeModules.Notices.plan(JSON.stringify(notices), JSON.stringify(names));
+
+/** Shows a notification now. `kind` is 'debts' or 'goods'. */
+export const showNotice = (kind, { title, text }) => NativeModules.Notices.show(kind, title, text);
+
+/** True if the person lets this app show notifications. */
+export const areNoticesAllowed = () => NativeModules.Notices.isAllowed();
+
+/** Asks the person for it. Returns true if notifications are allowed. */
+export const allowNotices = async () => (await ask('Notices', 'allow'))[0];
 
 /** Bluetooth devices the phone knows: [{name, address}]. */
 export const listPrinters = async () => JSON.parse((await ask('Printer', 'listPrinters'))[0]);

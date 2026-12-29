@@ -1,5 +1,6 @@
 package uz.dokonim.app
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
@@ -47,7 +48,8 @@ class MainActivity : ComponentActivity() {
         setContentView(frame)
         facts += mapOf("apiUrl" to BuildConfig.API_URL, "siteUrl" to BuildConfig.SITE_URL,
             "deviceName" to "${Build.MANUFACTURER} ${Build.MODEL}",
-            "isDark" to isDark(resources.configuration), "top" to 0, "bottom" to 0, "hasKeyboard" to false)
+            "isDark" to isDark(resources.configuration), "top" to 0, "bottom" to 0, "hasKeyboard" to false,
+            "notice" to pressedNotice(intent))
         page.setGlobalProps(facts)
         followBars(frame)
         page.renderTemplateUrl("main.lynx.bundle", "")
@@ -55,6 +57,19 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) { tell("back") }
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(internet)
     }
+
+    /** A notification was pressed while the app was in the background or in the list of the last apps. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val kind = pressedNotice(intent)
+        if (kind.isEmpty()) return
+        update("notice" to kind) // for pages that are only starting: they read it as a fact
+        tell("notice", kind)
+    }
+
+    /** The kind of the pressed notification, or an empty text. It is taken out, so it opens its page only once. */
+    private fun pressedNotice(intent: Intent): String =
+        (intent.getStringExtra(Notices.PRESSED) ?: "").also { intent.removeExtra(Notices.PRESSED) }
 
     override fun onStart() {
         super.onStart()
@@ -88,6 +103,7 @@ class MainActivity : ComponentActivity() {
         builder.registerModule("Device", DeviceModule::class.java, this)
         builder.registerModule("Printer", PrintModule::class.java, this)
         builder.registerModule("Sms", SmsModule::class.java, this)
+        builder.registerModule("Notices", NoticeModule::class.java, this)
         builder.addBehaviors(BehaviorGenerator.getBehaviors()) // <svg>
         builder.addBehavior(object : Behavior("input") {
             override fun createUI(context: LynxContext) = LynxUIInput(context)
@@ -138,8 +154,8 @@ class MainActivity : ComponentActivity() {
         page.updateGlobalProps(facts)
     }
 
-    /** Sends an event to the page: "back", "wake" or "sleep". */
-    private fun tell(event: String) = page.sendGlobalEvent(event, JavaOnlyArray())
+    /** Sends an event to the page: "back", "wake", "sleep" or "notice" with its kind. */
+    private fun tell(event: String, vararg details: String) = page.sendGlobalEvent(event, JavaOnlyArray.of(*details))
 
     private fun isDark(configuration: Configuration) =
         configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
