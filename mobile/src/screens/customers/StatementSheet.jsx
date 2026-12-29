@@ -1,6 +1,6 @@
 // The statement a shop shows or sends to the customer. The rating must never be here.
 import { debtOf } from 'core/data/ledger.js';
-import { dayName, money, number, phoneText } from 'core/texts/format.js';
+import { fullDay, money, number, phoneText } from 'core/texts/format.js';
 import { shopTitle, statementRows, statementText, statementTitle } from 'core/texts/messages.js';
 import { useShop } from '../../ui/context.jsx';
 import { PrintButton } from '../../ui/PrintButton.jsx';
@@ -16,7 +16,7 @@ export function StatementTable({ rows }) {
       <view className="tbody">
         {rows.map((row) => (
           <view className="tr" key={row.id}>
-            <text className="td">{dayName(row.day, t)}</text><text className="td">{statementTitle(row, t)}</text>
+            <text className="td">{fullDay(row.day, t)}</text><text className="td">{statementTitle(row, t)}</text>
             <text className={`td ${row.amount > 0 ? 'coral' : 'green'}`}>
               {row.amount > 0 ? '+' : '−'}{number(Math.abs(row.amount))}
             </text>
@@ -39,7 +39,7 @@ export function StatementSheet({ id }) {
   return (
     <Sheet title={t('Hisob-varaq')}>
       <text className="p"><text className="b">{customer.name}</text>{customer.phone && ` · ${phoneText(customer.phone)}`}</text>
-      <text className="p mut sm">{shop} · {dayName(day, t)}</text>
+      <text className="p mut sm">{shop} · {fullDay(day, t)}</text>
       {rows.length > 0 ? <StatementTable rows={rows} /> : <text className="p mut">{t("Hali yozuv yo'q.")}</text>}
       <view className="tot"><text>{t('Qolgan qarzi')}</text><text className="b coral">{money(debt, t)}</text></view>
       <SendButtons name={customer.name} phone={customer.phone} text={text}><PrintButton text={text} /></SendButtons>

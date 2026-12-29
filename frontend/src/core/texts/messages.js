@@ -1,8 +1,9 @@
 // Ready texts to send by SMS or Telegram: reminder, receipt, statement, order and end of day.
 // The customer's rating and the shop's own notes must never get into these texts.
+// They are read later, so they have the whole date with the year, never "today".
 import { creditEvents } from '../data/ledger.js';
 import { localDay } from '../dates.js';
-import { dayName, momentLabel, money, number, quantity } from './format.js';
+import { dayName, fullDay, fullMoment, money, number, quantity } from './format.js';
 
 /** Messages use usual spaces: some phones show the special ones as squares. */
 function plain(lines) {
@@ -51,7 +52,7 @@ export function lineText(line, t) {
 /** Receipt of a sale. `debt` is what the customer owes after it. */
 export function saleReceipt({ sale, shop, debt }, t) {
   return plain([
-    `${shop} · ${momentLabel(sale.happened_at, t)}`,
+    `${shop} · ${fullMoment(sale.happened_at, t)}`,
     ...sale.lines.map((line) => lineText(line, t)),
     `${t('Jami')}: ${money(sale.total, t)}`,
     `${t("To'lov")}: ${paymentOfSale(sale, t)}`,
@@ -63,7 +64,7 @@ export function saleReceipt({ sale, shop, debt }, t) {
 /** Receipt of a payment: "you paid ..., left ...". */
 export function paymentReceipt({ amount, time, shop, debt }, t) {
   return plain([
-    `${shop} · ${momentLabel(time, t)}`,
+    `${shop} · ${fullMoment(time, t)}`,
     `${t("To'lov qabul qilindi")}: ${money(amount, t)}`,
     `${t('Qolgan qarzingiz')}: ${money(debt, t)}`,
     t('Rahmat!'),
@@ -90,8 +91,8 @@ export function statementTitle({ kind, goods }, t) {
 /** The whole statement as a text for the customer. */
 export function statementText({ customer, rows, shop, debt, day }, t) {
   return plain([
-    shop, `${t('Hisob-varaq')}: ${customer.name}`, dayName(day, t), ' ',
-    ...rows.map((row) => `${dayName(row.day, t)} · ${statementTitle(row, t)}: `
+    shop, `${t('Hisob-varaq')}: ${customer.name}`, fullDay(day, t), ' ',
+    ...rows.map((row) => `${fullDay(row.day, t)} · ${statementTitle(row, t)}: `
       + `${row.amount > 0 ? '+' : '−'}${number(Math.abs(row.amount))} → ${number(row.balance)}`),
     ' ', `${t('Qolgan qarzi')}: ${money(debt, t)}`,
   ]);
@@ -109,7 +110,7 @@ export function orderText({ supplierName, shop, rows }, t) {
 /** Goods and prices for a customer who has not decided yet. */
 export function quoteText({ shop, title, day, lines, total }, t) {
   return plain([
-    shop, `${t('Smeta')}${title ? `: ${title}` : ''}`, dayName(day, t),
+    shop, `${t('Smeta')}${title ? `: ${title}` : ''}`, fullDay(day, t),
     ...lines.map((line) => `- ${line.name} ${quantity(line.qty)} ${t(line.unit)} × `
       + `${number(line.price)} = ${number(line.qty * line.price)}`),
     `${t('Jami')}: ${money(total, t)}`, t("Narxlar shu kun bo'yicha. Rahmat!"),

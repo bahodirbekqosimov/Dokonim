@@ -1,6 +1,6 @@
 // The statement a shop shows or sends to the customer. The rating must never be here.
 import { debtOf } from '../../core/data/ledger.js';
-import { dayName, money, number, phoneText } from '../../core/texts/format.js';
+import { fullDay, money, number, phoneText } from '../../core/texts/format.js';
 import { shopTitle, statementRows, statementText, statementTitle } from '../../core/texts/messages.js';
 import { printSheet } from '../../platform/share.js';
 import { useShop } from '../../ui/context.jsx';
@@ -16,7 +16,7 @@ export function StatementTable({ rows }) {
       <tbody>
         {rows.map((row) => (
           <tr key={row.id}>
-            <td>{dayName(row.day, t)}</td><td>{statementTitle(row, t)}</td>
+            <td>{fullDay(row.day, t)}</td><td>{statementTitle(row, t)}</td>
             <td className={row.amount > 0 ? 'coral' : 'green'}>
               {row.amount > 0 ? '+' : '−'}{number(Math.abs(row.amount))}
             </td>
@@ -38,7 +38,7 @@ export function StatementSheet({ id }) {
   return (
     <Sheet title={t('Hisob-varaq')}>
       <p><b>{customer.name}</b>{customer.phone && ` · ${phoneText(customer.phone)}`}</p>
-      <p className="mut sm">{shop} · {dayName(day, t)}</p>
+      <p className="mut sm">{shop} · {fullDay(day, t)}</p>
       {rows.length > 0 ? <StatementTable rows={rows} /> : <p className="mut">{t("Hali yozuv yo'q.")}</p>}
       <div className="tot"><span>{t('Qolgan qarzi')}</span><b className="coral">{money(debt, t)}</b></div>
       <div className="noprint">

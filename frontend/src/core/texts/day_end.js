@@ -1,7 +1,7 @@
 // The end of the day as a text the owner can send to Telegram.
 import { listReminders } from '../data/reminders.js';
 import { today } from '../dates.js';
-import { dayName, money } from './format.js';
+import { fullDay, money } from './format.js';
 
 const SHOWN_LATE = 10;
 
@@ -10,7 +10,7 @@ export function dayEndText({ report, shop, day, tables, debts }, t) {
   const late = listReminders(tables, debts, today(), 14).filter((row) => row.status === 'late');
   const optional = (title, value) => (value ? `${title}: ${money(value, t)}` : '');
   const lines = [
-    `${shop} · ${t('Kun yakuni')} · ${dayName(day, t)}`,
+    `${shop} · ${t('Kun yakuni')} · ${fullDay(day, t)}`,
     `${t('Savdo')}: ${report.sale_count} ${t('ta savdo')}, ${money(report.revenue, t)}`,
     `${t('Naqd')}: ${money(report.by_cash, t)}`,
     optional(t('Karta'), report.by_card),
