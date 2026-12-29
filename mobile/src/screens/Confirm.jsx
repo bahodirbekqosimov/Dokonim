@@ -10,14 +10,16 @@ import { Tap } from '../ui/Tap.jsx';
  * `work` can be given instead of an action.
  */
 export function Confirm({ question, note, action, data, work, steps = 1, button }) {
-  const { t, nav, act, show } = useShop();
+  const { app, t, nav, act, show } = useShop();
   const [error, setError] = useState('');
   const run = async () => {
     try {
       if (work) await work();
       else await act(action, data);
       show(t('Bajarildi'));
-      nav.back(steps); // also closes the pages about the deleted thing
+      // Also closes the pages about the deleted thing. After a logout all of them are closed already, and one
+      // more step back would leave the app.
+      if (app.store.get().session) nav.back(steps);
     } catch (failure) {
       if (!failure.code) throw failure;
       setError(errorText(failure, t));
