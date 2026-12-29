@@ -1,6 +1,6 @@
-// Texts that somebody reads later: receipts, the statement and the estimate.
+// Texts that somebody reads later: receipts, the statement and the estimate. Also the question before a sale is cancelled.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { paymentReceipt, quoteText, saleReceipt, statementText } from '../src/core/texts/messages.js';
+import { cancelNote, paymentReceipt, quoteText, saleReceipt, statementText } from '../src/core/texts/messages.js';
 import { momentLabel } from '../src/core/texts/format.js';
 import { createTranslator } from '../src/core/texts/translate.js';
 
@@ -30,5 +30,19 @@ describe('dates in messages', () => {
     expect(text).toContain('Ali\n29-dekabr 2026\n');
     expect(text).toContain('29-dekabr 2026 · Nasiya: Shakar: +28 000 → 28 000');
     expect(quoteText({ shop: 'Baraka', day: '2026-12-29', lines: [], total: 0 }, t)).toContain('29-dekabr 2026');
+  });
+});
+
+describe('question before a sale is cancelled', () => {
+  const tables = { items: new Map([['sugar', { tracks_stock: true }], ['bread', { tracks_stock: false }]]) };
+  test.each([
+    ['cash', sale({ paid_cash: 28000 }), 'Mol omborga qaytadi. Naqd pul kassadan ayiriladi.'],
+    ['card', sale({ paid_card: 28000 }), "Mol omborga qaytadi. Karta to'lovi hisobdan ayiriladi."],
+    ['credit', sale({ credit: 28000 }), 'Mol omborga qaytadi. Qarz kamayadi.'],
+    ['cash and credit', sale({ paid_cash: 8000, credit: 20000 }), 'Mol omborga qaytadi. Naqd pul kassadan ayiriladi. Qarz kamayadi.'],
+    ['goods that are not counted', sale({ paid_cash: 28000 }, { item_id: 'bread' }), 'Naqd pul kassadan ayiriladi.'],
+    ['only a sum', sale({ credit: 28000 }, { item_id: null }), 'Qarz kamayadi.'],
+  ])('%s', (_name, one, expected) => {
+    expect(cancelNote(one, tables, t)).toBe(expected);
   });
 });

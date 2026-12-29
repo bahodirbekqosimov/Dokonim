@@ -5,7 +5,7 @@ import { canUndo } from '../../core/data/rights.js';
 import { activeRows } from '../../core/data/tables.js';
 import { returnedBefore } from '../../core/data/view_sales.js';
 import { dayName, momentLabel, money, number, quantity } from '../../core/texts/format.js';
-import { paymentOfSale, saleReceipt, shopTitle } from '../../core/texts/messages.js';
+import { cancelNote, paymentOfSale, saleReceipt, shopTitle } from '../../core/texts/messages.js';
 import { useShop } from '../../ui/context.jsx';
 import { PrintButton } from '../../ui/PrintButton.jsx';
 import { SendButtons } from '../../ui/SendButtons.jsx';
@@ -107,7 +107,7 @@ export function SaleView({ id }) {
         {mayEdit && <button className="btn ghost" onClick={() => nav.replace('saleEdit', { id })}>{t("O'zgartirish")}</button>}
         {mayCancel && (
           <button className="btn danger" onClick={() => nav.replace('confirm', {
-            question: t('Savdo bekor qilinsinmi?'), note: t('Mol omborga qaytadi, qarz kamayadi.'),
+            question: t('Savdo bekor qilinsinmi?'), note: cancelNote(sale, tables, t),
             action: 'sale.cancel', data: { id } })}>{t('Bekor qilish')}</button>
         )}
       </div>

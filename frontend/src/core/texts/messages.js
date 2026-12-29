@@ -42,6 +42,17 @@ export function paymentOfSale(sale, t) {
     .join(' + ');
 }
 
+/** What cancelling a sale changes: goods, money and debt, only those this sale really has. */
+export function cancelNote(sale, tables, t) {
+  const hasStock = sale.lines.some((line) => tables.items.get(line.item_id)?.tracks_stock);
+  return [
+    hasStock && t('Mol omborga qaytadi.'),
+    sale.paid_cash > 0 && t('Naqd pul kassadan ayiriladi.'),
+    sale.paid_card > 0 && t("Karta to'lovi hisobdan ayiriladi."),
+    sale.credit > 0 && t('Qarz kamayadi.'),
+  ].filter(Boolean).join(' ');
+}
+
 /** One sold product: "Shakar 2 kg: 28 000". */
 export function lineText(line, t) {
   const isSum = !line.item_id && line.qty === 1;
